@@ -15,14 +15,14 @@ def test_scalar_template_labels_and_format():
     t = PromptTemplate.from_dict(SCALAR)
     assert isinstance(t, ScalarTemplate)
     assert t.scale == [1, 2, 3]
-    assert t.labels_for_logits == [' 1', ' 2', ' 3']  # non-chat gets a leading space
+    assert t.labels_for_logits == ['1', '2', '3']  # bare; backends also try ' 1' etc.
     out = t.format('sunshine')
     assert isinstance(out, str)
     assert 'sunshine' in out
     assert 'Rate on 1, 2, 3 from 1 to 3.' in out
 
 
-def test_scalar_chat_builds_messages_without_space_prefix():
+def test_scalar_chat_builds_messages():
     t = PromptTemplate.from_dict(dict(SCALAR, chat=True))
     messages = t.format('sunshine')
     assert isinstance(messages, list)
