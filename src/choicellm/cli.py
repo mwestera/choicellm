@@ -40,7 +40,8 @@ def build_parser() -> argparse.ArgumentParser:
     backend.add_argument('--tokenizer',
                          help="Huggingface tokenizer for computing label token ids (logit_bias) against a non-OpenAI "
                               "API server. If omitted for a non-OpenAI model, logit_bias is disabled.")
-    backend.add_argument('--dtype', help='Torch dtype for local models, e.g. "auto", "float16", "bfloat16" (default float32).')
+    backend.add_argument('--dtype', help='Torch dtype for local models, e.g. "float32", "bfloat16", "auto" (the model\'s own). '
+                              'Default: transformers\' default ("auto" since transformers 5; float32 before).')
 
     fmt = p.add_argument_group('input format').add_mutually_exclusive_group()
     fmt.add_argument('--csv', action='store_true',
@@ -63,6 +64,8 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv=None):
     args = build_parser().parse_args(argv)
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING, format='%(message)s')
+    for noisy in ('httpx', 'httpcore', 'openai', 'huggingface_hub'):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
 
     rng = random.Random()
     if args.seed is None:
@@ -125,8 +128,6 @@ def _warn_about_mismatches(args, template, is_multicolumn):
         logging.warning(f'WARNING: Using the small default model {args.model}; results may be poor. Use --model to override.')
     if not args.openai and 'gpt' in args.model.lower():
         logging.warning('WARNING: If you meant a model on the OpenAI API, add --openai.')
-    if (args.openai or args.base_url) and not template.is_chat:
-        logging.warning("WARNING: With an OpenAI-compatible API you're advised to use a chat-style prompt.")
     if 'instruct' in args.model.lower() and not template.is_chat:
         logging.warning('WARNING: With an "instruct" model you\'re advised to use a chat-style prompt.')
 

@@ -81,11 +81,9 @@ class PromptTemplate:
         else:
             raise ValueError(f'Unknown prompt mode: {mode!r} (expected scalar, categorical or comparative)')
 
-        labels_for_logits = built.pop('labels_for_logits')
-        if not is_chat:
-            labels_for_logits = [' ' + l for l in labels_for_logits]
-
-        return template_cls(mode=mode, is_chat=is_chat, labels_for_logits=labels_for_logits, **built)
+        # Labels are kept bare; whether a leading space belongs to the label token or goes onto the prompt
+        # depends on the tokenizer, so the backends work that out (see backends.base.plan_label_tokens).
+        return template_cls(mode=mode, is_chat=is_chat, **built)
 
 
 @dataclass(kw_only=True)
@@ -284,12 +282,12 @@ TEMPLATE_CATEGORICAL = {
         "abstract": "the word refers to something conceptual, intangible, theoretical or vague"
     },
     "examples": [
-        {"item": "essentialness", "target_index": 0},
-        {"item": "frangipane", "target_index": 2},
-        {"item": "although", "target_index": 0},
-        {"item": "blackbird", "target_index": 2},
-        {"item": "bat", "target_index": 2},
-        {"item": "hope", "target_index": 0}
+        {"item": "essentialness", "target_index": 2},
+        {"item": "frangipane", "target_index": 0},
+        {"item": "although", "target_index": 2},
+        {"item": "blackbird", "target_index": 0},
+        {"item": "bat", "target_index": 0},
+        {"item": "hope", "target_index": 2}
     ],
     "_comment": "If \"labels\" is omitted, will use the options themselves as responses (recommended only if the category names are single words). Under \"examples\", \"target_index\" is always the integer index of the correct choice in the list, 0-based."
 }
