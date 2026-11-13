@@ -32,3 +32,13 @@ def test_comparative_row_multicolumn_has_fewer_columns():
     row = comparative_row(Item(choices=['a', 'b']), [0.7, 0.3])
     assert list(row) == ['choices', 'pred', 'probs']
     assert row['pred'] == 'a'
+
+
+def test_csv_writer_uses_unix_line_endings():
+    import io
+    from choicellm.results import CsvWriter
+    out = io.StringIO()
+    w = CsvWriter(out)
+    w.writerow({'a': 1, 'b': 'x;y'})
+    w.writerow({'a': 2, 'b': 'z'})
+    assert out.getvalue() == 'a,b\n1,x;y\n2,z\n'
