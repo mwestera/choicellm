@@ -122,7 +122,7 @@ def main(argv=None):
     aggregated = aggregate(rows, n_choices, scale_start, scale_end)
 
     columns = ['target_id', 'rating'] if args.onlyscore else ['target_id', 'target', 'rating', 'entropy']
-    writer = csv.DictWriter(sys.stdout, fieldnames=columns, extrasaction='ignore')
+    writer = csv.DictWriter(sys.stdout, fieldnames=columns, extrasaction='ignore', lineterminator='\n')
     writer.writeheader()
     writer.writerows(aggregated)
 

@@ -69,7 +69,7 @@ class CsvWriter(csv.DictWriter):
     """A csv.DictWriter that infers its fieldnames from -- and writes the header on -- the first row."""
 
     def __init__(self, f):
-        super().__init__(f, fieldnames=[])
+        super().__init__(f, fieldnames=[], lineterminator='\n')   # the csv default is '\r\n', even on Linux
 
     def writerow(self, rowdict):
         if not self.fieldnames:
