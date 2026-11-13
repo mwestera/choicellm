@@ -1,0 +1,39 @@
+{
+  "mode": "scalar",
+  "chat": false,
+  "system_prompt": "# Concrete vs. abstract\n\nSome words and phrases are more concrete, some are more abstract. We can indicate how concrete a given word or phrase is, as a rating on a scale {scale}, with {scale_min} very abstract, and {scale_max} very concrete.",
+  "prompt_format": "## Example {n}.\n\nWord/phrase: {item}\n\nConcreteness rating{label_hint}:",
+  "scale": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "examples": [
+    {
+      "item": "essentialness",
+      "target_value": 0.0
+    },
+    {
+      "item": "frangipane",
+      "target_value": 1.0
+    },
+    {
+      "item": "although",
+      "target_value": 0.0
+    },
+    {
+      "item": "blackbird",
+      "target_value": 1.0
+    },
+    {
+      "item": "bat",
+      "target_value": 1.0
+    },
+    {
+      "item": "hope",
+      "target_value": 0.0
+    }
+  ]
+}
