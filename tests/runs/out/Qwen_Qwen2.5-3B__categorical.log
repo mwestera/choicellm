@@ -1,0 +1,62 @@
+seed = 1
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen2.5-3B "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen2.5-3B/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen2.5-3B/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen2.5-3B "HTTP/1.1 200 OK"
+Loading model on device: cpu
+WARNING: No CUDA GPU available to PyTorch, running on CPU (this can be very slow). If you do have an NVIDIA GPU, your installed PyTorch build likely does not match your driver: a torch built for a newer CUDA than your driver supports silently falls back to CPU. Install a matching build from https://pytorch.org/get-started/locally/ (check your driver's max CUDA version with `nvidia-smi`).
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen2.5-3B "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen2.5-3B "HTTP/1.1 200 OK"
+-------
+# Concrete vs. abstract
+
+Some words and phrases are more concrete, some are more abstract. We distinguish the following categories:
+
+A. concrete: the word refers to something actual, concrete, empirical
+B. neutral: the word is neither abstract nor concrete
+C. abstract: the word refers to something conceptual, intangible, theoretical or vague
+
+## Example 1.
+
+Word/phrase: essentialness
+
+This word/phrase fits best in category (choose from A/B/C): C (abstract)
+
+## Example 2.
+
+Word/phrase: frangipane
+
+This word/phrase fits best in category (choose from A/B/C): A (concrete)
+
+## Example 3.
+
+Word/phrase: although
+
+This word/phrase fits best in category (choose from A/B/C): C (abstract)
+
+## Example 4.
+
+Word/phrase: blackbird
+
+This word/phrase fits best in category (choose from A/B/C): A (concrete)
+
+## Example 5.
+
+Word/phrase: bat
+
+This word/phrase fits best in category (choose from A/B/C): A (concrete)
+
+## Example 6.
+
+Word/phrase: hope
+
+This word/phrase fits best in category (choose from A/B/C): C (abstract)
+
+## Example 7.
+
+Word/phrase: {}
+
+This word/phrase fits best in category (choose from A/B/C):
+-------
+Label tokens [['ĠA'], ['ĠB'], ['ĠC']].
+Note: the cached prompt start is not an exact token-prefix of the prompt; using only the matching part of the cache.

@@ -1,0 +1,203 @@
+seed = 1
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-8B "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-8B/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-8B/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-8B "HTTP/1.1 200 OK"
+-------
+[
+  {
+    "role": "system",
+    "content": "Some words and phrases are more concrete, some are more abstract. You are a helpful assistant, who is an expert on deciding which of several words or phrases is the _most concrete_."
+  },
+  {
+    "role": "user",
+    "content": "## Question 1.\n\nA. essentialness\nB. simulation\nC. bat\nD. living\n\nWhich of these is the most concrete (choose from A/B/C/D)?"
+  },
+  {
+    "role": "assistant",
+    "content": "C"
+  },
+  {
+    "role": "user",
+    "content": "## Question 2.\n\nA. blackbird\nB. high\nC. cause\nD. although\n\nWhich of these is the most concrete (choose from A/B/C/D)?"
+  },
+  {
+    "role": "assistant",
+    "content": "A"
+  },
+  {
+    "role": "user",
+    "content": "## Question 3.\n\nA. signature\nB. frangipane\nC. hope\nD. simulation\n\nWhich of these is the most concrete (choose from A/B/C/D)?"
+  },
+  {
+    "role": "assistant",
+    "content": "B"
+  },
+  {
+    "role": "user",
+    "content": "## Question 4.\n\nA. {}\nB. {}\nC. {}\nD. {}\n\nWhich of these is the most concrete (choose from A/B/C/D)?"
+  }
+]
+-------
+Will do 5 comparisons per input line.
+Label tokens [['A'], ['B'], ['C'], ['D']] (ids [32, 33, 34, 35]).
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. dog/B. idea/C. notion/D. hammer//Which of these is the most concrete (choose from A/B/C/D)? -> 'A'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. belief/B. banana/C. whereas/D. hammer//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. hammer/B. truth/C. lemon/D. justice//Which of these is the most concrete (choose from A/B/C/D)? -> 'A. hammer'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. spoon/B. bicycle/C. rock/D. hammer//Which of these is the most concrete (choose from A/B/C/D)? -> 'C'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. consequence/B. freedom/C. hammer/D. chair//Which of these is the most concrete (choose from A/B/C/D)? -> 'C'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. lemon/B. idea/C. bicycle/D. banana//Which of these is the most concrete (choose from A/B/C/D)? -> 'A. lemon'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. hammer/B. truth/C. freedom/D. banana//Which of these is the most concrete (choose from A/B/C/D)? -> 'A. hammer'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. justice/B. banana/C. consequence/D. spoon//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. belief/B. notion/C. banana/D. rock//Which of these is the most concrete (choose from A/B/C/D)? -> 'C'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. chair/B. banana/C. whereas/D. dog//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. lemon/B. chair/C. belief/D. whereas//Which of these is the most concrete (choose from A/B/C/D)? -> 'A'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. dog/B. hammer/C. chair/D. rock//Which of these is the most concrete (choose from A/B/C/D)? -> 'D'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. justice/B. banana/C. chair/D. bicycle//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. freedom/B. notion/C. truth/D. chair//Which of these is the most concrete (choose from A/B/C/D)? -> 'D'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. consequence/B. idea/C. spoon/D. chair//Which of these is the most concrete (choose from A/B/C/D)? -> 'C'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. banana/B. lemon/C. truth/D. spoon//Which of these is the most concrete (choose from A/B/C/D)? -> 'A'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. spoon/B. rock/C. belief/D. chair//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. bicycle/B. justice/C. hammer/D. spoon//Which of these is the most concrete (choose from A/B/C/D)? -> 'D'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. spoon/B. notion/C. dog/D. freedom//Which of these is the most concrete (choose from A/B/C/D)? -> 'A. spoon'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. consequence/B. whereas/C. spoon/D. idea//Which of these is the most concrete (choose from A/B/C/D)? -> 'C'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. belief/B. freedom/C. chair/D. dog//Which of these is the most concrete (choose from A/B/C/D)? -> 'C'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. notion/B. dog/C. justice/D. spoon//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. hammer/B. dog/C. consequence/D. truth//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. lemon/B. whereas/C. bicycle/D. dog//Which of these is the most concrete (choose from A/B/C/D)? -> 'A. lemon'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. dog/B. banana/C. rock/D. idea//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. bicycle/B. whereas/C. notion/D. idea//Which of these is the most concrete (choose from A/B/C/D)? -> 'A'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. justice/B. bicycle/C. spoon/D. truth//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. rock/B. bicycle/C. lemon/D. belief//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. chair/B. bicycle/C. freedom/D. consequence//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. bicycle/B. hammer/C. banana/D. dog//Which of these is the most concrete (choose from A/B/C/D)? -> 'D'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. justice/B. hammer/C. rock/D. notion//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. rock/B. freedom/C. banana/D. truth//Which of these is the most concrete (choose from A/B/C/D)? -> 'C'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. consequence/B. rock/C. lemon/D. idea//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. chair/B. rock/C. belief/D. bicycle//Which of these is the most concrete (choose from A/B/C/D)? -> 'A. chair'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. whereas/B. spoon/C. rock/D. dog//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. bicycle/B. lemon/C. freedom/D. dog//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. consequence/B. truth/C. lemon/D. notion//Which of these is the most concrete (choose from A/B/C/D)? -> 'C'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. lemon/B. whereas/C. idea/D. spoon//Which of these is the most concrete (choose from A/B/C/D)? -> 'A'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. hammer/B. justice/C. lemon/D. chair//Which of these is the most concrete (choose from A/B/C/D)? -> 'A. hammer'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. banana/B. lemon/C. rock/D. belief//Which of these is the most concrete (choose from A/B/C/D)? -> 'A'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. notion/B. justice/C. whereas/D. hammer//Which of these is the most concrete (choose from A/B/C/D)? -> 'D'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. justice/B. spoon/C. consequence/D. rock//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. chair/B. truth/C. idea/D. justice//Which of these is the most concrete (choose from A/B/C/D)? -> 'A'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. belief/B. bicycle/C. justice/D. dog//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. freedom/B. lemon/C. banana/D. justice//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. idea/B. banana/C. truth/D. dog//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. idea/B. chair/C. spoon/D. hammer//Which of these is the most concrete (choose from A/B/C/D)? -> 'C'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. notion/B. idea/C. whereas/D. justice//Which of these is the most concrete (choose from A/B/C/D)? -> 'D'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. belief/B. rock/C. lemon/D. idea//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. consequence/B. idea/C. bicycle/D. freedom//Which of these is the most concrete (choose from A/B/C/D)? -> 'C'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. banana/B. rock/C. freedom/D. spoon//Which of these is the most concrete (choose from A/B/C/D)? -> 'A. banana'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. bicycle/B. whereas/C. notion/D. freedom//Which of these is the most concrete (choose from A/B/C/D)? -> 'A'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. idea/B. consequence/C. freedom/D. lemon//Which of these is the most concrete (choose from A/B/C/D)? -> 'D'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. freedom/B. hammer/C. justice/D. chair//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. dog/B. freedom/C. truth/D. belief//Which of these is the most concrete (choose from A/B/C/D)? -> 'A'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. rock/B. truth/C. notion/D. bicycle//Which of these is the most concrete (choose from A/B/C/D)? -> 'A'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. truth/B. belief/C. idea/D. chair//Which of these is the most concrete (choose from A/B/C/D)? -> 'D'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. truth/B. consequence/C. whereas/D. spoon//Which of these is the most concrete (choose from A/B/C/D)? -> 'D'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. truth/B. freedom/C. hammer/D. lemon//Which of these is the most concrete (choose from A/B/C/D)? -> 'C'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. justice/B. truth/C. banana/D. dog//Which of these is the most concrete (choose from A/B/C/D)? -> 'C'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. bicycle/B. belief/C. chair/D. justice//Which of these is the most concrete (choose from A/B/C/D)? -> 'C'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. belief/B. spoon/C. dog/D. whereas//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. idea/B. notion/C. belief/D. truth//Which of these is the most concrete (choose from A/B/C/D)? -> 'D'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. belief/B. consequence/C. rock/D. freedom//Which of these is the most concrete (choose from A/B/C/D)? -> 'C'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. hammer/B. banana/C. lemon/D. belief//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. chair/B. rock/C. notion/D. belief//Which of these is the most concrete (choose from A/B/C/D)? -> 'A'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. whereas/B. truth/C. notion/D. bicycle//Which of these is the most concrete (choose from A/B/C/D)? -> 'D'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. notion/B. banana/C. consequence/D. hammer//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. dog/B. idea/C. justice/D. notion//Which of these is the most concrete (choose from A/B/C/D)? -> 'A'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. freedom/B. lemon/C. notion/D. spoon//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. consequence/B. spoon/C. belief/D. hammer//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. dog/B. notion/C. idea/D. consequence//Which of these is the most concrete (choose from A/B/C/D)? -> 'A'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. truth/B. consequence/C. banana/D. rock//Which of these is the most concrete (choose from A/B/C/D)? -> 'C'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. freedom/B. consequence/C. lemon/D. justice//Which of these is the most concrete (choose from A/B/C/D)? -> 'C'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. chair/B. consequence/C. whereas/D. bicycle//Which of these is the most concrete (choose from A/B/C/D)? -> 'A. chair'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. spoon/B. rock/C. whereas/D. consequence//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. belief/B. justice/C. whereas/D. dog//Which of these is the most concrete (choose from A/B/C/D)? -> 'D'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. truth/B. freedom/C. lemon/D. whereas//Which of these is the most concrete (choose from A/B/C/D)? -> 'C'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. chair/B. hammer/C. banana/D. whereas//Which of these is the most concrete (choose from A/B/C/D)? -> 'C'
+HTTP Request: POST http://172.18.0.1:8080/v1/chat/completions "HTTP/1.1 200 OK"
+...## Question 4.//A. notion/B. bicycle/C. whereas/D. idea//Which of these is the most concrete (choose from A/B/C/D)? -> 'B'

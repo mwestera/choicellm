@@ -1,0 +1,78 @@
+seed = 1
+HTTP Request: GET https://huggingface.co/api/models/unsloth/gemma-3-1b-it "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/unsloth/gemma-3-1b-it/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+HTTP Request: GET https://huggingface.co/api/models/unsloth/gemma-3-1b-it/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/unsloth/gemma-3-1b-it "HTTP/1.1 200 OK"
+Loading model on device: cpu
+WARNING: No CUDA GPU available to PyTorch, running on CPU (this can be very slow). If you do have an NVIDIA GPU, your installed PyTorch build likely does not match your driver: a torch built for a newer CUDA than your driver supports silently falls back to CPU. Install a matching build from https://pytorch.org/get-started/locally/ (check your driver's max CUDA version with `nvidia-smi`).
+HTTP Request: GET https://huggingface.co/api/models/unsloth/gemma-3-1b-it "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/unsloth/gemma-3-1b-it "HTTP/1.1 200 OK"
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+HTTP Request: HEAD https://huggingface.co/unsloth/gemma-3-1b-it/resolve/5b11413a10db4e486ef16a20101fd028f8f2499c/model.safetensors "HTTP/1.1 302 Found"
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+HTTP Request: GET https://huggingface.co/api/models/unsloth/gemma-3-1b-it/xet-read-token/5b11413a10db4e486ef16a20101fd028f8f2499c "HTTP/1.1 200 OK"
+HTTP Request: HEAD https://huggingface.co/unsloth/gemma-3-1b-it/resolve/5b11413a10db4e486ef16a20101fd028f8f2499c/generation_config.json "HTTP/1.1 307 Temporary Redirect"
+HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/unsloth/gemma-3-1b-it/5b11413a10db4e486ef16a20101fd028f8f2499c/generation_config.json?%2Funsloth%2Fgemma-3-1b-it%2Fresolve%2F5b11413a10db4e486ef16a20101fd028f8f2499c%2Fgeneration_config.json=&etag=%224eed614387b57c1766889d51e54d66f1a5868874%22 "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/resolve-cache/models/unsloth/gemma-3-1b-it/5b11413a10db4e486ef16a20101fd028f8f2499c/generation_config.json?%2Funsloth%2Fgemma-3-1b-it%2Fresolve%2F5b11413a10db4e486ef16a20101fd028f8f2499c%2Fgeneration_config.json=&etag=%224eed614387b57c1766889d51e54d66f1a5868874%22 "HTTP/1.1 200 OK"
+-------
+[
+  {
+    "role": "system",
+    "content": "Some words and phrases are more concrete, some are more abstract. You are a helpful assistant, who is an expert on rating how *concrete* a given word or phrase is, as a rating on a scale 1, 2, 3, 4, 5, with 1 very abstract, and 5 very concrete."
+  },
+  {
+    "role": "user",
+    "content": "## Question 1.\n\nWord/phrase: essentialness\n\nHow concrete is this (on scale 1-5)?"
+  },
+  {
+    "role": "assistant",
+    "content": "1"
+  },
+  {
+    "role": "user",
+    "content": "## Question 2.\n\nWord/phrase: frangipane\n\nHow concrete is this (on scale 1-5)?"
+  },
+  {
+    "role": "assistant",
+    "content": "5"
+  },
+  {
+    "role": "user",
+    "content": "## Question 3.\n\nWord/phrase: although\n\nHow concrete is this (on scale 1-5)?"
+  },
+  {
+    "role": "assistant",
+    "content": "1"
+  },
+  {
+    "role": "user",
+    "content": "## Question 4.\n\nWord/phrase: blackbird\n\nHow concrete is this (on scale 1-5)?"
+  },
+  {
+    "role": "assistant",
+    "content": "5"
+  },
+  {
+    "role": "user",
+    "content": "## Question 5.\n\nWord/phrase: bat\n\nHow concrete is this (on scale 1-5)?"
+  },
+  {
+    "role": "assistant",
+    "content": "5"
+  },
+  {
+    "role": "user",
+    "content": "## Question 6.\n\nWord/phrase: hope\n\nHow concrete is this (on scale 1-5)?"
+  },
+  {
+    "role": "assistant",
+    "content": "1"
+  },
+  {
+    "role": "user",
+    "content": "## Question 7.\n\nWord/phrase: {}\n\nHow concrete is this (on scale 1-5)?"
+  }
+]
+-------
+Appending [] to the prompt; scoring label tokens [['1'], ['2'], ['3'], ['4'], ['5']]

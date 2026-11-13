@@ -1,0 +1,53 @@
+seed = 1
+HTTP Request: GET https://huggingface.co/api/models/unsloth/gemma-3-1b-pt "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/unsloth/gemma-3-1b-pt/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+HTTP Request: GET https://huggingface.co/api/models/unsloth/gemma-3-1b-pt/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/unsloth/gemma-3-1b-pt "HTTP/1.1 200 OK"
+Loading model on device: cpu
+WARNING: No CUDA GPU available to PyTorch, running on CPU (this can be very slow). If you do have an NVIDIA GPU, your installed PyTorch build likely does not match your driver: a torch built for a newer CUDA than your driver supports silently falls back to CPU. Install a matching build from https://pytorch.org/get-started/locally/ (check your driver's max CUDA version with `nvidia-smi`).
+HTTP Request: GET https://huggingface.co/api/models/unsloth/gemma-3-1b-pt "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/unsloth/gemma-3-1b-pt "HTTP/1.1 200 OK"
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+-------
+# Concrete vs. abstract
+
+Some words and phrases are more concrete, some are more abstract. We can often tell which word or phrase, from a given set, is the _most concrete_ one.
+
+## Example 1.
+
+A. essentialness
+B. simulation
+C. bat
+D. living
+
+The most concrete is (choose from A/B/C/D): C
+
+## Example 2.
+
+A. blackbird
+B. high
+C. cause
+D. although
+
+The most concrete is (choose from A/B/C/D): A
+
+## Example 3.
+
+A. signature
+B. frangipane
+C. hope
+D. simulation
+
+The most concrete is (choose from A/B/C/D): B
+
+## Example 4.
+
+A. {}
+B. {}
+C. {}
+D. {}
+
+The most concrete is (choose from A/B/C/D):
+-------
+Will do 5 comparisons per input line.
+Appending [] to the prompt; scoring label tokens [['▁A'], ['▁B'], ['▁C'], ['▁D']]

@@ -1,0 +1,72 @@
+seed = 1
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 200 OK"
+Loading model on device: cpu
+WARNING: No CUDA GPU available to PyTorch, running on CPU (this can be very slow). If you do have an NVIDIA GPU, your installed PyTorch build likely does not match your driver: a torch built for a newer CUDA than your driver supports silently falls back to CPU. Install a matching build from https://pytorch.org/get-started/locally/ (check your driver's max CUDA version with `nvidia-smi`).
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 200 OK"
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+-------
+[
+  {
+    "role": "system",
+    "content": "Some words and phrases are more concrete, some are more abstract. You are a helpful assistant, who is an expert on categorizing words and phrases into one of three categories:\n\nA. concrete: the word refers to something actual, concrete, empirical\nB. neutral: the word is neither abstract nor concrete\nC. abstract: the word refers to something conceptual, intangible, theoretical or vague"
+  },
+  {
+    "role": "user",
+    "content": "## Question 1.\n\nessentialness\n\nIn which category does this word/phrase fit best (choose from A/B/C)?"
+  },
+  {
+    "role": "assistant",
+    "content": "C (abstract)"
+  },
+  {
+    "role": "user",
+    "content": "## Question 2.\n\nfrangipane\n\nIn which category does this word/phrase fit best (choose from A/B/C)?"
+  },
+  {
+    "role": "assistant",
+    "content": "A (concrete)"
+  },
+  {
+    "role": "user",
+    "content": "## Question 3.\n\nalthough\n\nIn which category does this word/phrase fit best (choose from A/B/C)?"
+  },
+  {
+    "role": "assistant",
+    "content": "C (abstract)"
+  },
+  {
+    "role": "user",
+    "content": "## Question 4.\n\nblackbird\n\nIn which category does this word/phrase fit best (choose from A/B/C)?"
+  },
+  {
+    "role": "assistant",
+    "content": "A (concrete)"
+  },
+  {
+    "role": "user",
+    "content": "## Question 5.\n\nbat\n\nIn which category does this word/phrase fit best (choose from A/B/C)?"
+  },
+  {
+    "role": "assistant",
+    "content": "A (concrete)"
+  },
+  {
+    "role": "user",
+    "content": "## Question 6.\n\nhope\n\nIn which category does this word/phrase fit best (choose from A/B/C)?"
+  },
+  {
+    "role": "assistant",
+    "content": "C (abstract)"
+  },
+  {
+    "role": "user",
+    "content": "## Question 7.\n\n{}\n\nIn which category does this word/phrase fit best (choose from A/B/C)?"
+  }
+]
+-------
+Appending [] to the prompt; scoring label tokens [['A'], ['B'], ['C']]
+Note: the cached prompt start is not an exact token-prefix of the prompt; using only the matching part of the cache.

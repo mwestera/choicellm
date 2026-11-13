@@ -1,0 +1,80 @@
+seed = 1
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-8B "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-8B/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-8B/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-8B "HTTP/1.1 200 OK"
+-------
+[
+  {
+    "role": "system",
+    "content": "Some words and phrases are more concrete, some are more abstract. You are a helpful assistant, who is an expert on rating how *concrete* a given word or phrase is, as a rating on a scale 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, with 1 very abstract, and 10 very concrete."
+  },
+  {
+    "role": "user",
+    "content": "## Question 1.\n\nWord/phrase: essentialness\n\nHow concrete is this (on scale 1-10)?"
+  },
+  {
+    "role": "assistant",
+    "content": "1"
+  },
+  {
+    "role": "user",
+    "content": "## Question 2.\n\nWord/phrase: frangipane\n\nHow concrete is this (on scale 1-10)?"
+  },
+  {
+    "role": "assistant",
+    "content": "10"
+  },
+  {
+    "role": "user",
+    "content": "## Question 3.\n\nWord/phrase: although\n\nHow concrete is this (on scale 1-10)?"
+  },
+  {
+    "role": "assistant",
+    "content": "1"
+  },
+  {
+    "role": "user",
+    "content": "## Question 4.\n\nWord/phrase: blackbird\n\nHow concrete is this (on scale 1-10)?"
+  },
+  {
+    "role": "assistant",
+    "content": "10"
+  },
+  {
+    "role": "user",
+    "content": "## Question 5.\n\nWord/phrase: bat\n\nHow concrete is this (on scale 1-10)?"
+  },
+  {
+    "role": "assistant",
+    "content": "10"
+  },
+  {
+    "role": "user",
+    "content": "## Question 6.\n\nWord/phrase: hope\n\nHow concrete is this (on scale 1-10)?"
+  },
+  {
+    "role": "assistant",
+    "content": "1"
+  },
+  {
+    "role": "user",
+    "content": "## Question 7.\n\nWord/phrase: {}\n\nHow concrete is this (on scale 1-10)?"
+  }
+]
+-------
+WARNING: Choice label '1' is a token-prefix of label '10' for this tokenizer, so the probability of '1' will be overestimated. Consider labels that do not overlap (e.g. a 0-9 scale, or letters).
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/workspace/src/choicellm/cli.py", line 141, in <module>
+    main()
+  File "/workspace/src/choicellm/cli.py", line 100, in main
+    probs = backend.probs(template.format(*item.format_args))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/src/choicellm/backends/openai.py", line 64, in probs
+    label_logprobs = self._planned_label_logprobs(prompt)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/src/choicellm/backends/openai.py", line 81, in _planned_label_logprobs
+    raise ValueError(f'The choice labels {self.labels} do not map onto single tokens for your selected '
+ValueError: The choice labels ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'] do not map onto single tokens for your selected model/tokenizer ([['1'], ['2'], ['3'], ['4'], ['5'], ['6'], ['7'], ['8'], ['9'], ['1', '0']]), which the API backend requires.

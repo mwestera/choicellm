@@ -1,0 +1,49 @@
+seed = 1
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 200 OK"
+Loading model on device: cpu
+WARNING: No CUDA GPU available to PyTorch, running on CPU (this can be very slow). If you do have an NVIDIA GPU, your installed PyTorch build likely does not match your driver: a torch built for a newer CUDA than your driver supports silently falls back to CPU. Install a matching build from https://pytorch.org/get-started/locally/ (check your driver's max CUDA version with `nvidia-smi`).
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 200 OK"
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+-------
+[
+  {
+    "role": "system",
+    "content": "Some words and phrases are more concrete, some are more abstract. You are a helpful assistant, who is an expert on deciding which of several words or phrases is the _most concrete_."
+  },
+  {
+    "role": "user",
+    "content": "## Question 1.\n\nA. essentialness\nB. simulation\nC. bat\nD. living\n\nWhich of these is the most concrete (choose from A/B/C/D)?"
+  },
+  {
+    "role": "assistant",
+    "content": "C"
+  },
+  {
+    "role": "user",
+    "content": "## Question 2.\n\nA. blackbird\nB. high\nC. cause\nD. although\n\nWhich of these is the most concrete (choose from A/B/C/D)?"
+  },
+  {
+    "role": "assistant",
+    "content": "A"
+  },
+  {
+    "role": "user",
+    "content": "## Question 3.\n\nA. signature\nB. frangipane\nC. hope\nD. simulation\n\nWhich of these is the most concrete (choose from A/B/C/D)?"
+  },
+  {
+    "role": "assistant",
+    "content": "B"
+  },
+  {
+    "role": "user",
+    "content": "## Question 4.\n\nA. {}\nB. {}\nC. {}\nD. {}\n\nWhich of these is the most concrete (choose from A/B/C/D)?"
+  }
+]
+-------
+Will do 5 comparisons per input line.
+Appending [] to the prompt; scoring label tokens [['A'], ['B'], ['C'], ['D']]
+Note: the cached prompt start is not an exact token-prefix of the prompt; using only the matching part of the cache.

@@ -1,0 +1,107 @@
+seed = 1
+HTTP Request: GET https://huggingface.co/api/models/unsloth/Qwen3-30B-A3B-Base "HTTP/1.1 200 OK"
+HTTP Request: HEAD https://huggingface.co/unsloth/Qwen3-30B-A3B-Base/resolve/e4fb5b7f7fcd5a17cd69c776540504935d87081d/config.json "HTTP/1.1 307 Temporary Redirect"
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/unsloth/Qwen3-30B-A3B-Base/e4fb5b7f7fcd5a17cd69c776540504935d87081d/config.json?%2Funsloth%2FQwen3-30B-A3B-Base%2Fresolve%2Fe4fb5b7f7fcd5a17cd69c776540504935d87081d%2Fconfig.json=&etag=%2297d0be22cf26225d3bc4513db72fc1af5e2105b3%22 "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/resolve-cache/models/unsloth/Qwen3-30B-A3B-Base/e4fb5b7f7fcd5a17cd69c776540504935d87081d/config.json?%2Funsloth%2FQwen3-30B-A3B-Base%2Fresolve%2Fe4fb5b7f7fcd5a17cd69c776540504935d87081d%2Fconfig.json=&etag=%2297d0be22cf26225d3bc4513db72fc1af5e2105b3%22 "HTTP/1.1 200 OK"
+HTTP Request: HEAD https://huggingface.co/unsloth/Qwen3-30B-A3B-Base/resolve/e4fb5b7f7fcd5a17cd69c776540504935d87081d/tokenizer_config.json "HTTP/1.1 307 Temporary Redirect"
+HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/unsloth/Qwen3-30B-A3B-Base/e4fb5b7f7fcd5a17cd69c776540504935d87081d/tokenizer_config.json?%2Funsloth%2FQwen3-30B-A3B-Base%2Fresolve%2Fe4fb5b7f7fcd5a17cd69c776540504935d87081d%2Ftokenizer_config.json=&etag=%2213b407c18134995797d9431ac3f5feb0fcfeb4cd%22 "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/resolve-cache/models/unsloth/Qwen3-30B-A3B-Base/e4fb5b7f7fcd5a17cd69c776540504935d87081d/tokenizer_config.json?%2Funsloth%2FQwen3-30B-A3B-Base%2Fresolve%2Fe4fb5b7f7fcd5a17cd69c776540504935d87081d%2Ftokenizer_config.json=&etag=%2213b407c18134995797d9431ac3f5feb0fcfeb4cd%22 "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/unsloth/Qwen3-30B-A3B-Base/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+HTTP Request: GET https://huggingface.co/api/models/unsloth/Qwen3-30B-A3B-Base/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+HTTP Request: HEAD https://huggingface.co/unsloth/Qwen3-30B-A3B-Base/resolve/e4fb5b7f7fcd5a17cd69c776540504935d87081d/vocab.json "HTTP/1.1 307 Temporary Redirect"
+HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/unsloth/Qwen3-30B-A3B-Base/e4fb5b7f7fcd5a17cd69c776540504935d87081d/vocab.json?%2Funsloth%2FQwen3-30B-A3B-Base%2Fresolve%2Fe4fb5b7f7fcd5a17cd69c776540504935d87081d%2Fvocab.json=&etag=%224783fe10ac3adce15ac8f358ef5462739852c569%22 "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/resolve-cache/models/unsloth/Qwen3-30B-A3B-Base/e4fb5b7f7fcd5a17cd69c776540504935d87081d/vocab.json?%2Funsloth%2FQwen3-30B-A3B-Base%2Fresolve%2Fe4fb5b7f7fcd5a17cd69c776540504935d87081d%2Fvocab.json=&etag=%224783fe10ac3adce15ac8f358ef5462739852c569%22 "HTTP/1.1 200 OK"
+HTTP Request: HEAD https://huggingface.co/unsloth/Qwen3-30B-A3B-Base/resolve/e4fb5b7f7fcd5a17cd69c776540504935d87081d/merges.txt "HTTP/1.1 307 Temporary Redirect"
+HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/unsloth/Qwen3-30B-A3B-Base/e4fb5b7f7fcd5a17cd69c776540504935d87081d/merges.txt?%2Funsloth%2FQwen3-30B-A3B-Base%2Fresolve%2Fe4fb5b7f7fcd5a17cd69c776540504935d87081d%2Fmerges.txt=&etag=%2231349551d90c7606f325fe0f11bbb8bd5fa0d7c7%22 "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/resolve-cache/models/unsloth/Qwen3-30B-A3B-Base/e4fb5b7f7fcd5a17cd69c776540504935d87081d/merges.txt?%2Funsloth%2FQwen3-30B-A3B-Base%2Fresolve%2Fe4fb5b7f7fcd5a17cd69c776540504935d87081d%2Fmerges.txt=&etag=%2231349551d90c7606f325fe0f11bbb8bd5fa0d7c7%22 "HTTP/1.1 200 OK"
+HTTP Request: HEAD https://huggingface.co/unsloth/Qwen3-30B-A3B-Base/resolve/e4fb5b7f7fcd5a17cd69c776540504935d87081d/tokenizer.json "HTTP/1.1 302 Found"
+HTTP Request: HEAD https://huggingface.co/unsloth/Qwen3-30B-A3B-Base/resolve/e4fb5b7f7fcd5a17cd69c776540504935d87081d/added_tokens.json "HTTP/1.1 307 Temporary Redirect"
+HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/unsloth/Qwen3-30B-A3B-Base/e4fb5b7f7fcd5a17cd69c776540504935d87081d/added_tokens.json?%2Funsloth%2FQwen3-30B-A3B-Base%2Fresolve%2Fe4fb5b7f7fcd5a17cd69c776540504935d87081d%2Fadded_tokens.json=&etag=%22b54f9135e44c1e81047e8d05cb027af8bc039eed%22 "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/resolve-cache/models/unsloth/Qwen3-30B-A3B-Base/e4fb5b7f7fcd5a17cd69c776540504935d87081d/added_tokens.json?%2Funsloth%2FQwen3-30B-A3B-Base%2Fresolve%2Fe4fb5b7f7fcd5a17cd69c776540504935d87081d%2Fadded_tokens.json=&etag=%22b54f9135e44c1e81047e8d05cb027af8bc039eed%22 "HTTP/1.1 200 OK"
+HTTP Request: HEAD https://huggingface.co/unsloth/Qwen3-30B-A3B-Base/resolve/e4fb5b7f7fcd5a17cd69c776540504935d87081d/special_tokens_map.json "HTTP/1.1 307 Temporary Redirect"
+HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/unsloth/Qwen3-30B-A3B-Base/e4fb5b7f7fcd5a17cd69c776540504935d87081d/special_tokens_map.json?%2Funsloth%2FQwen3-30B-A3B-Base%2Fresolve%2Fe4fb5b7f7fcd5a17cd69c776540504935d87081d%2Fspecial_tokens_map.json=&etag=%224af74d4da4da9d32cb6b3753d67c211f10cdbc3b%22 "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/resolve-cache/models/unsloth/Qwen3-30B-A3B-Base/e4fb5b7f7fcd5a17cd69c776540504935d87081d/special_tokens_map.json?%2Funsloth%2FQwen3-30B-A3B-Base%2Fresolve%2Fe4fb5b7f7fcd5a17cd69c776540504935d87081d%2Fspecial_tokens_map.json=&etag=%224af74d4da4da9d32cb6b3753d67c211f10cdbc3b%22 "HTTP/1.1 200 OK"
+HTTP Request: HEAD https://huggingface.co/unsloth/Qwen3-30B-A3B-Base/resolve/e4fb5b7f7fcd5a17cd69c776540504935d87081d/chat_template.jinja "HTTP/1.1 404 Not Found"
+HTTP Request: GET https://huggingface.co/api/models/unsloth/Qwen3-30B-A3B-Base "HTTP/1.1 200 OK"
+-------
+# Concrete vs. abstract
+
+Some words and phrases are more concrete, some are more abstract. We can indicate how concrete a given word or phrase is, as a rating on a scale 1, 2, 3, 4, 5, with 1 very abstract, and 5 very concrete.
+
+## Example 1.
+
+Word/phrase: essentialness
+
+Concreteness rating (on scale 1-5): 1
+
+## Example 2.
+
+Word/phrase: frangipane
+
+Concreteness rating (on scale 1-5): 5
+
+## Example 3.
+
+Word/phrase: although
+
+Concreteness rating (on scale 1-5): 1
+
+## Example 4.
+
+Word/phrase: blackbird
+
+Concreteness rating (on scale 1-5): 5
+
+## Example 5.
+
+Word/phrase: bat
+
+Concreteness rating (on scale 1-5): 5
+
+## Example 6.
+
+Word/phrase: hope
+
+Concreteness rating (on scale 1-5): 1
+
+## Example 7.
+
+Word/phrase: {}
+
+Concreteness rating (on scale 1-5):
+-------
+Label tokens [['1'], ['2'], ['3'], ['4'], ['5']] (ids [16, 17, 18, 19, 20]), after appending ' ' to the prompt.
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...rd/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: hammer//Concreteness rating (on scale 1-5):  -> '5'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...rd/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: banana//Concreteness rating (on scale 1-5):  -> '5'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...ord/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: chair//Concreteness rating (on scale 1-5):  -> '5'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...ord/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: spoon//Concreteness rating (on scale 1-5):  -> '5'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+.../Word/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: dog//Concreteness rating (on scale 1-5):  -> '5'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...d/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: bicycle//Concreteness rating (on scale 1-5):  -> '5'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...Word/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: rock//Concreteness rating (on scale 1-5):  -> '5'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...ord/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: lemon//Concreteness rating (on scale 1-5):  -> '5'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...d/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: justice//Concreteness rating (on scale 1-5):  -> '1'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...Word/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: idea//Concreteness rating (on scale 1-5):  -> '1'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...d/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: freedom//Concreteness rating (on scale 1-5):  -> '1'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...ord/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: truth//Concreteness rating (on scale 1-5):  -> '1'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...rd/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: belief//Concreteness rating (on scale 1-5):  -> '1'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...rd/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: notion//Concreteness rating (on scale 1-5):  -> '1'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...rase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: consequence//Concreteness rating (on scale 1-5):  -> '2'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...d/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: whereas//Concreteness rating (on scale 1-5):  -> '1'

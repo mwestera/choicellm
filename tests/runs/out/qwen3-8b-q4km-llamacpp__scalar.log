@@ -1,0 +1,86 @@
+seed = 1
+WARNING: With an OpenAI-compatible API you're advised to use a chat-style prompt.
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-8B "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-8B/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-8B/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-8B "HTTP/1.1 200 OK"
+-------
+# Concrete vs. abstract
+
+Some words and phrases are more concrete, some are more abstract. We can indicate how concrete a given word or phrase is, as a rating on a scale 1, 2, 3, 4, 5, with 1 very abstract, and 5 very concrete.
+
+## Example 1.
+
+Word/phrase: essentialness
+
+Concreteness rating (on scale 1-5): 1
+
+## Example 2.
+
+Word/phrase: frangipane
+
+Concreteness rating (on scale 1-5): 5
+
+## Example 3.
+
+Word/phrase: although
+
+Concreteness rating (on scale 1-5): 1
+
+## Example 4.
+
+Word/phrase: blackbird
+
+Concreteness rating (on scale 1-5): 5
+
+## Example 5.
+
+Word/phrase: bat
+
+Concreteness rating (on scale 1-5): 5
+
+## Example 6.
+
+Word/phrase: hope
+
+Concreteness rating (on scale 1-5): 1
+
+## Example 7.
+
+Word/phrase: {}
+
+Concreteness rating (on scale 1-5):
+-------
+Appending ' ' to the prompt; Label tokens [['1'], ['2'], ['3'], ['4'], ['5']] (ids [16, 17, 18, 19, 20]).
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...rd/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: hammer//Concreteness rating (on scale 1-5):  -> '5'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...rd/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: banana//Concreteness rating (on scale 1-5):  -> '5'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...ord/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: chair//Concreteness rating (on scale 1-5):  -> '5'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...ord/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: spoon//Concreteness rating (on scale 1-5):  -> '5'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+.../Word/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: dog//Concreteness rating (on scale 1-5):  -> '5'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...d/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: bicycle//Concreteness rating (on scale 1-5):  -> '5'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...Word/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: rock//Concreteness rating (on scale 1-5):  -> '5'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...ord/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: lemon//Concreteness rating (on scale 1-5):  -> '5'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...d/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: justice//Concreteness rating (on scale 1-5):  -> '2'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...Word/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: idea//Concreteness rating (on scale 1-5):  -> '2'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...d/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: freedom//Concreteness rating (on scale 1-5):  -> '2'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...ord/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: truth//Concreteness rating (on scale 1-5):  -> '2'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...rd/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: belief//Concreteness rating (on scale 1-5):  -> '2'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...rd/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: notion//Concreteness rating (on scale 1-5):  -> '2'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...rase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: consequence//Concreteness rating (on scale 1-5):  -> '2'
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...d/phrase: bat//Concreteness rating (on scale 1-5): 5//## Example 6.//Word/phrase: hope//Concreteness rating (on scale 1-5): 1//## Example 7.//Word/phrase: whereas//Concreteness rating (on scale 1-5):  -> '1'
