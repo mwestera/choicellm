@@ -68,11 +68,23 @@ def comparative_row(item, probs) -> dict:
 class CsvWriter(csv.DictWriter):
     """A csv.DictWriter that infers its fieldnames from -- and writes the header on -- the first row."""
 
-    def __init__(self, f):
+    def __init__(self, f, write_header=True):
         super().__init__(f, fieldnames=[], lineterminator='\n')   # the csv default is '\r\n', even on Linux
+        self.write_header = write_header
 
     def writerow(self, rowdict):
         if not self.fieldnames:
             self.fieldnames.extend(rowdict.keys())
-            self.writeheader()
+            if self.write_header:
+                self.writeheader()
         return super().writerow(rowdict)
+
+
+def count_rows(path) -> int:
+    """Complete data rows in a results CSV, after cutting off a partially written last line (if any)."""
+    with open(path, 'rb+') as f:
+        data = f.read()
+        if data and not data.endswith(b'\n'):
+            f.truncate(data.rfind(b'\n') + 1)
+    with open(path, newline='') as f:
+        return max(sum(1 for _ in csv.reader(f)) - 1, 0)   # minus the header

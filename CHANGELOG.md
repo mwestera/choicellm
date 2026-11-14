@@ -1,0 +1,22 @@
+# Changelog
+
+## 0.4.0
+
+Results differ from 0.3.0 (scoring changed); `<output>.meta.json` records the version.
+
+- **Scoring:** a label's probability is the product of its tokens' probabilities over the whole vocabulary (was:
+  renormalized over the candidate tokens per step). Labels may be several tokens; a label that is a token-prefix of
+  another ('1' vs '10') gets the probability of *not* continuing.
+- **Label tokenization** is anticipated per prompt: e.g. the space before a digit, a separate token for most
+  tokenizers, is appended to the prompt (was: `' ' + label` for plain-text prompts).
+- **Categorical:** without `"labels"`, the model answers with the category names (was: A, B, C).
+  **Comparative:** `"labels": "options"` makes the options themselves the answers.
+- **API backend:** plain-text prompts via `/completions` (base models on llama.cpp/vLLM); multi-token labels (chat:
+  pre-filled replies, self-hosted only); tokenizer taken from the server (`/tokenize`), so `--tokenizer` is rarely
+  needed but required if none is found; logit_bias only for OpenAI, with exact correction; retries while the server
+  is unreachable.
+- **Throughput:** `--batch-size`: batched forward passes for local models; concurrent requests for APIs (default 1
+  for self-hosted servers, checked against sequential results, as llama.cpp with ROCm gave wrong results).
+- **Long runs:** `--resume`; `<output>.meta.json` with settings, seed, versions and server info.
+- Fixes: chat prompt cache prefix; transformers 5 cache API; reversed categorical template examples; CSV line
+  endings (`\n`).

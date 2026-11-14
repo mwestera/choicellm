@@ -6,7 +6,8 @@ without any of the heavy optional dependencies installed.
 import functools
 import logging
 import math
-from typing import Callable, Iterable, Protocol, Union, runtime_checkable
+import time
+from typing import Callable, Iterable, Iterator, Optional, Protocol, Union, runtime_checkable
 
 # A prompt is either a plain string (base models) or an OpenAI-style list of message dicts (chat models).
 Prompt = Union[str, list[dict]]
@@ -16,20 +17,37 @@ Prompt = Union[str, list[dict]]
 class Backend(Protocol):
     """Anything that can turn a prompt into a probability distribution over the choice labels."""
 
-    def probs(self, prompt: Prompt) -> list[float]:
+    def probs(self, prompt: Prompt, labels: Optional[list[str]] = None) -> list[float]:
         ...
 
 
-def probs_batch(backend: Backend, prompts: list[Prompt]) -> list[list[float]]:
-    """Label probabilities for several prompts, in order: batched if the backend supports it."""
-    if hasattr(backend, 'probs_batch'):
-        return backend.probs_batch(prompts)
-    return [backend.probs(prompt) for prompt in prompts]
+RETRY_SECONDS = 900   # how long to keep retrying while a server is unreachable (e.g. being restarted)
 
 
-def describe_step(top: list[tuple[str, float]], appended: str = '', n: int = 5) -> str:
+def with_retries(call: Callable, retriable: tuple, what: str = 'the server', max_seconds: float = RETRY_SECONDS):
+    """Call `call()`, retrying with exponential backoff (up to 60s apart) while it raises a `retriable` exception."""
+    start, wait = time.monotonic(), 1.0
+    while True:
+        try:
+            return call()
+        except retriable as e:
+            if time.monotonic() - start + wait > max_seconds:
+                raise
+            logging.warning(f'WARNING: {what} unavailable ({type(e).__name__}: {e}); retrying in {wait:.0f}s.')
+            time.sleep(wait)
+            wait = min(wait * 2, 60)
+
+
+def probs_iter(backend: Backend, queries) -> Iterator[list[float]]:
+    """Label probabilities for (prompt, labels or None) pairs, in order: batched/concurrent if the backend can."""
+    if hasattr(backend, 'probs_iter'):
+        return backend.probs_iter(queries)
+    return (backend.probs(prompt, labels) if labels else backend.probs(prompt) for prompt, labels in queries)
+
+
+def describe_step(top: list[tuple], appended: str = '', n: int = 5) -> str:
     """For the log, e.g. "+' ' -> '5' 0.61, '4' 0.30": what was appended to the prompt, and the most likely
-    next tokens given (token, logprob) pairs, most likely first."""
+    next tokens, from (token, logprob, ...) tuples, most likely first."""
     tokens = ', '.join(f'{token!r} {math.exp(logprob):.2f}' for token, logprob, *_ in top[:n])
     return f'+{appended!r} -> {tokens}' if appended else f'-> {tokens}'
 
@@ -100,7 +118,7 @@ def _warn_once(message):
 LOGPROB_MISSING = -90.0   # for a token whose probability we don't know (e.g. not among an API's top logprobs)
 
 
-@functools.cache
+@functools.lru_cache(maxsize=4096)   # bounded: with per-item labels there can be millions of distinct label sets
 def label_prefixes(labels_tokenized: tuple[tuple[int, ...], ...]) -> list[tuple[tuple[int, ...], list[int], list[int]]]:
     """
     The token-prefix tree ('trie') of the labels: every prefix after which some label continues, with the

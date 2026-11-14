@@ -1,5 +1,5 @@
 """Backend selection. Heavy dependencies are imported lazily so the pure core stays importable."""
-from .base import Backend, Prompt, probs_batch, softmax
+from .base import Backend, Prompt, probs_iter, softmax
 
 
 def make_backend(model_name, labels, *, use_api=False, base_url=None, api_key=None,

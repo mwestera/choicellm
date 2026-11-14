@@ -43,6 +43,12 @@ python -c "import torch; print(torch.cuda.is_available(), torch.version.cuda)"
 
 (This only matters for local models; the OpenAI-compatible API backends don't use your local GPU.)
 
+### Local transformers or llama.cpp?
+
+- **Local transformers** (`[local]`) runs Huggingface models at full precision: about 2 bytes per parameter in bf16 (an 8B model needs ~16 GB). `choicellm` batches the items itself, and in float32 batched results equal unbatched ones exactly. Quantized formats (bitsandbytes, GPTQ, AWQ) work best on NVIDIA GPUs; support on AMD is patchy.
+- **llama.cpp** (via `--base-url`) runs quantized GGUF models (Q8 about 1 byte per parameter, Q4 about 0.6) on NVIDIA, AMD (ROCm or Vulkan), Apple and CPUs: the practical choice for large models on limited memory or non-NVIDIA hardware. (Transformers can load GGUF files, but converts them to full size.)
+- Results differ slightly between backends, quantizations, dtypes and batch sizes (rounding). For exactly reproducible numbers: float32 locally, or a single llama.cpp slot.
+
 ## First create a suitable prompt JSON file (`choicellm-template`)
 
 When running `choicellm`, you need to provide it with a 'prompt template' file in JSON format, like `choicellm --prompt my_first_prompt.json`. The exact format of this file will depend on what you want to use `choicellm` for, i.e., for scalar judgments (and if so, on what kind of scale), for multiple-choice questions, or for comparing items, and whether you plan to use a 'base' model (i.e., plain language generation) or an 'instruct' model (i.e., chatbot like GPT).
@@ -67,16 +73,22 @@ Now, assuming you have some items (words, phrases) to be categorized (or whateve
 choicellm items.txt --prompt my_first_prompt.json
 ```
 
-Results will simply be printed to the command-line (along with some logging info). To save them, use output redirection:
+Results are printed to the command-line. To save them, use `-o` (this also writes `results.csv.meta.json`, recording the settings, seed and versions):
 
 ```bash
-choicellm items.txt --prompt my_first_prompt.json > results.csv
+choicellm items.txt --prompt my_first_prompt.json -o results.csv
+```
+
+If a long run is interrupted, `--resume` continues it, skipping the items already in `results.csv`:
+
+```bash
+choicellm items.txt --prompt my_first_prompt.json -o results.csv --resume
 ```
 
 The default model won't be very big, or very good. If you have a more powerful computer, you could try something larger with the `--model` option, accepting any model identifier from the Huggingface hub.
 
 ```bash
-choicellm items.txt --model 'unsloth/llama-3-70b-bnb-4bit' --prompt my_first_prompt.json > results.csv
+choicellm items.txt --model 'unsloth/llama-3-70b-bnb-4bit' --prompt my_first_prompt.json -o results.csv
 ```
 
 To use a proprietary OpenAI model, first, you need to set the `OPENAI_API_KEY` environment variable to your secret key:
@@ -88,34 +100,38 @@ export OPENAI_API_KEY=yoursecretkey123
 Then you can specify an OpenAI model (and include the `--openai` flag):
 
 ```bash
-choicellm items.txt --model 'gpt-4o' --openai --prompt my_first_prompt.json > results.csv
+choicellm items.txt --model 'gpt-4o' --openai --prompt my_first_prompt.json -o results.csv
 ```
 
 Since GPT-4o is an 'instruct' (i.e., chat) model, make sure you use it with a prompt template created with the `--chat` option, e.g., `choicellm-template --scalar --chat`.
 
 ### Other OpenAI-compatible servers (llama.cpp, vLLM, Ollama, ...)
 
-You are not limited to OpenAI: any server that exposes an OpenAI-compatible chat API works via the `--base-url` option. For example, with a local [llama.cpp](https://github.com/ggml-org/llama.cpp) server (`llama-server -m model.gguf --port 8080`):
+Any OpenAI-compatible server works via the `--base-url` option. For example, with a local [llama.cpp](https://github.com/ggml-org/llama.cpp) server (`llama-server -m model.gguf --port 8080`):
 
 ```bash
-choicellm items.txt --model 'my-model' --base-url http://localhost:8080/v1 --prompt my_first_prompt.json > results.csv
+choicellm items.txt --model 'my-model' --base-url http://localhost:8080/v1 --prompt my_first_prompt.json -o results.csv
 ```
 
 (You can also set the `OPENAI_BASE_URL` environment variable instead of passing `--base-url` each time.) Passing `--base-url` implies API mode, so `--openai` is not needed. Chat-style prompt templates go through the chat API (with 'thinking' disabled, for models that support it); plain-text templates go through the `/completions` endpoint, which lets you use base models served by llama.cpp or vLLM.
 
-For reliable results, `choicellm` biases the model toward the choice labels (via `logit_bias`), which requires knowing the labels' token ids. These are looked up automatically: for genuine OpenAI models via `tiktoken`, and for llama.cpp and vLLM servers via the server's own `/tokenize` endpoint (so a model alias like `--model my-model` is fine). For other servers, pass the matching Huggingface tokenizer via `--tokenizer` (e.g. `--tokenizer meta-llama/Llama-3.1-8B-Instruct`), or use the Huggingface name as `--model`. Without a tokenizer, `choicellm` falls back to reading whatever logprobs the server returns, which is less reliable and may take an extra request per item.
+`choicellm` needs the model's tokenizer, to know how the labels are tokenized. It finds it automatically: via `tiktoken` for OpenAI models, and via the server's `/tokenize` endpoint for llama.cpp and vLLM (so a model alias like `--model my-model` is fine). Otherwise, pass the matching Huggingface tokenizer, e.g. `--tokenizer meta-llama/Llama-3.1-8B-Instruct`.
 
-Requests are sent concurrently (`--batch-size`, default 8), which the server can process in parallel: for llama.cpp, start it with enough parallel slots (`-np 8`).
+**Concurrency.** `--batch-size N` sends up to N requests at once, which the server processes in parallel (llama.cpp: give it enough slots, `-np`; about twice the slots is a good N). The default is 8 for OpenAI and 1 for self-hosted servers, because llama.cpp with ROCm on an AMD iGPU was found to give *wrong* results for concurrent requests. With N > 1 on a self-hosted server, `choicellm` therefore checks concurrent against sequential results (the first batch fully, then spot checks) and falls back to one request at a time if they differ. To check a server yourself: `tests/runs/server_consistency.py`; to measure its speed: `tests/runs/throughput.py`.
+
+For llama.cpp on an AMD iGPU, the Vulkan build gave correct concurrent results where ROCm did not; for long runs, cap its prompt cache in RAM (`--cache-ram`), since the iGPU shares system memory with the model.
 
 On the whole, while `choicellm` is probably not entirely model-agnostic in some unforeseen ways, it should work with Huggingface models and OpenAI-compatible APIs. Reasonable local options that fit in a 48GB GPU: `unsloth/llama-3-70b-bnb-4bit` or `unsloth/Llama-3.3-70B-Instruct-bnb-4bit`. Since the latter is an 'instruct' model, again make sure to use a prompt template generated with the `--chat` option. Quantized (e.g. bitsandbytes 4/8-bit) models are loaded via `device_map`; for unquantized models you can pick a smaller dtype with `--dtype` (e.g. `--dtype bfloat16`) to save memory.
 
 ## A bit more info about the three 'modes': scalar, comparative, categorical
 
-First, `--scalar` prompts ask the LLM to give ratings on a numerical scale. Beware that negative scale values (like a scale -1, 0, 1, which could make sense for sentiment) are currently supported only for local models with `transformers`, not through the OpenAI client. (This applies more generally to labels that do not map onto single token ids for the given tokenizer.) Whether a label is produced with or without a preceding space (`'3'` vs `' 3'`) depends on the tokenizer and the prompt -- for many tokenizers (Qwen, Llama-3, Gemma) the space before a digit is a separate token, while e.g. Llama-3 has single tokens for ` A`, ` B`. So for plain-text prompts `choicellm` tokenizes each label in context: if the space merges with the label it scores that token, otherwise it appends the space to the prompt and scores the bare label. (With an API server this needs the tokenizer; see above.) Avoid scales where one label is a token-prefix of another (e.g. `1` and `10` with a digit-splitting tokenizer); `choicellm` warns about this. See `tests/runs/probe_tokenizers.py` to inspect how a given tokenizer handles your labels. The `results.csv` file contains the items, with additional columns `pred` (the model's choice), `prob` (the probability the model assigned to this choice, i.e., the softmaxed logits), `rating` (a weighted sum taking the model's probabilities for all choices into account), `probs` (the probabilities for all choices, separated by semicolons; these sum to 1.0). 
+First, `--scalar` prompts ask the LLM to give ratings on a numerical scale. The `results.csv` file contains the items, with additional columns `pred` (the model's choice), `prob` (the probability of this choice), `rating` (the average over the scale, weighted by the model's probabilities), and `probs` (the probabilities of all choices, separated by semicolons; they sum to 1.0).
 
-Next, `--categorical` prompts are most suited for single-label categorization: the category probabilities sum to one (under the hood, the LLM is not given the option of listing several categories). (For multi-label categorization, see below.) For this mode, the `results.csv` file contains `pred` (the 'chosen' category), `prob` (its probability) and `probs` (probabilities for all categories, separated by semicolons).
+Labels may be any strings, also several tokens long (e.g. `10`, `-1`, or `very concrete`): a label's probability is the product of its tokens' probabilities, and a label that is a token-prefix of another (`1` vs `10`) only counts if the answer stops there. Whether a label follows the prompt with or without a space (`' 3'` vs `'3'`) is worked out from the tokenizer. To see how a tokenizer handles your labels, and how many forward passes or requests they take: `tests/runs/probe_tokenizers.py`.
 
-Third, `--comparative` prompts ask the model to compare each item to a large number of random other items, which can result in more reliable per-item scores (once aggregated over all comparisons). Applying `choicellm` to such a prompt comes with some additional options, see `choicellm --help` for that. (Publication with more explanation pending.) Note that, for a `--comparative` prompt, the `results.csv` file will not contain a single score per item, but rather a separate row for each of the many comparisons it did. The auxiliary command `choicellm-aggregate` may be used to aggregate these comparisons into a single score per item (in this case resulting in values on the scale 1,5):
+Next, `--categorical` prompts are most suited for single-label categorization: the category probabilities sum to one (under the hood, the LLM is not given the option of listing several categories). (For multi-label categorization, see below.) If the template has no `"labels"`, the model answers with the category names themselves (e.g. `abstract`); with `"labels": ["A", "B", "C"]`, with letters. For this mode, the `results.csv` file contains `pred` (the 'chosen' category), `prob` (its probability) and `probs` (probabilities for all categories, separated by semicolons).
+
+Third, `--comparative` prompts ask the model to compare each item to a large number of random other items, which can result in more reliable per-item scores (once aggregated over all comparisons). Applying `choicellm` to such a prompt comes with some additional options, see `choicellm --help` for that. With `"labels": "options"` in the template, the model answers with the option itself rather than a letter. (Publication with more explanation pending.) Note that, for a `--comparative` prompt, the `results.csv` file will not contain a single score per item, but rather a separate row for each of the many comparisons it did. The auxiliary command `choicellm-aggregate` may be used to aggregate these comparisons into a single score per item (in this case resulting in values on the scale 1,5):
 
 ```bash
 choicellm-aggregate results.csv --scale 1,5 > results_aggregated.csv
@@ -125,7 +141,7 @@ Lastly, to achieve _multi-label_ classification (where the same instance may fit
 
 ```bash
 for category in games movies music sports; do
-    choicellm items.txt --model 'unsloth/Meta-Llama-3.1-70B-Instruct-bnb-4bit' --prompt "$category.json" > "$category.csv"
+    choicellm items.txt --model 'unsloth/Meta-Llama-3.1-70B-Instruct-bnb-4bit' --prompt "$category.json" -o "$category.csv"
 done
 ```
 

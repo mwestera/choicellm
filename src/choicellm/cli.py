@@ -1,12 +1,14 @@
 """Command-line entry point: parse args, build the template + backend, score each item, write CSV."""
 import argparse
+import collections
+import itertools
 import logging
 import os
 import random
 import sys
 
-from . import results, sampling
-from .backends import make_backend, probs_batch
+from . import results, runinfo, sampling
+from .backends import make_backend, probs_iter
 from .inputs import read_inputs
 from .templates import PromptTemplate
 
@@ -27,8 +29,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument('--model', default=DEFAULT_MODEL,
                    help='A local huggingface model, or a chat model served over an OpenAI-compatible API '
                         '(add --openai or --base-url in that case).')
-    p.add_argument('-o', '--output', type=argparse.FileType('w'), default=sys.stdout,
-                   help='Where to write the CSV results (default: stdout).')
+    p.add_argument('-o', '--output', help='CSV file for the results (default: stdout). Run info is written next to '
+                                          'it, as <output>.meta.json.')
+    p.add_argument('--resume', action='store_true',
+                   help='Continue an interrupted run: skip the items already in --output, append the rest '
+                        '(same settings and seed, from <output>.meta.json).')
     p.add_argument('-v', '--verbose', action='store_true', help='Show info logging (device, prompt, per-item output).')
 
     backend = p.add_argument_group('backend selection')
@@ -74,6 +79,15 @@ def main(argv=None):
     for noisy in ('httpx', 'httpcore', 'openai', 'huggingface_hub'):
         logging.getLogger(noisy).setLevel(logging.WARNING)
 
+    n_done, previous_run = 0, None
+    if args.resume:
+        if not args.output:
+            raise SystemExit('--resume needs --output.')
+        previous_run = runinfo.read(args.output)
+        args.seed = runinfo.check_resumable(previous_run, args)
+        n_done = results.count_rows(args.output)
+        logging.warning(f'Resuming: {n_done} items already done.')
+
     rng = random.Random()
     if args.seed is None:
         args.seed = rng.randint(0, 99999)
@@ -96,28 +110,35 @@ def main(argv=None):
         batch_size=args.batch_size,
     )
 
-    items = _items_for(template, inputs, is_multicolumn, args, rng)
-
+    items = itertools.islice(_items_for(template, inputs, is_multicolumn, args, rng), n_done, None)
     logging.info(f'-------\n{template}\n-------')
 
-    writer = results.CsvWriter(args.output)
-    for batch in _chunks(items, getattr(backend, 'batch_size', None) or args.batch_size or 8):
-        prompts = [template.format(*item.format_args) for item in batch]
-        for item, probs in zip(batch, probs_batch(backend, prompts)):
+    info = runinfo.start(args, template, backend, previous_run)
+    output = open(args.output, 'a' if args.resume else 'w', newline='') if args.output else sys.stdout
+    header_written = args.resume and os.path.getsize(args.output) > 0
+    writer = results.CsvWriter(output, write_header=not header_written)
+    try:
+        for item, probs in _score(items, template, backend):
             writer.writerow(template.result(item, probs))
-        args.output.flush()   # results appear per batch, not only at the end
+            output.flush()   # so that an interrupted run can be resumed from here
+            n_done += 1
+    finally:
+        if args.output:
+            output.close()
+            runinfo.finish(args.output, info, n_done)
 
 
-def _chunks(iterable, size):
-    """Lists of up to `size` consecutive elements (itertools.batched needs Python 3.12)."""
-    chunk = []
-    for x in iterable:
-        chunk.append(x)
-        if len(chunk) == size:
-            yield chunk
-            chunk = []
-    if chunk:
-        yield chunk
+def _score(items, template, backend):
+    """(item, label probabilities) pairs, in order; the backend may work on several items at once."""
+    pending = collections.deque()
+
+    def queries():
+        for item in items:
+            pending.append(item)
+            yield template.format(*item.format_args), template.labels_for(item)
+
+    for probs in probs_iter(backend, queries()):
+        yield pending.popleft(), probs
 
 
 def _items_for(template, inputs, is_multicolumn, args, rng):

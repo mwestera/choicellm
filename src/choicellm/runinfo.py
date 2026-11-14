@@ -1,0 +1,112 @@
+"""Run info next to the output (<output>.meta.json): what produced the results, and what --resume needs."""
+import datetime
+import hashlib
+import json
+import os
+
+from . import __version__
+
+# Settings that must not change when resuming (they determine which items there are, and how they're scored).
+RESUME_SETTINGS = ('model', 'prompt_sha256', 'input', 'input_bytes', 'csv', 'newlines', 'compare_to',
+                   'n_comparisons', 'all_positions', 'compare_deterministic')
+
+
+def path_for(output: str) -> str:
+    return output + '.meta.json'
+
+
+def settings(args) -> dict:
+    """The command-line settings that matter for the results."""
+    input_name = getattr(args.file, 'name', '<stdin>')
+    return {
+        'model': args.model,
+        'base_url': args.base_url,
+        'openai': args.openai,
+        'tokenizer': args.tokenizer,
+        'dtype': args.dtype,
+        'batch_size': args.batch_size,
+        'prompt': args.prompt.name,
+        'prompt_sha256': _sha256(args.prompt.name),
+        'input': input_name,
+        'input_bytes': os.path.getsize(input_name) if os.path.isfile(input_name) else None,
+        'csv': args.csv,
+        'newlines': args.newlines,
+        'compare_to': getattr(args.compare_to, 'name', None),
+        'n_comparisons': args.n_comparisons,
+        'all_positions': args.all_positions,
+        'compare_deterministic': args.compare_deterministic,
+        'seed': args.seed,
+    }
+
+
+def read(output: str) -> dict:
+    try:
+        with open(path_for(output)) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        raise SystemExit(f'Cannot resume: {path_for(output)} not found (it records the settings and seed).')
+
+
+def check_resumable(previous: dict, args) -> int:
+    """The previous run's seed, after checking that the settings that matter haven't changed."""
+    before, now = previous['settings'], settings(args)
+    changed = [k for k in RESUME_SETTINGS if before.get(k) != now.get(k)]
+    if changed:
+        raise SystemExit('Cannot resume: settings differ from the interrupted run: '
+                         + ', '.join(f'{k} ({before.get(k)!r} -> {now.get(k)!r})' for k in changed))
+    if args.seed is not None and args.seed != before['seed']:
+        raise SystemExit(f'Cannot resume with a different --seed (the interrupted run used {before["seed"]}).')
+    return before['seed']
+
+
+def start(args, template, backend, previous=None) -> dict:
+    """Write the run info (or, when resuming, add this session to it); returns it, for `finish`."""
+    now = _now()
+    if previous:
+        info = previous
+        info.setdefault('resumed', []).append(now)
+    else:
+        info = {
+            'choicellm_version': __version__,
+            'started': now,
+            'settings': settings(args),
+            'mode': template.mode,
+            'labels': 'options' if getattr(template, 'options_as_labels', False) else template.labels_for_logits,
+            'backend': backend_info(backend),
+        }
+    if args.output:
+        _write(args.output, info)
+    return info
+
+
+def finish(output: str, info: dict, n_items: int):
+    info['n_items_done'] = n_items
+    info['last_written'] = _now()
+    _write(output, info)
+
+
+def backend_info(backend) -> dict:
+    info = {'class': type(backend).__name__, 'batch_size': getattr(backend, 'batch_size', None)}
+    if getattr(backend, 'self_hosted', False):
+        from .backends.tokenizers import server_info
+        info['server'] = server_info(str(backend.client.base_url), backend.client.api_key)
+    if hasattr(backend, 'model'):
+        info['dtype'] = str(backend.model.dtype)
+        info['device'] = str(backend.model.device)
+    return info
+
+
+def _write(output, info):
+    tmp = path_for(output) + '.tmp'
+    with open(tmp, 'w') as f:
+        json.dump(info, f, indent=2)
+    os.replace(tmp, path_for(output))   # atomic, so an interruption can't leave a broken file
+
+
+def _sha256(path) -> str:
+    with open(path, 'rb') as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def _now() -> str:
+    return datetime.datetime.now().isoformat(timespec='seconds')

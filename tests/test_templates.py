@@ -69,3 +69,16 @@ def test_categorical_with_letter_labels():
     assert t.labels_for_logits == ["A", "B"]
     out = t.format("hammer")
     assert "A. concrete: tangible" in out and "Category (choose from A/B): A (concrete)" in out
+
+
+def test_comparative_with_options_as_labels():
+    from choicellm.sampling import Item
+    data = {
+        "mode": "comparative", "chat": False, "labels": "options",
+        "system_prompt": "Pick.", "prompt_format": "{choices}\nMost concrete{label_hint}:",
+        "n_choices": 2, "examples": [{"options": ["hope", "spoon"], "target_index": 1}],
+    }
+    t = PromptTemplate.from_dict(data, rng=random.Random(0))
+    out = t.format('foo', 'bar')
+    assert '- hope\n- spoon\nMost concrete: spoon' in out and '- foo\n- bar' in out
+    assert t.labels_for(Item(choices=['foo', 'bar'])) == ['foo', 'bar']

@@ -1,7 +1,9 @@
 """Local Huggingface transformers backend (requires the 'local' extra: torch + transformers)."""
 import copy
 import functools
+import itertools
 import logging
+from typing import Iterable, Iterator
 
 import torch
 import transformers
@@ -45,16 +47,26 @@ class TransformersBackend:
     def encode(self, text: str) -> list[int]:
         return self.tokenizer.encode(text, add_special_tokens=False)
 
-    def probs(self, prompt) -> list[float]:
-        return self.probs_batch([prompt])[0]
+    def probs(self, prompt, labels=None) -> list[float]:
+        return self.probs_batch([prompt], [labels])[0]
 
-    def probs_batch(self, prompts) -> list[list[float]]:
+    def probs_iter(self, queries: Iterable[tuple]) -> Iterator[list[float]]:
+        """For (prompt, labels or None) pairs, the label probabilities, in order, `batch_size` items at a time."""
+        queries = iter(queries)
+        while batch := list(itertools.islice(queries, self.batch_size)):
+            prompts, labels = zip(*batch)
+            yield from self.probs_batch(prompts, labels)
+
+    def probs_batch(self, prompts, labels_per_prompt=None) -> list[list[float]]:
+        """Label probabilities per prompt; labels per prompt (None: the backend's labels)."""
+        labels_per_prompt = labels_per_prompt or [None] * len(prompts)
         # 1. For each prompt: its token ids, and which label tokens to score after it.
         plans, n_suffix = [], []
-        for prompt in prompts:
+        for prompt, labels in zip(prompts, labels_per_prompt):
+            labels = [l.strip() for l in labels] if labels else self.labels
             text, prompt_ids = render(self.tokenizer, prompt)
             suffix, labels_tokenized = plan_label_tokens(
-                self.encode, text[-self.CONTEXT_CHARS:], self.labels, space=needs_space(prompt))
+                self.encode, text[-self.CONTEXT_CHARS:], labels, space=needs_space(prompt))
             self._log_plan(suffix, labels_tokenized)
             plans.append((tuple(prompt_ids + suffix), labels_tokenized))
             n_suffix.append(len(suffix))

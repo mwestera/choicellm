@@ -46,6 +46,10 @@ class PromptTemplate:
             return self._messages(final_user='')[:-1]
         return '\n\n'.join([self.system_prompt] + [f'{u} {a}' for u, a in self.examples])
 
+    def labels_for(self, item) -> Optional[list]:
+        """The labels for this item, if they differ per item; None means `labels_for_logits`."""
+        return None
+
     def result(self, item, probs) -> dict:
         raise NotImplementedError
 
@@ -109,6 +113,10 @@ class CategoricalTemplate(PromptTemplate):
 @dataclass(kw_only=True)
 class ComparativeTemplate(PromptTemplate):
     n_choices: int
+    options_as_labels: bool = False
+
+    def labels_for(self, item) -> Optional[list]:
+        return [str(c) for c in item.choices] if self.options_as_labels else None
 
     def result(self, item, probs) -> dict:
         return results.comparative_row(item, probs)
@@ -181,11 +189,12 @@ def _build_categorical(system_prompt, prompt_format, examples, categories, label
 
 
 def _build_comparative(system_prompt, prompt_format, n_choices, examples, labels=None, rng=None) -> dict:
+    """With `labels` (e.g. A, B, C) the model answers with a label; with "options", with the option itself."""
     rng = rng or random.Random()
-    if labels:
-        labels = labels[:n_choices]
+    options_as_labels = labels == 'options'
+    labels = None if options_as_labels else labels[:n_choices]
 
-    def make_choices_str(choices, labels=None):
+    def make_choices_str(choices):
         if labels:
             return '\n'.join(f'{label}. {choice}' for label, choice in zip(labels, choices))
         return '\n'.join(f'- {choice}' for choice in choices)
@@ -195,26 +204,26 @@ def _build_comparative(system_prompt, prompt_format, n_choices, examples, labels
     examples_list = []
     n = 0
     for n, example in enumerate(examples, start=1):
-        example = dict(example)
-        example['options'] = list(example['options'])
-        if example['target_index'] >= n_choices:
-            target = example['options'][example['target_index']]
-            example['target_index'] = rng.randint(0, n_choices - 1)
-            example['options'][example['target_index']] = target
-        example['options'] = example['options'][:n_choices]
-
+        options = list(example['options'])
+        target_index = example['target_index']
+        if target_index >= n_choices:   # keep the target among the first n_choices options
+            target = options[target_index]
+            target_index = rng.randint(0, n_choices - 1)
+            options[target_index] = target
+        options = options[:n_choices]
         examples_list.append((
-            prompt_format.format(n=n, choices=make_choices_str(example['options'], labels), label_hint=label_hint),
-            labels[example['target_index']],
+            prompt_format.format(n=n, choices=make_choices_str(options), label_hint=label_hint),
+            options[target_index] if options_as_labels else labels[target_index],
         ))
-    prompt = prompt_format.format(n=n + 1, choices=make_choices_str(['{}'] * n_choices, labels), label_hint=label_hint)
+    prompt = prompt_format.format(n=n + 1, choices=make_choices_str(['{}'] * n_choices), label_hint=label_hint)
 
     return dict(
         system_prompt=system_prompt,
         examples=examples_list,
         prompt=prompt,
-        labels_for_logits=labels[:n_choices],
+        labels_for_logits=[] if options_as_labels else labels,
         n_choices=n_choices,
+        options_as_labels=options_as_labels,
     )
 
 
@@ -263,7 +272,7 @@ TEMPLATE_COMPARATIVE = {
         {"options": ["blackbird", "high", "cause", "although"], "target_index": 0},
         {"options": ["signature", "frangipane", "hope", "simulation"], "target_index": 1},
     ],
-    "_comment": "Labels may be any strings (also several tokens long); if omitted, A, B, C, ... are used. Under \"examples\", \"target_index\" is always the integer index of the correct choice in the list, 0-based."
+    "_comment": "Labels may be any strings (also several tokens long), or \"options\" to have the model answer with the option itself; if omitted, A, B, C, ... are used. Under \"examples\", \"target_index\" is always the integer index of the correct choice in the list, 0-based."
 }
 
 TEMPLATE_COMPARATIVE_CHAT = TEMPLATE_COMPARATIVE.copy()

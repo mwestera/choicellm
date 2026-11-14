@@ -25,8 +25,9 @@ OUT = HERE / 'out'
 ITEMS = HERE / 'items.txt'
 N_CONCRETE = 8    # items.txt: the first 8 items are concrete, the last 8 abstract
 
-BASE_PROMPTS = ['scalar', 'scalar10', 'categorical', 'categorical_names', 'comparative']
-CHAT_PROMPTS = ['scalar_chat', 'scalar10_chat', 'categorical_chat', 'categorical_names_chat', 'comparative_chat']
+BASE_PROMPTS = ['scalar', 'scalar10', 'categorical', 'categorical_names', 'comparative', 'comparative_options']
+CHAT_PROMPTS = ['scalar_chat', 'scalar10_chat', 'categorical_chat', 'categorical_names_chat', 'comparative_chat',
+                'comparative_options_chat']
 
 # (model, is_chat). Ungated repos; a spread of tokenizer families (see probe_tokenizers.py).
 MODELS = [
