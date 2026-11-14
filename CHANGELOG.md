@@ -15,8 +15,9 @@ Results differ from 0.3.0 (scoring changed); `<output>.meta.json` records the ve
   pre-filled replies, self-hosted only); tokenizer taken from the server (`/tokenize`), so `--tokenizer` is rarely
   needed but required if none is found; logit_bias only for OpenAI, with exact correction; retries while the server
   is unreachable.
-- **Throughput:** `--batch-size`: batched forward passes for local models; concurrent requests for APIs (default 1
-  for self-hosted servers, checked against sequential results, as llama.cpp with ROCm gave wrong results).
+- **Throughput:** `--batch-size`: batched forward passes for local models; concurrent requests for APIs (default:
+  8 for OpenAI, slots + 2 for llama.cpp), spot-checked against sequential results on self-hosted servers, as
+  llama.cpp with ROCm gave wrong results (`--no-check` to skip).
 - **Long runs:** `--resume`; `<output>.meta.json` with settings, seed, versions and server info.
 - Fixes: chat prompt cache prefix; transformers 5 cache API; reversed categorical template examples; CSV line
   endings (`\n`).

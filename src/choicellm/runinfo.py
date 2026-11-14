@@ -25,6 +25,7 @@ def settings(args) -> dict:
         'tokenizer': args.tokenizer,
         'dtype': args.dtype,
         'batch_size': args.batch_size,
+        'check': args.check,
         'prompt': args.prompt.name,
         'prompt_sha256': _sha256(args.prompt.name),
         'input': input_name,

@@ -234,7 +234,7 @@ def test_tokenizer_from_llamacpp_server_for_alias_model_name(monkeypatch):
     monkeypatch.setattr(tok, 'post_json', post)
     monkeypatch.setattr(tok, 'get_json', lambda url, api_key=None, timeout=10: {'total_slots': 4})
     b = OpenAICompatibleBackend("my-alias", ["1", "2"], base_url="http://localhost:8080/v1", api_key="x")
-    assert b.batch_size == 1   # self-hosted: sequential unless asked, even with several slots
+    assert b.batch_size == 6   # llama.cpp: its slots + 2
     comp = Recorder(_fake_completion([("2", math.log(0.6)), ("1", math.log(0.2))]))
     b.client = ns(completions=comp)
     b.probs("Rating:")

@@ -29,8 +29,8 @@ class OpenAICompatibleBackend:
     Self-hosted servers are asked for many top logprobs. OpenAI allows at most 20, so there the candidates get a
     logit_bias, corrected for exactly (_unbias); llama.cpp reports logprobs before the bias, so it gets none.
 
-    Concurrency (`batch_size`): 8 for OpenAI; for self-hosted servers 1 unless asked, and then checked
-    (see dispatch.Dispatcher), since llama.cpp (ROCm, several slots) has been seen to give wrong results.
+    Concurrency (`batch_size`): 8 for OpenAI; the slots + 2 for llama.cpp; else 1. On self-hosted servers, results
+    are spot-checked (see dispatch.Dispatcher), since llama.cpp (ROCm, several slots) gave wrong results.
     """
 
     LOGIT_BIAS = 10
@@ -43,7 +43,8 @@ class OpenAICompatibleBackend:
     # up to ~0.1 (comparative, 4 options); the llama.cpp ROCm bug: 0.28-0.8.
     CONCURRENCY_TOLERANCE = 0.2
 
-    def __init__(self, model_name, labels, base_url=None, api_key=None, tokenizer_name=None, batch_size=None):
+    def __init__(self, model_name, labels, base_url=None, api_key=None, tokenizer_name=None, batch_size=None,
+                 check=True):
         self.model_name = model_name
         self.labels = [l.strip() for l in labels]
         self.self_hosted = bool(base_url)
@@ -59,11 +60,13 @@ class OpenAICompatibleBackend:
             raise ValueError(f'No tokenizer found for {model_name!r} (not from the server, tiktoken, or as a '
                              f'Huggingface name). Pass --tokenizer <huggingface-name>.')
 
-        if not batch_size and base_url and (slots := llamacpp_slots(base_url, api_key)) > 1:
-            logging.info(f'The llama.cpp server has {slots} slots; for concurrent requests pass e.g. '
-                         f'--batch-size {2 * slots} (the results are then checked against sequential ones).')
-        self.dispatcher = Dispatcher(lambda query: self.probs(*query), batch_size or (1 if base_url else 8),
-                                     check=self.self_hosted, tolerance=self.CONCURRENCY_TOLERANCE)
+        if not batch_size:   # OpenAI: 8; llama.cpp: its slots + 2 (keeps them busy); other servers (slots unknown): 1
+            slots = llamacpp_slots(base_url, api_key) if base_url else 6
+            batch_size = slots + 2 if slots > 1 else 1
+        if batch_size > 1:
+            logging.info(f'Sending up to {batch_size} requests concurrently.')
+        self.dispatcher = Dispatcher(lambda query: self.probs(*query), batch_size,
+                                     check=check and self.self_hosted, tolerance=self.CONCURRENCY_TOLERANCE)
         self._last_plan = None
 
     @property

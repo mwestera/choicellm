@@ -3,7 +3,7 @@ from .base import Backend, Prompt, probs_iter, softmax
 
 
 def make_backend(model_name, labels, *, use_api=False, base_url=None, api_key=None,
-                 tokenizer_name=None, prompt_start_for_cache=None, dtype=None, batch_size=None) -> Backend:
+                 tokenizer_name=None, prompt_start_for_cache=None, dtype=None, batch_size=None, check=True) -> Backend:
     """Construct the appropriate backend, with a helpful message if its optional extra is missing."""
     if use_api or base_url:
         try:
@@ -14,7 +14,7 @@ def make_backend(model_name, labels, *, use_api=False, base_url=None, api_key=No
             ) from e
         return OpenAICompatibleBackend(
             model_name, labels, base_url=base_url, api_key=api_key, tokenizer_name=tokenizer_name,
-            batch_size=batch_size,
+            batch_size=batch_size, check=check,
         )
 
     try:

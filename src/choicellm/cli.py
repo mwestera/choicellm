@@ -47,11 +47,13 @@ def build_parser() -> argparse.ArgumentParser:
                               "logit_bias. Rarely needed: found automatically for OpenAI models, for llama.cpp/vLLM "
                               "servers (via their /tokenize endpoint), and for models served under their HF name.")
     backend.add_argument('--batch-size', dest='batch_size', type=int, default=None,
-                         help='Items per batch: for local models, sequences per forward pass (default 8; lower it if '
-                              'memory runs out); for APIs, concurrent requests (default 8 for OpenAI, 1 for self-hosted '
-                              'servers). On self-hosted servers concurrent results are checked against sequential ones '
-                              '(the first batch fully, later batches by spot checks), since llama.cpp with several '
-                              'slots has been seen to give wrong results for concurrent requests.')
+                         help='Items at once: for local models, sequences per forward pass (default 8; lower it if '
+                              'memory runs out); for APIs, concurrent requests (default 8 for OpenAI, the number of '
+                              'slots + 2 for llama.cpp, else 1).')
+    backend.add_argument('--no-check', dest='check', action='store_false',
+                         help='Skip the spot checks of concurrent results on self-hosted servers (2 sequential requests '
+                              'per 16 x batch-size items, ~2%% of the time; they guard against server bugs like '
+                              "llama.cpp ROCm's).")
     backend.add_argument('--dtype', help='Torch dtype for local models, e.g. "float32", "bfloat16", "auto" (the model\'s own). '
                               'Default: transformers\' default ("auto" since transformers 5; float32 before).')
 
@@ -108,6 +110,7 @@ def main(argv=None):
         prompt_start_for_cache=template.prompt_start_for_cache,
         dtype=args.dtype,
         batch_size=args.batch_size,
+        check=args.check,
     )
 
     items = itertools.islice(_items_for(template, inputs, is_multicolumn, args, rng), n_done, None)
