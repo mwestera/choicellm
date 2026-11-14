@@ -68,8 +68,8 @@ class PromptTemplate:
         is_chat = data.pop('chat', False)
         mode = data.pop('mode')
 
-        if mode in ('categorical', 'comparative') and 'labels' not in data:
-            # TODO: allow using the categories/items themselves as labels; for now, just A, B, C, ...
+        if mode == 'comparative' and 'labels' not in data:
+            # The options differ per item, so they can't serve as labels (yet); use A, B, C, ...
             data['labels'] = list(string.ascii_uppercase)
 
         if mode == 'scalar':
@@ -149,20 +149,25 @@ def _build_scalar(system_prompt, prompt_format, examples, scale) -> dict:
 
 
 def _build_categorical(system_prompt, prompt_format, examples, categories, labels=None) -> dict:
+    """With `labels` (e.g. A, B, C) the model answers with a label; without, with the category name itself."""
+    category_names = list(categories.keys())
     if labels:
         categories_full = '\n'.join(f'{l}. {c}: {d}' for l, (c, d) in zip(labels, categories.items()))
+        answers = labels[:len(categories)]
+        answer_for = lambda i: f'{labels[i]} ({category_names[i]})'
     else:
         categories_full = '\n'.join(f'- {c}: {d}' for c, d in categories.items())
-    category_names = list(categories.keys())
+        answers = category_names
+        answer_for = lambda i: category_names[i]
     system_prompt = system_prompt.format(categories=categories_full)
-    label_hint = f' (choose from {"/".join(labels)})' if labels else ''
+    label_hint = f' (choose from {"/".join(answers)})'
 
     examples_list = []
     n = 0
     for n, example in enumerate(examples, start=1):
         examples_list.append((
             prompt_format.format(n=n, item=example['item'], label_hint=label_hint),
-            f"{labels[example['target_index']]} ({category_names[example['target_index']]})",
+            answer_for(example['target_index']),
         ))
     prompt = prompt_format.format(n=n + 1, item='{}', label_hint=label_hint)
 
@@ -170,7 +175,7 @@ def _build_categorical(system_prompt, prompt_format, examples, categories, label
         system_prompt=system_prompt,
         examples=examples_list,
         prompt=prompt,
-        labels_for_logits=labels[:len(categories)],
+        labels_for_logits=answers,
         category_names=category_names,
     )
 
@@ -258,7 +263,7 @@ TEMPLATE_COMPARATIVE = {
         {"options": ["blackbird", "high", "cause", "although"], "target_index": 0},
         {"options": ["signature", "frangipane", "hope", "simulation"], "target_index": 1},
     ],
-    "_comment": "If \"labels\" is omitted, will use the options themselves as responses (recommended only if the options are single words). Under \"examples\", \"target_index\" is always the integer index of the correct choice in the list, 0-based."
+    "_comment": "Labels may be any strings (also several tokens long); if omitted, A, B, C, ... are used. Under \"examples\", \"target_index\" is always the integer index of the correct choice in the list, 0-based."
 }
 
 TEMPLATE_COMPARATIVE_CHAT = TEMPLATE_COMPARATIVE.copy()
@@ -289,7 +294,7 @@ TEMPLATE_CATEGORICAL = {
         {"item": "bat", "target_index": 0},
         {"item": "hope", "target_index": 2}
     ],
-    "_comment": "If \"labels\" is omitted, will use the options themselves as responses (recommended only if the category names are single words). Under \"examples\", \"target_index\" is always the integer index of the correct choice in the list, 0-based."
+    "_comment": "If \"labels\" is omitted, the model answers with the category names themselves (these may be several tokens long). Under \"examples\", \"target_index\" is always the integer index of the correct choice in the list, 0-based."
 }
 
 TEMPLATE_CATEGORICAL_CHAT = TEMPLATE_CATEGORICAL.copy()

@@ -1,8 +1,5 @@
 seed = 1
-HTTP Request: GET https://huggingface.co/api/models/unsloth/Qwen3-30B-A3B-Base "HTTP/1.1 200 OK"
-HTTP Request: GET https://huggingface.co/api/models/unsloth/Qwen3-30B-A3B-Base/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
-HTTP Request: GET https://huggingface.co/api/models/unsloth/Qwen3-30B-A3B-Base/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
-HTTP Request: GET https://huggingface.co/api/models/unsloth/Qwen3-30B-A3B-Base "HTTP/1.1 200 OK"
+Using the tokenizer of the llama.cpp server at http://172.18.0.1:8080.
 -------
 # Concrete vs. abstract
 
@@ -50,18 +47,52 @@ Word/phrase: {}
 
 Concreteness rating (on scale 1-10):
 -------
-WARNING: Choice label '1' is a token-prefix of label '10' for this tokenizer, so the probability of '1' will be overestimated. Consider labels that do not overlap (e.g. a 0-9 scale, or letters).
-Traceback (most recent call last):
-  File "<frozen runpy>", line 198, in _run_module_as_main
-  File "<frozen runpy>", line 88, in _run_code
-  File "/workspace/src/choicellm/cli.py", line 141, in <module>
-    main()
-  File "/workspace/src/choicellm/cli.py", line 100, in main
-    probs = backend.probs(template.format(*item.format_args))
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/workspace/src/choicellm/backends/openai.py", line 64, in probs
-    label_logprobs = self._planned_label_logprobs(prompt)
-                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/workspace/src/choicellm/backends/openai.py", line 81, in _planned_label_logprobs
-    raise ValueError(f'The choice labels {self.labels} do not map onto single tokens for your selected '
-ValueError: The choice labels ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'] do not map onto single tokens for your selected model/tokenizer ([['1'], ['2'], ['3'], ['4'], ['5'], ['6'], ['7'], ['8'], ['9'], ['1', '0']]), which the API backend requires.
+Label tokens [['1'], ['2'], ['3'], ['4'], ['5'], ['6'], ['7'], ['8'], ['9'], ['1', '0']], after appending ' ' to the prompt.
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'hrase: chair\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 1.00, '2' 0.00, '7' 0.00, '9' 0.00, '3' 0.00 | +' 1' -> '0' 0.58, '\n\n' 0.40, '' 0.01, '1' 0.00, ' ' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'hrase: lemon\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.87, '9' 0.06, '8' 0.03, '7' 0.02, '5' 0.01 | +' 1' -> '0' 0.99, '\n\n' 0.01, ',' 0.00, '' 0.00, '1' 0.00
+...'/phrase: dog\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.94, '9' 0.04, '8' 0.01, '7' 0.00, '6' 0.00 | +' 1' -> '0' 1.00, '\n\n' 0.00, '1' 0.00, '' 0.00, ',' 0.00
+...'ase: bicycle\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.86, '9' 0.08, '8' 0.03, '7' 0.01, '6' 0.01 | +' 1' -> '0' 1.00, '\n\n' 0.00, '1' 0.00, '' 0.00, '-' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'rase: banana\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 1.00, '2' 0.00, '7' 0.00, '9' 0.00, '5' 0.00 | +' 1' -> '0' 0.68, '\n\n' 0.30, '' 0.01, '1' 0.00, ' ' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'phrase: rock\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.79, '9' 0.08, '8' 0.05, '7' 0.03, '6' 0.02 | +' 1' -> '0' 0.97, '\n\n' 0.03, '' 0.00, ',' 0.00, '\n' 0.00
+...'rase: hammer\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.83, '9' 0.09, '8' 0.03, '7' 0.02, '6' 0.01 | +' 1' -> '0' 1.00, '\n\n' 0.00, '1' 0.00, '' 0.00, ',' 0.00
+...'hrase: spoon\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.83, '9' 0.09, '8' 0.04, '7' 0.02, '6' 0.01 | +' 1' -> '0' 1.00, '\n\n' 0.00, '1' 0.00, '' 0.00, ',' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'phrase: idea\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 1.00, '2' 0.00, '7' 0.00, '9' 0.00, '3' 0.00 | +' 1' -> '\n\n' 0.87, '0' 0.10, '' 0.02, '1' 0.00, ' ' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'ase: freedom\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.70, '2' 0.21, '3' 0.05, '4' 0.02, '5' 0.01 | +' 1' -> '\n\n' 0.98, '' 0.01, '0' 0.00, '-' 0.00, '\n' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'ase: justice\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.80, '2' 0.13, '3' 0.04, '4' 0.01, '5' 0.01 | +' 1' -> '\n\n' 0.97, '0' 0.01, '' 0.01, '\n' 0.00, ',' 0.00
+...'rase: belief\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.65, '2' 0.26, '3' 0.06, '4' 0.02, '5' 0.01 | +' 1' -> '\n\n' 0.98, '' 0.01, '0' 0.00, '-' 0.00, '.' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'rase: notion\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 1.00, '2' 0.00, '7' 0.00, '9' 0.00, '3' 0.00 | +' 1' -> '\n\n' 0.90, '0' 0.08, '' 0.01, '1' 0.00, '.' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'hrase: truth\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.70, '2' 0.18, '3' 0.06, '4' 0.03, '5' 0.02 | +' 1' -> '\n\n' 0.96, '' 0.02, '0' 0.02, '-' 0.00, '\n' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' consequence\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.49, '2' 0.26, '3' 0.13, '4' 0.06, '5' 0.03 | +' 1' -> '\n\n' 0.97, '0' 0.02, '' 0.01, '\n' 0.00, '.' 0.00
+...'ase: whereas\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.91, '2' 0.06, '3' 0.02, '4' 0.01, '5' 0.00 | +' 1' -> '\n\n' 0.99, '' 0.01, '\n' 0.00, '0' 0.00, '-' 0.00

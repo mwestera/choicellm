@@ -15,7 +15,8 @@ from typing import Optional
 
 from openai import BadRequestError, OpenAI
 
-from .base import describe_step, log_item, logsumexp, needs_space, plan_label_tokens, softmax
+from .base import (LOGPROB_MISSING, _warn_once, describe_step, label_logprobs, log_item, logsumexp, needs_space,
+                   plan_label_tokens, softmax)
 
 
 class OpenAICompatibleBackend:
@@ -25,14 +26,16 @@ class OpenAICompatibleBackend:
     llama.cpp or vLLM; OpenAI itself no longer serves base models).
 
     If a tokenizer is available (see _make_tokenizer: explicit, the server's own, tiktoken, or the model name
-    as a Huggingface repo id), the label tokens are
-    anticipated per prompt (see base.plan_label_tokens). E.g. if the tokenizer splits ' 3' into ' ' + '3',
-    the ' ' is appended to a plain-text prompt and '3' is read from the logprobs. The planned label tokens
-    must be single tokens, and get a `logit_bias` so they surely appear among the top_logprobs. (logit_bias
-    adds the same constant to each label, so it doesn't change their relative probabilities; and we
-    subtract it back.) Note: llama.cpp reports the logprobs from *before* the logit_bias -- harmless for the
-    relative label probabilities, but then the bias doesn't help get labels into the top_logprobs. That's why
-    self-hosted servers are asked for many more top_logprobs (see TOP_LOGPROBS_SELF_HOSTED).
+    as a Huggingface repo id), the label tokens are anticipated per prompt (see base.plan_label_tokens): e.g.
+    if the tokenizer splits ' 3' into ' ' + '3', the ' ' is appended to a plain-text prompt and '3' is read from
+    the logprobs. Labels may be several tokens long ('concrete' as ' con' + 'crete'): then one request is made
+    per token-prefix the labels need (see base.label_logprobs), with the prefix appended to a plain-text
+    prompt, or pre-filled as the start of the assistant's reply for chat (self-hosted servers only; OpenAI
+    doesn't support that, so there labels must differ in their first token, which is then used as estimate).
+
+    Self-hosted servers are asked for many top_logprobs, so the candidates will be among them. Genuine OpenAI
+    allows at most 20, so there the candidates get a `logit_bias`; OpenAI reports logprobs *after* the bias,
+    which we correct for exactly (see _unbias). (llama.cpp would report them before the bias -- hence no bias.)
 
     Without a tokenizer (e.g. some other server, serving a model under a non-Huggingface name), labels are matched in the top_logprobs with or
     without a leading space; and if a plain-text prompt's next token is likely a lone ' ', a second
@@ -45,13 +48,17 @@ class OpenAICompatibleBackend:
     # We start high and step down whenever the server refuses, remembering what worked.
     TOP_LOGPROBS_SELF_HOSTED = 1000
     TOP_LOGPROBS_FALLBACKS = (20, 5)
-    MISSING_LOGPROB = -90
     CONTEXT_CHARS = 200
     SPACE_FOLLOWUP_MARGIN = math.log(100)   # (no tokenizer only) follow up on ' ' unless >100x less likely than the best label
 
-    def __init__(self, model_name, labels, base_url=None, api_key=None, tokenizer_name=None, batch_size=8):
+    CONCURRENCY_TOLERANCE = 0.05   # max difference in any label probability between sequential and concurrent results
+
+    def __init__(self, model_name, labels, base_url=None, api_key=None, tokenizer_name=None, batch_size=None):
         self.model_name = model_name
-        self.batch_size = batch_size   # max concurrent requests; servers batch these (llama.cpp: per slot, -np N)
+        # Max concurrent requests (servers batch them). Self-hosted servers get one at a time unless asked otherwise:
+        # llama.cpp has been seen to give wrong results for concurrent requests (see probs_batch).
+        self.batch_size = batch_size or (1 if base_url else 8)
+        self._concurrency_checked = not base_url
         self.top_logprobs = self.TOP_LOGPROBS_SELF_HOSTED if base_url else self.TOP_LOGPROBS_FALLBACKS[0]
         self.labels = [l.strip() for l in labels]    # tokens are matched after stripping whitespace
 
@@ -62,6 +69,8 @@ class OpenAICompatibleBackend:
         # Sent via extra_body, since the openai client rejects unknown keyword arguments.
         self.extra_body = {'chat_template_kwargs': {'enable_thinking': False}} if base_url else None
 
+        self.self_hosted = bool(base_url)
+        self.use_logit_bias = not self.self_hosted   # see the class docstring
         self.tokenizer = _make_tokenizer(model_name, tokenizer_name, base_url, api_key)
         if self.tokenizer is None:
             logging.warning(f'WARNING: No tokenizer found for {model_name!r} (neither from the server nor as a Huggingface '
@@ -71,63 +80,114 @@ class OpenAICompatibleBackend:
         self._last_plan = None
 
     def probs_batch(self, prompts) -> list[list[float]]:
-        """Send the requests concurrently (results in input order); the server batches them."""
+        """Results in input order. With batch_size > 1 the requests are sent concurrently (the server batches them);
+        on a self-hosted server, the first batch is also computed one at a time, to check that the server gives
+        the same results either way (a llama.cpp setup has been seen not to); if not, we continue one at a time."""
         if self.batch_size <= 1 or len(prompts) <= 1:
             return [self.probs(p) for p in prompts]
+        if not self._concurrency_checked:
+            self._concurrency_checked = True
+            sequential = [self.probs(p) for p in prompts]
+            concurrent = self._concurrent(prompts)
+            difference = max(abs(a - b) for s, c in zip(sequential, concurrent) for a, b in zip(s, c))
+            if difference > self.CONCURRENCY_TOLERANCE:
+                logging.warning(f'WARNING: The server gives different results for concurrent requests than for the same '
+                                f'requests one at a time (label probabilities differ by up to {difference:.2f}). That is a '
+                                f'server problem (e.g. llama.cpp with several slots); continuing one request at a time. '
+                                f'Try starting the server with a single slot (llama.cpp: -np 1), or updating it.')
+                self.batch_size = 1
+            else:
+                logging.info(f'Concurrent requests give the same results as sequential ones (max difference '
+                             f'{difference:.4f}); continuing with {self.batch_size} concurrent requests.')
+            return sequential
+        return self._concurrent(prompts)
+
+    def _concurrent(self, prompts) -> list[list[float]]:
         with ThreadPoolExecutor(max_workers=min(self.batch_size, len(prompts))) as pool:
             return list(pool.map(self.probs, prompts))
 
     def probs(self, prompt) -> list[float]:
         steps = []   # a description of each request made, for the log
         if self.tokenizer is not None:
-            label_logprobs = self._planned_label_logprobs(prompt, steps)
+            logprobs = self._planned_label_logprobs(prompt, steps)
         else:
-            label_logprobs = self._unplanned_label_logprobs(prompt, steps)
+            found = self._unplanned_label_logprobs(prompt, steps)
+            logprobs = [found.get(label, LOGPROB_MISSING) for label in self.labels]
 
-        if not label_logprobs:
+        if all(lp <= LOGPROB_MISSING for lp in logprobs):
             logging.warning(f'WARNING: None of the labels {self.labels} occur among the top {self.top_logprobs} '
-                            'tokens; returning a uniform distribution. Check the prompt format, '
-                            'or pass --tokenizer to enable logit_bias.')
-        logits = [label_logprobs.get(label, self.MISSING_LOGPROB) for label in self.labels]
-        probs = softmax(logits)
-
+                            'tokens; returning a uniform distribution. Check the prompt format.')
         log_item(prompt, steps)
-        return probs
+        return softmax(logprobs)
 
-    def _planned_label_logprobs(self, prompt, steps: list) -> dict[str, float]:
+    def _planned_label_logprobs(self, prompt, steps: list) -> list[float]:
         is_chat = isinstance(prompt, list)
         # for chat prompts we don't have the rendered template; a newline is what typically precedes the answer
         context = '\n' if is_chat else prompt[-self.CONTEXT_CHARS:]
         suffix, labels_tokenized = plan_label_tokens(self.tokenizer.encode, context, self.labels, needs_space(prompt))
-        if (suffix and is_chat) or any(len(t) != 1 for t in labels_tokenized):
-            raise ValueError(f'The choice labels {self.labels} do not map onto single tokens for your selected '
-                             f'model/tokenizer ({[self.tokenizer.pieces(t) for t in labels_tokenized]}), '
-                             'which the API backend requires.')
-        if suffix:
-            prompt = prompt + self.tokenizer.decode_after(context, suffix)
-        label_ids = [t[0] for t in labels_tokenized]
-        if (plan := (tuple(suffix), tuple(label_ids))) != self._last_plan:
+        self._log_plan(context, suffix, labels_tokenized)
+
+        if is_chat and not self.self_hosted and (suffix or any(len(t) > 1 for t in labels_tokenized)):
+            # OpenAI can't continue a pre-filled assistant reply; estimate each label by its first token.
+            first_tokens = [t[0] for t in labels_tokenized]
+            if suffix or len(set(first_tokens)) < len(first_tokens):
+                raise ValueError(f'The choice labels {self.labels} share their first token(s) for this model '
+                                 f'({self.tokenizer.pieces(list(suffix) + [t[0] for t in labels_tokenized])}); with '
+                                 'OpenAI chat models that is not supported. Use labels that start differently.')
+            _warn_once('Note: with OpenAI chat models, multi-token labels are estimated by their first token.')
+            labels_tokenized = [t[:1] for t in labels_tokenized]
+
+        def logprobs_after(prefix, candidates):
+            appended = self.tokenizer.decode_after(context, list(suffix) + list(prefix)) if suffix or prefix else ''
+            if not appended:
+                request_prompt = prompt
+            elif is_chat:   # pre-fill the start of the assistant's reply
+                request_prompt = prompt + [{'role': 'assistant', 'content': appended}]
+            else:
+                request_prompt = prompt + appended
+            bias = {c: self.LOGIT_BIAS for c in candidates} if self.use_logit_bias else None
+            top = self._top_logprobs(request_prompt, logit_bias=bias)
+            steps.append(describe_step(top, appended))
+            found = self._match(top, candidates, context + appended)
+            return _unbias(found, self.LOGIT_BIAS) if bias else found
+
+        return label_logprobs(labels_tokenized, logprobs_after)
+
+    def _match(self, top, candidates, context) -> dict[int, float]:
+        """The candidate tokens' logprobs among the top logprobs: by token id if the server reports ids
+        (llama.cpp does), otherwise by their text (exactly, else ignoring surrounding whitespace)."""
+        if all(token_id is not None for _, _, token_id in top):
+            wanted = set(candidates)
+            return {token_id: logprob for _, logprob, token_id in top if token_id in wanted}
+        text_of = {c: self.tokenizer.decode_after(context, [c]) for c in candidates}
+        by_text = {}
+        for token, logprob, _ in top:
+            by_text.setdefault(token, logprob)
+        by_stripped = {}
+        for token, logprob, _ in top:
+            by_stripped.setdefault(token.strip(), logprob)
+        found = {}
+        for c, text in text_of.items():
+            if text in by_text:
+                found[c] = by_text[text]
+            elif text.strip() in by_stripped:
+                found[c] = by_stripped[text.strip()]
+        return found
+
+    def _log_plan(self, context, suffix, labels_tokenized):
+        if (plan := (tuple(suffix), tuple(map(tuple, labels_tokenized)))) != self._last_plan:
             self._last_plan = plan
-            message = f'Label tokens {self.tokenizer.pieces(labels_tokenized)} (ids {label_ids})'
+            message = f'Label tokens {self.tokenizer.pieces(labels_tokenized)}'
             if suffix:
                 message += f', after appending {self.tokenizer.decode_after(context, suffix)!r} to the prompt'
             logging.info(message + '.')
-
-        top = self._top_logprobs(prompt, logit_bias={i: self.LOGIT_BIAS for i in label_ids})
-        steps.append(describe_step(top, appended=self.tokenizer.decode_after(context, suffix) if suffix else ''))
-        found = {}
-        for token, logprob in top:   # the biased (planned) variant dominates any unbiased one, so take the max
-            label = token.strip()
-            if label in self.labels:
-                found[label] = max(found.get(label, -math.inf), logprob - self.LOGIT_BIAS)
-        return found
 
     def _unplanned_label_logprobs(self, prompt, steps: list) -> dict[str, float]:
         top = self._top_logprobs(prompt)
         steps.append(describe_step(top))
         label_logprobs = _sum_by_label(top, self.labels)
         if isinstance(prompt, str):
-            space_logprob = dict(top).get(' ')
+            space_logprob = next((lp for token, lp, _ in top if token == ' '), None)
             best_label = max(label_logprobs.values(), default=-math.inf)
             if space_logprob is not None and space_logprob > best_label - self.SPACE_FOLLOWUP_MARGIN:
                 # A separate space token carries non-negligible mass (e.g. ':' -> ' ' -> '3'); look one token further.
@@ -141,22 +201,32 @@ class OpenAICompatibleBackend:
                         label_logprobs[label] = logsumexp([label_logprobs.get(label, -math.inf), combined])
         return label_logprobs
 
-    def _top_logprobs(self, prompt, logit_bias=None) -> list[tuple[str, float]]:
-        """(token, logprob) pairs for the first generated token."""
+    def _top_logprobs(self, prompt, logit_bias=None) -> list[tuple[str, float, Optional[int]]]:
+        """(token, logprob, token id or None) for the first generated token, most likely first."""
         request = dict(model=self.model_name, temperature=0)
         if logit_bias:
             request['logit_bias'] = logit_bias
         if self.extra_body:
-            request['extra_body'] = self.extra_body
+            request['extra_body'] = dict(self.extra_body)
 
+        top = [(token, logprob, token_id) for token, logprob, token_id in self._request_top_logprobs(prompt, request)
+               if logprob is not None]   # llama.cpp sends null for -inf, or for everything if the model output is NaN
+        if not top:
+            raise RuntimeError('The server returned no valid logprobs at all (all null/NaN): the model or server '
+                               'seems broken. Check it with a simple prompt, and consider restarting it.')
+        return top
+
+    def _request_top_logprobs(self, prompt, request) -> list[tuple[str, Optional[float], Optional[int]]]:
         if isinstance(prompt, list):   # chat-style messages
+            if prompt[-1]['role'] == 'assistant' and self.extra_body:
+                # continue the pre-filled reply (vLLM needs this spelled out; llama.cpp does it by itself)
+                request['extra_body'].update(continue_final_message=True, add_generation_prompt=False)
             completion = self._create(self.client.chat.completions, 'top_logprobs',
                                       messages=prompt, logprobs=True, max_completion_tokens=1, **request)   # only the first token matters
-            top = [(item.token, item.logprob) for item in completion.choices[0].logprobs.content[0].top_logprobs]
-        else:                          # plain text, for base models
-            completion = self._create(self.client.completions, 'logprobs', prompt=prompt, max_tokens=1, **request)
-            top = parse_completion_top_logprobs(completion.choices[0].logprobs)
-        return top
+            return [(item.token, item.logprob, (getattr(item, 'model_extra', None) or {}).get('id'))
+                    for item in completion.choices[0].logprobs.content[0].top_logprobs]
+        completion = self._create(self.client.completions, 'logprobs', prompt=prompt, max_tokens=1, **request)
+        return parse_completion_top_logprobs(completion.choices[0].logprobs)
 
     def _create(self, endpoint, top_logprobs_param, **request):
         """Call the endpoint, stepping down the number of top logprobs for as long as the server refuses it."""
@@ -171,17 +241,34 @@ class OpenAICompatibleBackend:
                 self.top_logprobs = smaller[0]
 
 
+def _unbias(found: dict[int, float], bias: float) -> dict[int, float]:
+    """
+    True logprobs of the candidate tokens, from the logprobs reported after adding `bias` to all of them.
+    With P the candidates' total true probability, biasing multiplies their probabilities by e^bias / Z,
+    where Z = 1 + (e^bias - 1) P; and P follows from their reported total P_b as P = P_b / (e^bias - (e^bias - 1) P_b).
+    (Simply subtracting the bias is only correct up to a constant per request: fine for single-token labels,
+    but not when labels need different numbers of requests.)
+    """
+    if not found:
+        return found
+    e = math.exp(bias)
+    p_biased = min(sum(math.exp(lp) for lp in found.values()), 1 - 1e-12)
+    p_true = p_biased / (e - (e - 1) * p_biased)
+    correction = math.log(1 + (e - 1) * p_true) - bias
+    return {token: lp + correction for token, lp in found.items()}
+
+
 def _sum_by_label(top, labels) -> dict[str, float]:
     """Log-probability per label, adding up its variants with and without a leading space."""
     found = {}
-    for token, logprob in top:
+    for token, logprob, _ in top:
         label = token.strip()
         if label in labels:
             found.setdefault(label, []).append(logprob)
     return {label: logsumexp(lps) for label, lps in found.items()}
 
 
-def parse_completion_top_logprobs(logprobs) -> list[tuple[str, float]]:
+def parse_completion_top_logprobs(logprobs) -> list[tuple[str, float, Optional[int]]]:
     """
     The /completions endpoint's top logprobs for the first token, in either of two formats:
     - OpenAI's legacy format: `top_logprobs` is a list (per position) of {token: logprob} dicts;
@@ -194,16 +281,16 @@ def parse_completion_top_logprobs(logprobs) -> list[tuple[str, float]]:
     if content:
         first = content[0]
         top = first['top_logprobs'] if isinstance(first, dict) else first.top_logprobs
-        return [(_get(item, 'token'), _get(item, 'logprob')) for item in top]
+        return [(_get(item, 'token'), _get(item, 'logprob'), _get(item, 'id', None)) for item in top]
 
     top_logprobs = getattr(logprobs, 'top_logprobs', None)
     if top_logprobs:
-        return list(top_logprobs[0].items())
+        return [(token, logprob, None) for token, logprob in top_logprobs[0].items()]
     raise ValueError(f'Could not find top logprobs in the API response: {logprobs!r}')
 
 
-def _get(item, key):
-    return item[key] if isinstance(item, dict) else getattr(item, key)
+def _get(item, key, *default):
+    return item.get(key, *default) if isinstance(item, dict) else getattr(item, key, *default)
 
 
 class _Tokenizer:

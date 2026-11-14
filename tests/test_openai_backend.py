@@ -79,31 +79,77 @@ CHARS = {c: ord(c) for c in "Rating: "}
 def test_planned_completion_appends_space_when_tokenizer_splits_it():
     b = _local()
     b.tokenizer = _toy_tokenizer({**CHARS, "1": 1, "2": 2})   # Qwen-like: no ' 1' token
-    comp = Recorder(_fake_llamacpp_completion([("2", math.log(0.6) + 10), ("1", math.log(0.2) + 10)]))
+    comp = Recorder(_fake_llamacpp_completion([("2", math.log(0.6)), ("1", math.log(0.2))]))
     b.client = ns(completions=comp)
     probs = b.probs("Rating:")
     assert len(comp.calls) == 1
     assert comp.calls[0]["prompt"] == "Rating: "
-    assert comp.calls[0]["logit_bias"] == {1: 10, 2: 10}
+    assert "logit_bias" not in comp.calls[0]   # self-hosted: many top logprobs instead
     assert abs(probs[1] - 0.75) < 1e-9
 
 
 def test_planned_completion_uses_merged_space_token():
     b = _local(["A", "B"])
     b.tokenizer = _toy_tokenizer({**CHARS, "A": 1, "B": 2, " A": 11, " B": 12})   # Llama-3-like letters
-    comp = Recorder(_fake_llamacpp_completion([(" A", -0.5 + 10), (" B", -1.0 + 10), ("A", -9.0)]))
+    comp = Recorder(_fake_llamacpp_completion([(" A", -0.5), (" B", -1.0), ("A", -9.0)]))
     b.client = ns(completions=comp)
     probs = b.probs("Rating:")
     assert comp.calls[0]["prompt"] == "Rating:"
-    assert comp.calls[0]["logit_bias"] == {11: 10, 12: 10}
     assert probs[0] > probs[1]
 
 
-def test_planned_multi_token_labels_are_rejected():
-    b = _local(["-1", "1"])
-    b.tokenizer = _toy_tokenizer({**CHARS, "-": 3, "1": 1})
-    with pytest.raises(ValueError, match="single tokens"):
-        b.probs("Rating:")
+def test_multi_token_labels_one_request_per_prefix():
+    # scale 1..10 with digit tokens: requests after 'Rating: ' and after 'Rating: 1'
+    b = _local(["1", "2", "10"])
+    b.tokenizer = _toy_tokenizer({**CHARS, "1": 1, "2": 2, "0": 0})
+    comp = Recorder(_fake_llamacpp_completion([("1", math.log(0.5)), ("2", math.log(0.3))]),
+                    _fake_llamacpp_completion([("\n", math.log(0.7)), ("0", math.log(0.25))]))
+    b.client = ns(completions=comp)
+    probs = b.probs("Rating:")
+    assert [c["prompt"] for c in comp.calls] == ["Rating: ", "Rating: 1"]
+    p1, p2, p10 = 0.5 * 0.75, 0.3, 0.5 * 0.25   # '1' = '1' and then *not* '0'
+    total = p1 + p2 + p10
+    assert all(math.isclose(a, b_, rel_tol=1e-9) for a, b_ in zip(probs, [p1 / total, p2 / total, p10 / total]))
+
+
+def test_shared_first_token_goes_into_the_prompt():
+    b = _local(["concrete", "conceptual"])
+    b.tokenizer = _toy_tokenizer({**CHARS, " con": 5, "crete": 6, "ceptual": 7})
+    comp = Recorder(_fake_llamacpp_completion([("crete", math.log(0.6)), ("ceptual", math.log(0.2))]))
+    b.client = ns(completions=comp)
+    probs = b.probs("Rating:")
+    assert [c["prompt"] for c in comp.calls] == ["Rating: con"]
+    assert math.isclose(probs[0], 0.75)
+
+
+def test_chat_multi_token_labels_prefill_the_reply_on_self_hosted_servers():
+    b = _local(["concrete", "abstract"])
+    b.tokenizer = _toy_tokenizer({**CHARS, "\n": 10, "con": 5, "crete": 6, "abstract": 7})
+    chat = Recorder(_fake_chat_completion([("con", math.log(0.6)), ("abstract", math.log(0.3))]),
+                    _fake_chat_completion([("crete", math.log(0.9))]))
+    b.client = ns(chat=ns(completions=chat))
+    probs = b.probs([{"role": "user", "content": "Concrete or abstract?"}])
+    assert chat.calls[1]["messages"][-1] == {"role": "assistant", "content": "con"}
+    assert chat.calls[1]["extra_body"]["continue_final_message"] is True
+    assert math.isclose(probs[0], 0.6 * 0.9 / (0.6 * 0.9 + 0.3))
+
+
+def test_openai_chat_rejects_labels_sharing_first_token():
+    b = _backend(["concrete", "conceptual"])
+    b.tokenizer = _toy_tokenizer({**CHARS, "\n": 10, "con": 5, "crete": 6, "ceptual": 7})
+    b.client = ns(chat=ns(completions=Recorder()))
+    with pytest.raises(ValueError, match="share their first token"):
+        b.probs([{"role": "user", "content": "?"}])
+
+
+def test_unbias_recovers_true_logprobs():
+    from choicellm.backends.openai import _unbias
+    true = {1: 0.05, 2: 0.15}   # the remaining 0.8 elsewhere in the vocabulary
+    e = math.exp(10)
+    z = 1 + (e - 1) * sum(true.values())
+    reported = {t: math.log(p * e / z) for t, p in true.items()}
+    recovered = _unbias(reported, 10)
+    assert all(math.isclose(math.exp(recovered[t]), p, rel_tol=1e-9) for t, p in true.items())
 
 
 def test_unplanned_spaced_and_bare_tokens_are_summed():
@@ -154,14 +200,14 @@ def test_no_labels_found_warns_and_is_uniform(caplog):
 
 def test_parse_completion_logprobs_openai_legacy_format():
     lp = ns(top_logprobs=[{" 1": -0.5, " 2": -1.0}])
-    assert parse_completion_top_logprobs(lp) == [(" 1", -0.5), (" 2", -1.0)]
+    assert parse_completion_top_logprobs(lp) == [(" 1", -0.5, None), (" 2", -1.0, None)]
 
 
 def test_parse_completion_logprobs_real_client_object_llamacpp():
     from openai.types.completion_choice import Logprobs
     lp = Logprobs.model_validate({'content': [{'token': ' 1', 'logprob': -0.1,
-                                               'top_logprobs': [{'token': ' 1', 'logprob': -0.1}]}]})
-    assert parse_completion_top_logprobs(lp) == [(' 1', -0.1)]
+                                               'top_logprobs': [{'id': 16, 'token': ' 1', 'logprob': -0.1}]}]})
+    assert parse_completion_top_logprobs(lp) == [(' 1', -0.1, 16)]
 
 
 def test_top_logprobs_steps_down_while_refused():
@@ -191,6 +237,8 @@ def test_probs_batch_is_concurrent_and_keeps_order():
     import time
 
     b = _local(["1", "2"])
+    assert b.batch_size == 1          # self-hosted default: one at a time
+    b.batch_size, b._concurrency_checked = 4, True
     active, peak, lock = [0], [0], threading.Lock()
 
     class Slow:
@@ -235,7 +283,6 @@ def test_tokenizer_from_llamacpp_server_for_alias_model_name(monkeypatch):
     b.client = ns(completions=comp)
     b.probs("Rating:")
     assert comp.calls[0]["prompt"] == "Rating: "            # space anticipated via the server's tokenizer
-    assert comp.calls[0]["logit_bias"] == {1: 10, 2: 10}
 
 
 def test_log_line_shows_all_steps(caplog):
@@ -248,3 +295,58 @@ def test_log_line_shows_all_steps(caplog):
     b.probs("Word: hammer\nRating:")
     line = [r.message for r in caplog.records if r.message.startswith('...')][-1]
     assert line == "...'Word: hammer\\nRating:' -> ' ' 0.80, '1' 0.10 | +' ' -> '2' 0.60, '1' 0.20"
+
+
+def test_null_logprobs_are_skipped_and_all_null_is_a_clear_error():
+    b = _local()
+    comp = Recorder(_fake_llamacpp_completion([("1", math.log(0.6)), ("x", None), ("2", math.log(0.2))]),
+                    _fake_llamacpp_completion([("!", None), ('"', None)]))
+    b.client = ns(completions=comp)
+    probs = b.probs("Rating: ")
+    assert math.isclose(probs[0], 0.75)
+    with pytest.raises(RuntimeError, match="no valid logprobs"):
+        b.probs("Rating: ")
+
+
+class _ServerThatMisbehavesConcurrently:
+    """Answers '1' for every item while other requests are in flight; correct ('2' for 'b' items) otherwise."""
+
+    def __init__(self, misbehave=True):
+        import threading
+        self.active, self.lock, self.misbehave, self.n_requests = 0, threading.Lock(), misbehave, 0
+
+    def create(self, **kw):
+        import time
+        with self.lock:
+            self.active += 1
+            self.n_requests += 1
+        time.sleep(0.02)
+        with self.lock:
+            crowded = self.active > 1
+        word = kw["messages"][-1]["content"]
+        wrong = self.misbehave and crowded
+        top = [("1", -0.1), ("2", -3.0)] if (word == "a" or wrong) else [("2", -0.1), ("1", -3.0)]
+        with self.lock:
+            self.active -= 1
+        return _fake_chat_completion(top)
+
+
+def test_concurrency_check_falls_back_to_sequential_when_results_differ(caplog):
+    b = _local(["1", "2"])
+    b.batch_size = 4
+    server = _ServerThatMisbehavesConcurrently()
+    b.client = ns(chat=ns(completions=server))
+    prompts = [[{"role": "user", "content": w}] for w in ["a", "b", "a", "b"]]
+    out = b.probs_batch(prompts)
+    assert [p[0] > p[1] for p in out] == [True, False, True, False]   # the (correct) sequential results
+    assert b.batch_size == 1 and "different results for concurrent requests" in caplog.text
+    assert [p[0] > p[1] for p in b.probs_batch(prompts)] == [True, False, True, False]
+
+
+def test_concurrency_check_keeps_concurrency_when_results_agree():
+    b = _local(["1", "2"])
+    b.batch_size = 4
+    b.client = ns(chat=ns(completions=_ServerThatMisbehavesConcurrently(misbehave=False)))
+    prompts = [[{"role": "user", "content": w}] for w in ["a", "b", "a", "b"]]
+    b.probs_batch(prompts)
+    assert b.batch_size == 4

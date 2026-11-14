@@ -25,8 +25,8 @@ OUT = HERE / 'out'
 ITEMS = HERE / 'items.txt'
 N_CONCRETE = 8    # items.txt: the first 8 items are concrete, the last 8 abstract
 
-BASE_PROMPTS = ['scalar', 'scalar10', 'categorical', 'comparative']
-CHAT_PROMPTS = ['scalar_chat', 'scalar10_chat', 'categorical_chat', 'comparative_chat']
+BASE_PROMPTS = ['scalar', 'scalar10', 'categorical', 'categorical_names', 'comparative']
+CHAT_PROMPTS = ['scalar_chat', 'scalar10_chat', 'categorical_chat', 'categorical_names_chat', 'comparative_chat']
 
 # (model, is_chat). Ungated repos; a spread of tokenizer families (see probe_tokenizers.py).
 MODELS = [
@@ -143,11 +143,10 @@ def main():
         models = MODELS + (BIG_MODELS if args.big else [])
 
     def prompts_for(is_chat):
-        if args.prompts:
-            return args.prompts
-        if args.base_url:
-            return BASE_PROMPTS + CHAT_PROMPTS
-        return CHAT_PROMPTS if is_chat else BASE_PROMPTS
+        default = BASE_PROMPTS + CHAT_PROMPTS if args.base_url else CHAT_PROMPTS if is_chat else BASE_PROMPTS
+        if args.prompts:   # those that suit this model (plain-text vs. chat); else all that were asked for
+            return [p for p in args.prompts if p in default] or args.prompts
+        return default
 
     OUT.mkdir(exist_ok=True)
     if not args.summary_only:

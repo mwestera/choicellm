@@ -30,7 +30,7 @@ def probs_batch(backend: Backend, prompts: list[Prompt]) -> list[list[float]]:
 def describe_step(top: list[tuple[str, float]], appended: str = '', n: int = 5) -> str:
     """For the log, e.g. "+' ' -> '5' 0.61, '4' 0.30": what was appended to the prompt, and the most likely
     next tokens given (token, logprob) pairs, most likely first."""
-    tokens = ', '.join(f'{token!r} {math.exp(logprob):.2f}' for token, logprob in top[:n])
+    tokens = ', '.join(f'{token!r} {math.exp(logprob):.2f}' for token, logprob, *_ in top[:n])
     return f'+{appended!r} -> {tokens}' if appended else f'-> {tokens}'
 
 
@@ -89,19 +89,7 @@ def plan_label_tokens(encode: Callable[[str], list[int]], context: str, labels: 
         n_common += 1
     prefix = labels_tokenized[0][:n_common]
     labels_tokenized = [t[n_common:] for t in labels_tokenized]
-    _warn_if_prefix_ambiguous(labels, labels_tokenized)
     return prefix, labels_tokenized
-
-
-def _warn_if_prefix_ambiguous(labels, labels_tokenized):
-    """E.g. scale 1..10 with a digit-splitting tokenizer: '1' is a prefix of '10', so P('1') is overestimated."""
-    for a, label_a in zip(labels_tokenized, labels):
-        for b, label_b in zip(labels_tokenized, labels):
-            if len(a) < len(b) and b[:len(a)] == a:
-                _warn_once(f'WARNING: Choice label {label_a!r} is a token-prefix of label {label_b!r} for this '
-                           f'tokenizer, so the probability of {label_a!r} will be overestimated. '
-                           f'Consider labels that do not overlap (e.g. a 0-9 scale, or letters).')
-                return
 
 
 @functools.cache
@@ -109,47 +97,49 @@ def _warn_once(message):
     logging.warning(message)
 
 
+LOGPROB_MISSING = -90.0   # for a token whose probability we don't know (e.g. not among an API's top logprobs)
+
+
 @functools.cache
 def label_prefixes(labels_tokenized: tuple[tuple[int, ...], ...]) -> list[tuple[tuple[int, ...], list[int], list[int]]]:
     """
-    Group the choice labels by their shared token prefixes, for computing probabilities of
-    multi-token labels (e.g. the two-token string '-1' for negative sentiment).
-
-    Ordinary beam search isn't suitable, so we effectively run one beam per possible prefix.
-    For each shared prefix this yields the prefix, the indices of the labels that share it, and
-    the respective 'next token' each of those labels wants after the prefix. Multiplying the
-    conditional next-token probabilities along each label's path gives that label's probability.
+    The token-prefix tree ('trie') of the labels: every prefix after which some label continues, with the
+    indices of those labels and the next token each of them wants. Each prefix needs one next-token
+    distribution (one forward pass, or one API request); single-token labels only need the empty prefix.
+    Sorted by length (then tokens), so the root comes first.
     """
-    max_length = max(len(t) for t in labels_tokenized)
-    unique_prefixes = {l[:n] for n in range(max_length) for l in labels_tokenized}
     result = []
-    for prefix in unique_prefixes:
-        label_ids = []
-        next_token_ids = []
-        for i, l in enumerate(labels_tokenized):
-            if l[:len(prefix)] == prefix and len(l) > len(prefix):
-                label_ids.append(i)
-                next_token_ids.append(l[len(prefix)])
-        result.append((prefix, label_ids, next_token_ids))
+    prefixes = {label[:n] for label in labels_tokenized for n in range(len(label))}
+    for prefix in sorted(prefixes, key=lambda p: (len(p), p)):
+        continuing = [(i, label[len(prefix)]) for i, label in enumerate(labels_tokenized)
+                      if label[:len(prefix)] == prefix and len(label) > len(prefix)]
+        result.append((prefix, [i for i, _ in continuing], [t for _, t in continuing]))
     return result
 
 
-def combine_label_probs(
+def label_logprobs(
     labels_tokenized: list[list[int]],
-    prob_for_prefix: Callable[[tuple[int, ...], list[int]], dict[int, float]],
+    logprobs_after: Callable[[tuple[int, ...], list[int]], dict[int, float]],
 ) -> list[float]:
     """
-    Compute the probability of each (possibly multi-token) label as the product of its
-    conditional next-token probabilities.
+    The log-probability of each (possibly multi-token) label: the sum of its tokens' log-probabilities.
 
-    `prob_for_prefix(prefix, next_token_ids)` must return, for the prompt followed by `prefix`,
-    a mapping from each candidate next token id to its probability (softmaxed over the candidates).
-    This is the only part that needs an actual model, so it is injected -- which makes the
-    combination logic here pure and unit-testable with a stub.
+    `logprobs_after(prefix, candidate_ids)` must return, for the prompt followed by `prefix`, a mapping from
+    (at least) the candidate token ids to their log-probabilities over the whole vocabulary; candidates it
+    leaves out count as very unlikely. This is the only part that needs an actual model, so it is injected.
+
+    If a label is a token-prefix of another (e.g. '1' and '10' when digits are separate tokens), saying the
+    shorter label means *not* continuing into the longer one, so it also gets log(1 - P(continuing)). This
+    needs no knowledge of what follows an answer (a newline, an end-of-turn token, ...).
     """
-    choice_probabilities = [1.0 for _ in labels_tokenized]
-    for prefix, label_ids, next_token_ids in label_prefixes(tuple(tuple(t) for t in labels_tokenized)):
-        token_to_prob = prob_for_prefix(prefix, next_token_ids)
-        for label_id, next_token_id in zip(label_ids, next_token_ids):
-            choice_probabilities[label_id] *= token_to_prob[next_token_id]
-    return choice_probabilities
+    labels = tuple(tuple(t) for t in labels_tokenized)
+    candidates = {prefix: set(next_ids) for prefix, _, next_ids in label_prefixes(labels)}
+    table = {prefix: logprobs_after(prefix, sorted(ids)) for prefix, ids in candidates.items()}
+    result = []
+    for label in labels:
+        total = sum(table[label[:k]].get(label[k], LOGPROB_MISSING) for k in range(len(label)))
+        if label in table:   # some other label continues after this one
+            p_continue = sum(math.exp(table[label].get(t, LOGPROB_MISSING)) for t in candidates[label])
+            total += math.log(max(1.0 - p_continue, 1e-12))
+        result.append(total)
+    return result

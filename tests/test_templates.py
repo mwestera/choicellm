@@ -45,3 +45,27 @@ def test_comparative_template_is_deterministic_and_formats_choices():
     assert t.n_choices == 2
     out = t.format('foo', 'bar')
     assert 'A. foo' in out and 'B. bar' in out
+
+
+CATEGORICAL = {
+    "mode": "categorical", "chat": False,
+    "system_prompt": "Categories:\n{categories}", "prompt_format": "Item: {item}\nCategory{label_hint}:",
+    "categories": {"concrete": "tangible", "abstract": "intangible"},
+    "examples": [{"item": "spoon", "target_index": 0}, {"item": "hope", "target_index": 1}],
+}
+
+
+def test_categorical_without_labels_answers_with_category_names():
+    t = PromptTemplate.from_dict(CATEGORICAL)
+    assert t.labels_for_logits == ["concrete", "abstract"]
+    out = t.format("hammer")
+    assert "- concrete: tangible" in out
+    assert "Item: spoon\nCategory (choose from concrete/abstract): concrete" in out
+    assert "Item: hope\nCategory (choose from concrete/abstract): abstract" in out
+
+
+def test_categorical_with_letter_labels():
+    t = PromptTemplate.from_dict(dict(CATEGORICAL, labels=["A", "B"]))
+    assert t.labels_for_logits == ["A", "B"]
+    out = t.format("hammer")
+    assert "A. concrete: tangible" in out and "Category (choose from A/B): A (concrete)" in out

@@ -6,7 +6,7 @@ import logging
 import torch
 import transformers
 
-from .base import combine_label_probs, describe_step, label_prefixes, log_item, needs_space, plan_label_tokens
+from .base import describe_step, label_logprobs, label_prefixes, log_item, needs_space, plan_label_tokens, softmax
 
 DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'
 
@@ -19,7 +19,8 @@ class TransformersBackend:
     The label tokens are anticipated per prompt (see base.plan_label_tokens): e.g. for a base model
     continuing 'Rating:', Llama-3 would emit ' A' as one token but ' 3' as ' ' + '3', in which case
     the ' ' is appended to the prompt and '3' is scored. Single-token labels thus take one forward
-    pass per item; multi-token labels take one more per distinct label prefix.
+    pass per item; multi-token labels (e.g. 'concrete' as ' con' 'crete') take one more per distinct label
+    prefix. A label's probability is the product of its tokens' probabilities (see base.label_logprobs).
 
     Prompts are processed in batches (`probs_batch`): all the sequences needed for a batch of items --
     including the extra label prefixes of multi-token labels -- go through the model `batch_size` at a
@@ -64,28 +65,28 @@ class TransformersBackend:
             for prefix, _, next_token_ids in label_prefixes(tuple(tuple(t) for t in labels_tokenized)):
                 needed.setdefault(ids + prefix, set()).update(next_token_ids)
 
-        # 3. Run them through the model in batches; keep only the candidates' probabilities.
-        next_probs, next_top = {}, {}
+        # 3. Run them through the model in batches; keep the candidates' log-probabilities (over the whole vocabulary).
+        next_logprobs, next_top = {}, {}
         logging_steps = logging.getLogger().isEnabledFor(logging.INFO)
         sequences = sorted(needed, key=len)   # similar lengths together means less padding
         for start in range(0, len(sequences), self.batch_size):
             chunk = sequences[start:start + self.batch_size]
             logits = self.last_logits([list(s) for s in chunk])
             for seq, row in zip(chunk, logits):
+                logprobs = torch.log_softmax(row.float(), dim=-1)
                 candidates = sorted(needed[seq])
-                probs = torch.softmax(row[candidates].float(), dim=-1).tolist()
-                next_probs[seq] = dict(zip(candidates, probs))
-                if logging_steps:   # the model's own top tokens (over the whole vocabulary), for the log
-                    top = torch.log_softmax(row.float(), dim=-1).topk(self.LOG_TOP_N)
+                next_logprobs[seq] = dict(zip(candidates, logprobs[candidates].tolist()))
+                if logging_steps:   # the model's own top tokens, for the log
+                    top = logprobs.topk(self.LOG_TOP_N)
                     next_top[seq] = [(self.piece(i), lp) for lp, i in zip(top.values.tolist(), top.indices.tolist())]
 
         # 4. Combine into label probabilities per prompt.
         results = []
         for prompt, (ids, labels_tokenized), n_appended in zip(prompts, plans, n_suffix):
-            results.append(combine_label_probs(
-                labels_tokenized, lambda prefix, _, ids=ids: next_probs[ids + tuple(prefix)]))
+            results.append(softmax(label_logprobs(
+                labels_tokenized, lambda prefix, _, ids=ids: next_logprobs[ids + tuple(prefix)])))
             if logging_steps:
-                prefixes = sorted({p for p, _, _ in label_prefixes(tuple(tuple(t) for t in labels_tokenized))}, key=len)
+                prefixes = [p for p, _, _ in label_prefixes(tuple(tuple(t) for t in labels_tokenized))]
                 log_item(prompt, [describe_step(next_top[ids + p], ''.join(map(self.piece, ids[len(ids) - n_appended:] + p)))
                                   for p in prefixes])
         return results

@@ -3,7 +3,7 @@ from .base import Backend, Prompt, probs_batch, softmax
 
 
 def make_backend(model_name, labels, *, use_api=False, base_url=None, api_key=None,
-                 tokenizer_name=None, prompt_start_for_cache=None, dtype=None, batch_size=8) -> Backend:
+                 tokenizer_name=None, prompt_start_for_cache=None, dtype=None, batch_size=None) -> Backend:
     """Construct the appropriate backend, with a helpful message if its optional extra is missing."""
     if use_api or base_url:
         try:
@@ -24,5 +24,5 @@ def make_backend(model_name, labels, *, use_api=False, base_url=None, api_key=No
             "Local (transformers) models need the 'local' extra: pip install 'choicellm[local]'"
         ) from e
     return TransformersBackend(
-        model_name, labels, prompt_start_for_cache=prompt_start_for_cache, dtype=dtype, batch_size=batch_size,
+        model_name, labels, prompt_start_for_cache=prompt_start_for_cache, dtype=dtype, batch_size=batch_size or 8,
     )

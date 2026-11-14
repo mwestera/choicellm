@@ -3,7 +3,8 @@
 For each tokenizer this reports:
   1. the plan choicellm makes for each label set (base.plan_label_tokens): for a plain-text prompt
      ending in ':', is ' 3' a single token, or is ' ' appended to the prompt and '3' scored? And for a
-     chat answer, how do the bare labels tokenize? 'API ok' means single-token, as the API backend needs;
+     chat answer, how do the bare labels tokenize? And how many forward passes (or API requests) per item
+     that takes: one per token-prefix the labels need (see base.label_logprobs);
   2. in context, for a plain-text (base model) prompt: how 'prompt + " 3"' actually tokenizes at the
      boundary -- the space may merge with the label, be a separate token, or merge with the prompt;
   3. in context, for a chat prompt: what the assistant turn looks like when the answer is '3'
@@ -16,7 +17,7 @@ Usage (from the repo root, in a venv with `transformers sentencepiece protobuf t
 import sys
 
 from choicellm import templates
-from choicellm.backends.base import plan_label_tokens
+from choicellm.backends.base import label_prefixes, plan_label_tokens
 from choicellm.templates import PromptTemplate
 
 # Ungated repos with a variety of tokenizer families (gated originals are replaced by unsloth mirrors).
@@ -38,6 +39,8 @@ LABEL_SETS = {
     'scale 0-100 step 25': ['0', '25', '50', '75', '100'],
     'letters A-D': ['A', 'B', 'C', 'D'],
     'sentiment -1..1': ['-1', '0', '1'],
+    'category names': ['concrete', 'neutral', 'abstract'],
+    'multi-word': ['very concrete', 'intangible', 'in-between'],
 }
 
 
@@ -86,7 +89,8 @@ def probe(name):
         cells = []
         for context, space in (('Rating (on scale 1-5):', True), ('\n', False)):
             suffix, tokenized = plan_label_tokens(tok.encode, context, labels, space)
-            ok = 'API ok' if all(len(t) == 1 for t in tokenized) else '**multi-token**'
+            n = len(label_prefixes(tuple(tuple(t) for t in tokenized)))
+            ok = '1 pass' if n == 1 else f'**{n} passes**'
             if space:
                 cells.append(repr(tok.decode(suffix)) if suffix else '—')
             cells.append(f'{" · ".join(tok.show(t) for t in tokenized)} ({ok})')

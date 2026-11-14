@@ -1,5 +1,7 @@
 """Pure logit/probability maths -- no torch needed."""
-from choicellm.backends.base import Backend, combine_label_probs, label_prefixes, softmax
+import math
+
+from choicellm.backends.base import Backend, label_logprobs, label_prefixes, softmax
 
 
 def test_softmax_sums_to_one():
@@ -18,24 +20,40 @@ def test_label_prefixes_single_tokens():
     assert label_prefixes(((2,), (3,))) == [((), [0, 1], [2, 3])]
 
 
-def test_combine_single_token_labels():
-    def prob_for_prefix(prefix, next_token_ids):
-        table = {5: 0.2, 6: 0.3, 7: 0.5}
-        return {t: table[t] for t in set(next_token_ids)}
+def lookup(table):
+    """A stub for logprobs_after: full-vocabulary probabilities per prefix, from a table."""
+    def logprobs_after(prefix, candidates):
+        return {t: math.log(table[tuple(prefix)][t]) for t in candidates if t in table[tuple(prefix)]}
+    return logprobs_after
 
-    assert combine_label_probs([[5], [6], [7]], prob_for_prefix) == [0.2, 0.3, 0.5]
+
+def test_label_prefixes_multi_token():
+    # 'con' 'crete' / 'con' 'ceptual' / 'abstract'
+    assert label_prefixes(((1, 2), (1, 3), (4,))) == [((), [0, 1, 2], [1, 1, 4]), ((1,), [0, 1], [2, 3])]
 
 
-def test_combine_multi_token_label_multiplies_conditionals():
-    # label 0 = tokens (1, 2); label 1 = token (3,)
-    table = {(): {1: 0.4, 3: 0.6}, (1,): {2: 0.5}}
+def test_single_token_labels_are_their_token_logprobs():
+    out = label_logprobs([[5], [6], [7]], lookup({(): {5: 0.2, 6: 0.3, 7: 0.4}}))   # 0.1 elsewhere in the vocab
+    assert [round(math.exp(x), 9) for x in out] == [0.2, 0.3, 0.4]
 
-    def prob_for_prefix(prefix, next_token_ids):
-        return {t: table[tuple(prefix)][t] for t in set(next_token_ids)}
 
-    out = combine_label_probs([[1, 2], [3]], prob_for_prefix)
-    assert out[0] == 0.4 * 0.5
-    assert out[1] == 0.6
+def test_multi_token_label_multiplies_full_vocab_probs():
+    # label 0 = tokens (1, 2); label 1 = token (3,). After 1, token 2 has only 0.5: the rest of the vocab
+    # is *not* renormalized away (the old per-step renormalization would have given label 0 0.4 * 1.0).
+    out = label_logprobs([[1, 2], [3]], lookup({(): {1: 0.4, 3: 0.6}, (1,): {2: 0.5}}))
+    assert math.isclose(math.exp(out[0]), 0.4 * 0.5) and math.isclose(math.exp(out[1]), 0.6)
+
+
+def test_label_that_is_a_prefix_of_another_gets_the_not_continuing_mass():
+    # scale 1..10 with digit tokens: '1' = (1,), '10' = (1, 0), '2' = (2,)
+    out = label_logprobs([[1], [1, 0], [2]], lookup({(): {1: 0.5, 2: 0.3}, (1,): {0: 0.2}}))
+    p1, p10, p2 = (math.exp(x) for x in out)
+    assert math.isclose(p1, 0.5 * 0.8) and math.isclose(p10, 0.5 * 0.2) and math.isclose(p2, 0.3)
+
+
+def test_missing_tokens_count_as_very_unlikely():
+    out = softmax(label_logprobs([[1], [2]], lookup({(): {1: 0.5}})))
+    assert out[0] > 0.999
 
 
 def test_fake_backend_satisfies_protocol():
@@ -101,8 +119,12 @@ def test_plan_multi_token_labels_keep_one_token_each():
     assert plan_label_tokens(encode, ':', ['-1', '0', '1'], space=True) == ([ord(' ')], [[3, 5], [4], [5]])
 
 
-def test_plan_warns_on_prefix_ambiguity(caplog):
+def test_plan_keeps_overlapping_labels_and_shares_the_space():
     encode = make_encoder({**CHARS, '1': 1, '0': 0})
-    prefix, labels = plan_label_tokens(encode, ':', ['1', '10'], space=True)
-    assert prefix == [ord(' ')] and labels == [[1], [1, 0]]
-    assert 'token-prefix' in caplog.text
+    assert plan_label_tokens(encode, ':', ['1', '10'], space=True) == ([ord(' ')], [[1], [1, 0]])
+
+
+def test_plan_moves_shared_first_token_of_names_into_prompt():
+    # 'concrete' / 'conceptual' share ' con': a constant factor for both labels, so it goes to the prompt
+    encode = make_encoder({**CHARS, ' con': 5, 'crete': 6, 'ceptual': 7})
+    assert plan_label_tokens(encode, ':', ['concrete', 'conceptual'], space=True) == ([5], [[6], [7]])

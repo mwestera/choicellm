@@ -41,9 +41,11 @@ def build_parser() -> argparse.ArgumentParser:
                          help="Huggingface tokenizer matching the API server's model, for anticipating label tokens and "
                               "logit_bias. Rarely needed: found automatically for OpenAI models, for llama.cpp/vLLM "
                               "servers (via their /tokenize endpoint), and for models served under their HF name.")
-    backend.add_argument('--batch-size', dest='batch_size', type=int, default=8,
-                         help='Items per batch: for local models, sequences per forward pass (lower it if memory '
-                              'runs out); for APIs, concurrent requests (the server batches them). Default 8.')
+    backend.add_argument('--batch-size', dest='batch_size', type=int, default=None,
+                         help='Items per batch: for local models, sequences per forward pass (default 8; lower it if '
+                              'memory runs out); for APIs, concurrent requests (default 8 for OpenAI, 1 for self-hosted '
+                              'servers, since llama.cpp has been seen to give wrong results for concurrent requests; '
+                              'if you ask for more, choicellm first checks that results are the same).')
     backend.add_argument('--dtype', help='Torch dtype for local models, e.g. "float32", "bfloat16", "auto" (the model\'s own). '
                               'Default: transformers\' default ("auto" since transformers 5; float32 before).')
 
@@ -98,7 +100,7 @@ def main(argv=None):
     logging.info(f'-------\n{template}\n-------')
 
     writer = results.CsvWriter(args.output)
-    for batch in _chunks(items, args.batch_size):
+    for batch in _chunks(items, args.batch_size or 8):
         prompts = [template.format(*item.format_args) for item in batch]
         for item, probs in zip(batch, probs_batch(backend, prompts)):
             writer.writerow(template.result(item, probs))
