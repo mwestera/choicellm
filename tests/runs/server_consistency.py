@@ -25,8 +25,8 @@ CATEGORY_LETTERS = 'cna'   # concrete, neutral, abstract
 
 
 def run(backend, prompts, concurrency, cache):
-    backend.batch_size = concurrency
-    backend._concurrency_checked = True   # we're testing exactly that, so no automatic check/fallback
+    backend.dispatcher.concurrency = concurrency
+    backend.dispatcher.check = False   # we're testing exactly that, so no automatic check/fallback
     backend.extra_body = dict(backend.extra_body or {}, cache_prompt=cache)
     start = time.time()
     probs = backend.probs_batch(prompts)
