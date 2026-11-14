@@ -35,10 +35,27 @@ pip install torch --index-url https://download.pytorch.org/whl/cu126
 pip install "choicellm[local]"
 ```
 
-You can confirm PyTorch sees the GPU with:
+**AMD GPUs (ROCm)** need PyTorch's ROCm build, from its own package index (pick the one matching your ROCm version on the selector page; `rocm7.2` below). `pip install choicellm` alone gets the NVIDIA build from PyPI, so install torch first:
 
 ```bash
-python -c "import torch; print(torch.cuda.is_available(), torch.version.cuda)"
+pip install torch --index-url https://download.pytorch.org/whl/rocm7.2
+pip install "choicellm[local]"
+```
+
+If you already installed `choicellm` (and with it the wrong torch), install the ROCm build over it (`--force-reinstall`, because pip would otherwise keep a torch of the same version; `--no-deps` leaves the rest alone):
+
+```bash
+pip install torch --index-url https://download.pytorch.org/whl/rocm7.2 --force-reinstall --no-deps
+# or, if you installed choicellm with pipx:
+pipx inject choicellm torch --index-url https://download.pytorch.org/whl/rocm7.2 --pip-args="--force-reinstall --no-deps"
+```
+
+(Python packages can't specify from which index a dependency comes, so this can't be automated in `choicellm`'s dependencies.)
+
+You can confirm PyTorch sees the GPU with the following (for ROCm, `torch.version.hip` is set and `cuda.is_available()` is `True` too):
+
+```bash
+python -c "import torch; print(torch.cuda.is_available(), torch.version.cuda, torch.version.hip)"
 ```
 
 (This only matters for local models; the OpenAI-compatible API backends don't use your local GPU.)
