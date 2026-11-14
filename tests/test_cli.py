@@ -55,6 +55,8 @@ def test_cli_writes_one_row_per_item(setup, mode):
     assert [r['target'] for r in rows] == [f'word{i}' for i in range(20)]
     meta = json.loads((setup.path / 'out.csv.meta.json').read_text())
     assert meta['n_items_done'] == 20 and meta['settings']['seed'] == 1 and meta['mode'] == mode
+    session = meta['sessions'][0]
+    assert session['items'] == 20 and session['seconds'] >= 0 and 'items_per_second' in session
 
 
 def test_cli_comparative(setup):
@@ -72,7 +74,8 @@ def test_resume_gives_the_same_output_as_an_uninterrupted_run(setup, mode, extra
     resumed = setup(mode, '--resume', *extra)
     assert resumed == complete
     meta = json.loads((setup.path / 'out.csv.meta.json').read_text())
-    assert len(meta['resumed']) == 1 and meta['n_items_done'] == len(complete)
+    assert [session['items'] for session in meta['sessions']] == [7, len(complete) - 7]
+    assert meta['n_items_done'] == len(complete)
 
 
 def test_resume_refuses_changed_settings(setup):
@@ -93,3 +96,26 @@ def test_cli_comparative_with_options_as_labels(setup, monkeypatch):
     monkeypatch.setitem(templates.TEMPLATE_COMPARATIVE, 'labels', 'options')
     rows = setup('comparative', '--n-comparisons', '2')
     assert all(labels == row['choices'].split(';') for labels, row in zip(seen, rows))
+
+
+def test_progress_line_and_summary(monkeypatch):
+    import io
+    from choicellm import progress as progress_module
+    clock = [0.0]
+    monkeypatch.setattr(progress_module.time, 'monotonic', lambda: clock[0])
+    out = io.StringIO()
+    p = progress_module.Progress(total=1000, already_done=100, stream=out)
+    for _ in range(200):
+        clock[0] += 2.0   # 0.5 items/s
+        p.update()
+    assert out.getvalue().splitlines()[0] == '250/1000 items, 0.50 items/s, ~25m00s to go'
+    assert p.summary() == 'Done: 200 items in 6m40s (0.50 items/s); 300 in total'
+    assert p.stats()['items'] == 200 and p.stats()['items_per_second'] == 0.5
+
+
+def test_count_items_for_comparative(setup):
+    setup('comparative', '--n-comparisons', '3')   # writes the input and prompt files
+    args = cli.build_parser().parse_args([str(setup.path / 'items.txt'), '--prompt', str(setup.path / 'prompt.json'),
+                                          '--n-comparisons', '3', '--all-positions'])
+    template = templates.PromptTemplate.from_dict(templates.TEMPLATE_COMPARATIVE)
+    assert cli._count_items(args, template, False) == 20 * 3 * 4

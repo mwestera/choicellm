@@ -24,6 +24,8 @@ class Dispatcher:
         self.score, self.concurrency, self.check, self.tolerance = score, concurrency, check, tolerance
         self._rng = random.Random(0)
         self._n_checked_segments = 0
+        self.n_spot_checks = 0
+        self.n_fallbacks = 0
 
     def map(self, inputs: Iterable) -> Iterator:
         inputs = iter(inputs)
@@ -47,6 +49,7 @@ class Dispatcher:
         differences = []
         for i in self._rng.sample(range(len(inputs)), min(self.SPOT_CHECKS, len(inputs))):
             differences.append(max_difference([self.score(inputs[i])], [results[i]]))
+            self.n_spot_checks += 1
             if differences[-1] > self.tolerance:
                 self._fall_back(differences[-1])
                 return False
@@ -57,6 +60,7 @@ class Dispatcher:
         return True
 
     def _fall_back(self, difference):
+        self.n_fallbacks += 1
         logging.warning(f'WARNING: The server gives different results for concurrent requests than for the same '
                         f'requests one at a time (label probabilities differ by up to {difference:.2f}). That is a '
                         f'server problem (e.g. llama.cpp with ROCm and several slots); continuing one request at a '

@@ -47,12 +47,13 @@ class Recorder:
 
 def _local(labels=("1", "2"), vocab=DIGITS, monkeypatch=None, **kw):
     """A backend for a self-hosted server, with a toy tokenizer."""
-    original = api.make_tokenizer
+    original, original_wait = api.make_tokenizer, OpenAICompatibleBackend._wait_for_server
     api.make_tokenizer = lambda *a, **k: toy_tokenizer(vocab)
+    OpenAICompatibleBackend._wait_for_server = lambda self, base_url: None
     try:
         return OpenAICompatibleBackend("some-model", list(labels), base_url="http://localhost:1/v1", api_key="x", **kw)
     finally:
-        api.make_tokenizer = original
+        api.make_tokenizer, OpenAICompatibleBackend._wait_for_server = original, original_wait
 
 
 def _openai(labels):
@@ -64,7 +65,8 @@ def test_openai_model_gets_tiktoken_tokenizer():
     assert b.labels == ["1", "2", "3"] and b.tokenizer is not None and b.batch_size == 8
 
 
-def test_no_tokenizer_is_a_clear_error():
+def test_no_tokenizer_is_a_clear_error(monkeypatch):
+    monkeypatch.setattr(OpenAICompatibleBackend, '_wait_for_server', lambda self, base_url: None)
     with pytest.raises(ValueError, match="--tokenizer"):
         OpenAICompatibleBackend("not a real model", ["1", "2"], base_url="http://localhost:1/v1", api_key="x")
 
@@ -232,6 +234,7 @@ def test_tokenizer_from_llamacpp_server_for_alias_model_name(monkeypatch):
         raise OSError('404')
 
     monkeypatch.setattr(tok, 'post_json', post)
+    monkeypatch.setattr(OpenAICompatibleBackend, '_wait_for_server', lambda self, base_url: None)
     monkeypatch.setattr(tok, 'get_json', lambda url, api_key=None, timeout=10: {'total_slots': 4})
     b = OpenAICompatibleBackend("my-alias", ["1", "2"], base_url="http://localhost:8080/v1", api_key="x")
     assert b.batch_size == 6   # llama.cpp: its slots + 2
@@ -273,3 +276,10 @@ def test_probs_iter_sends_requests_concurrently_in_order():
     b.client = ns(chat=ns(completions=Slow()))
     out = list(b.probs_iter(([{"role": "user", "content": w}], None) for w in ["first", "b", "c", "d"]))
     assert out[0][0] > out[0][1] and all(p[1] > p[0] for p in out[1:]) and peak[0] > 1
+
+
+def test_unreachable_server_at_startup_is_a_clear_error(monkeypatch):
+    monkeypatch.setattr('time.sleep', lambda s: None)
+    monkeypatch.setattr(OpenAICompatibleBackend, 'SERVER_WAIT_SECONDS', 3)
+    with pytest.raises(SystemExit, match='Cannot reach the server'):
+        OpenAICompatibleBackend("m", ["1", "2"], base_url="http://localhost:1/v1", api_key="x")

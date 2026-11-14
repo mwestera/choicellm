@@ -43,6 +43,10 @@ class TransformersBackend:
         if prompt_start_for_cache:
             self.cache, self.cache_ids = create_cache(self.model, self.tokenizer, prompt_start_for_cache)
         self._last_plan = None
+        self.n_forward_passes = self.n_sequences = 0
+
+    def stats(self) -> dict:
+        return {'forward_passes': self.n_forward_passes, 'sequences': self.n_sequences, 'batch_size': self.batch_size}
 
     def encode(self, text: str) -> list[int]:
         return self.tokenizer.encode(text, add_special_tokens=False)
@@ -111,6 +115,8 @@ class TransformersBackend:
     @torch.no_grad()
     def last_logits(self, sequences: list[list[int]]) -> "torch.Tensor":
         """Next-token logits after each sequence, as a [batch, vocab] tensor: one forward pass for the batch."""
+        self.n_forward_passes += 1
+        self.n_sequences += len(sequences)
         n_cached, past = 0, None
         if self.cache is not None:
             n_cached = min(_common_prefix_length(self.cache_ids, s[:-1]) for s in sequences)   # feed >= 1 token

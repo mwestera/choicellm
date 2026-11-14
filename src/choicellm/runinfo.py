@@ -65,7 +65,6 @@ def start(args, template, backend, previous=None) -> dict:
     now = _now()
     if previous:
         info = previous
-        info.setdefault('resumed', []).append(now)
     else:
         info = {
             'choicellm_version': __version__,
@@ -80,9 +79,12 @@ def start(args, template, backend, previous=None) -> dict:
     return info
 
 
-def finish(output: str, info: dict, n_items: int):
+def finish(output: str, info: dict, n_items: int, session: dict, backend=None):
+    """Record the total items done, and this session's timing (and the backend's counters)."""
     info['n_items_done'] = n_items
-    info['last_written'] = _now()
+    if backend is not None and hasattr(backend, 'stats'):
+        session = {**session, **backend.stats()}
+    info.setdefault('sessions', []).append(session)
     _write(output, info)
 
 

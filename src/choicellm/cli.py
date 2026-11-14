@@ -10,6 +10,7 @@ import sys
 from . import results, runinfo, sampling
 from .backends import make_backend, probs_iter
 from .inputs import read_inputs
+from .progress import Progress
 from .templates import PromptTemplate
 
 DEFAULT_MODEL = "unsloth/Llama-3.2-1B"
@@ -117,18 +118,35 @@ def main(argv=None):
     logging.info(f'-------\n{template}\n-------')
 
     info = runinfo.start(args, template, backend, previous_run)
+    progress = Progress(total=_count_items(args, template, is_multicolumn), already_done=n_done)
     output = open(args.output, 'a' if args.resume else 'w', newline='') if args.output else sys.stdout
     header_written = args.resume and os.path.getsize(args.output) > 0
     writer = results.CsvWriter(output, write_header=not header_written)
+    finished = False
     try:
         for item, probs in _score(items, template, backend):
             writer.writerow(template.result(item, probs))
             output.flush()   # so that an interrupted run can be resumed from here
             n_done += 1
+            progress.update()
+        finished = True
     finally:
+        print(progress.summary(stopped=not finished), file=sys.stderr, flush=True)
         if args.output:
             output.close()
-            runinfo.finish(args.output, info, n_done)
+            runinfo.finish(args.output, info, n_done, progress.stats(), backend)
+
+
+def _count_items(args, template, is_multicolumn):
+    """The number of items to score, if the input is a regular file (for the progress line); else None."""
+    name = getattr(args.file, 'name', None)
+    if not name or not os.path.isfile(name):
+        return None
+    with open(name, newline='') as f:
+        n = sum(1 for _ in read_inputs(f, args.csv, args.newlines)[0])
+    if template.mode == 'comparative' and not is_multicolumn:
+        n *= args.n_comparisons * (template.n_choices if args.all_positions else 1)
+    return n
 
 
 def _score(items, template, backend):

@@ -11,8 +11,8 @@ from typing import Iterable, Iterator, Optional
 import openai
 from openai import BadRequestError, OpenAI
 
-from .base import (LOGPROB_MISSING, _warn_once, describe_step, label_logprobs, log_item, needs_space,
-                   plan_label_tokens, softmax, with_retries)
+from .base import (LOGPROB_MISSING, Counter, _warn_once, describe_step, label_logprobs, log_item, needs_space,
+                   plan_label_tokens, retries, softmax, with_retries)
 from .dispatch import Dispatcher
 from .tokenizers import llamacpp_slots, make_tokenizer
 
@@ -55,6 +55,8 @@ class OpenAICompatibleBackend:
         # Self-hosted servers (llama.cpp, vLLM): no 'thinking' before the answer. (Unknown fields go in extra_body.)
         self.extra_body = {'chat_template_kwargs': {'enable_thinking': False}} if base_url else None
 
+        if base_url:
+            self._wait_for_server(base_url)
         self.tokenizer = make_tokenizer(model_name, tokenizer_name, base_url, api_key)
         if self.tokenizer is None:
             raise ValueError(f'No tokenizer found for {model_name!r} (not from the server, tiktoken, or as a '
@@ -68,6 +70,23 @@ class OpenAICompatibleBackend:
         self.dispatcher = Dispatcher(lambda query: self.probs(*query), batch_size,
                                      check=check and self.self_hosted, tolerance=self.CONCURRENCY_TOLERANCE)
         self._last_plan = None
+        self.n_requests = Counter()
+
+    def stats(self) -> dict:
+        return {'requests': self.n_requests.value, 'concurrency': self.dispatcher.concurrency,
+                'spot_checks': self.dispatcher.n_spot_checks, 'fallbacks_to_sequential': self.dispatcher.n_fallbacks,
+                'retries': retries.value}
+
+    SERVER_WAIT_SECONDS = 120
+
+    def _wait_for_server(self, base_url):
+        """Fail clearly if a self-hosted server can't be reached (after waiting a bit, in case it's starting)."""
+        try:
+            with_retries(lambda: self.client.models.list(), retriable=_RETRIABLE, what=f'The server at {base_url}',
+                         max_seconds=self.SERVER_WAIT_SECONDS)
+        except _RETRIABLE as e:
+            raise SystemExit(f'Cannot reach the server at {base_url} ({type(e).__name__}). Is it running, and '
+                             f'listening on that address?') from e
 
     @property
     def batch_size(self) -> int:
@@ -155,6 +174,7 @@ class OpenAICompatibleBackend:
         if self.extra_body:
             request['extra_body'] = dict(self.extra_body)
         # llama.cpp sends null for -inf, or for everything if the model's output is NaN
+        self.n_requests.increment()
         top = [t for t in self._request_top_logprobs(prompt, request) if t[1] is not None]
         if not top:
             raise RuntimeError('The server returned no valid logprobs (all null/NaN): the model or server seems '

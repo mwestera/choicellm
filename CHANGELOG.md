@@ -18,6 +18,8 @@ Results differ from 0.3.0 (scoring changed); `<output>.meta.json` records the ve
 - **Throughput:** `--batch-size`: batched forward passes for local models; concurrent requests for APIs (default:
   8 for OpenAI, slots + 2 for llama.cpp), spot-checked against sequential results on self-hosted servers, as
   llama.cpp with ROCm gave wrong results (`--no-check` to skip).
-- **Long runs:** `--resume`; `<output>.meta.json` with settings, seed, versions and server info.
+- **Long runs:** `--resume`; `<output>.meta.json` with settings, seed, versions, server info and timing per session
+  (items/s, requests or forward passes, spot checks, retries); a progress line every 5 minutes; clear error (after
+  waiting up to 2 minutes) if a `--base-url` server can't be reached.
 - Fixes: chat prompt cache prefix; transformers 5 cache API; reversed categorical template examples; CSV line
   endings (`\n`).

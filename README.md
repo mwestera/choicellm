@@ -73,7 +73,7 @@ Now, assuming you have some items (words, phrases) to be categorized (or whateve
 choicellm items.txt --prompt my_first_prompt.json
 ```
 
-Results are printed to the command-line. To save them, use `-o` (this also writes `results.csv.meta.json`, recording the settings, seed and versions):
+Results are printed to the command-line. To save them, use `-o` (this also writes `results.csv.meta.json`, recording the settings, seed, versions and timing). Progress (items per second, time remaining) is shown every 5 minutes:
 
 ```bash
 choicellm items.txt --prompt my_first_prompt.json -o results.csv

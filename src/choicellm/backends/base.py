@@ -6,6 +6,7 @@ without any of the heavy optional dependencies installed.
 import functools
 import logging
 import math
+import threading
 import time
 from typing import Callable, Iterable, Iterator, Optional, Protocol, Union, runtime_checkable
 
@@ -24,6 +25,20 @@ class Backend(Protocol):
 RETRY_SECONDS = 900   # how long to keep retrying while a server is unreachable (e.g. being restarted)
 
 
+class Counter:
+    """A thread-safe counter, for run stats."""
+
+    def __init__(self):
+        self.value, self._lock = 0, threading.Lock()
+
+    def increment(self):
+        with self._lock:
+            self.value += 1
+
+
+retries = Counter()   # total retries so far
+
+
 def with_retries(call: Callable, retriable: tuple, what: str = 'the server', max_seconds: float = RETRY_SECONDS):
     """Call `call()`, retrying with exponential backoff (up to 60s apart) while it raises a `retriable` exception."""
     start, wait = time.monotonic(), 1.0
@@ -34,6 +49,7 @@ def with_retries(call: Callable, retriable: tuple, what: str = 'the server', max
             if time.monotonic() - start + wait > max_seconds:
                 raise
             logging.warning(f'WARNING: {what} unavailable ({type(e).__name__}: {e}); retrying in {wait:.0f}s.')
+            retries.increment()
             time.sleep(wait)
             wait = min(wait * 2, 60)
 
