@@ -6,7 +6,7 @@ import logging
 import torch
 import transformers
 
-from .base import combine_label_probs, needs_space, plan_label_tokens
+from .base import combine_label_probs, describe_step, label_prefixes, log_item, needs_space, plan_label_tokens
 
 DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'
 
@@ -20,15 +20,22 @@ class TransformersBackend:
     continuing 'Rating:', Llama-3 would emit ' A' as one token but ' 3' as ' ' + '3', in which case
     the ' ' is appended to the prompt and '3' is scored. Single-token labels thus take one forward
     pass per item; multi-token labels take one more per distinct label prefix.
+
+    Prompts are processed in batches (`probs_batch`): all the sequences needed for a batch of items --
+    including the extra label prefixes of multi-token labels -- go through the model `batch_size` at a
+    time, left-padded, on top of the KV cache of the prompt start that all items share.
     """
 
     CONTEXT_CHARS = 200   # how much of the prompt's tail to use when anticipating the label tokenization
+    LOG_TOP_N = 5         # top tokens per step in the log line (with -v)
 
-    def __init__(self, model_name, labels, prompt_start_for_cache=None, dtype=None):
+    def __init__(self, model_name, labels, prompt_start_for_cache=None, dtype=None, batch_size=8):
         self.tokenizer = transformers.AutoTokenizer.from_pretrained(model_name, clean_up_tokenization_spaces=False)
         self.labels = [l.strip() for l in labels]
+        self.batch_size = batch_size
         self.model = load_causal_lm(model_name, dtype=dtype)
         self.model.eval()
+        self.pad_id = self.tokenizer.pad_token_id if self.tokenizer.pad_token_id is not None else 0
         self.cache, self.cache_ids = (None, [])
         if prompt_start_for_cache:
             self.cache, self.cache_ids = create_cache(self.model, self.tokenizer, prompt_start_for_cache)
@@ -38,20 +45,62 @@ class TransformersBackend:
         return self.tokenizer.encode(text, add_special_tokens=False)
 
     def probs(self, prompt) -> list[float]:
-        text, prompt_ids = render(self.tokenizer, prompt)
-        suffix, labels_tokenized = plan_label_tokens(
-            self.encode, text[-self.CONTEXT_CHARS:], self.labels, space=needs_space(prompt))
-        self._log_plan(suffix, labels_tokenized)
-        ids = prompt_ids + suffix
-        return combine_label_probs(
-            labels_tokenized, lambda prefix, candidates: self.next_token_probs(ids + list(prefix), candidates))
+        return self.probs_batch([prompt])[0]
+
+    def probs_batch(self, prompts) -> list[list[float]]:
+        # 1. For each prompt: its token ids, and which label tokens to score after it.
+        plans, n_suffix = [], []
+        for prompt in prompts:
+            text, prompt_ids = render(self.tokenizer, prompt)
+            suffix, labels_tokenized = plan_label_tokens(
+                self.encode, text[-self.CONTEXT_CHARS:], self.labels, space=needs_space(prompt))
+            self._log_plan(suffix, labels_tokenized)
+            plans.append((tuple(prompt_ids + suffix), labels_tokenized))
+            n_suffix.append(len(suffix))
+
+        # 2. All (prompt + label prefix) sequences whose next-token distribution we need, with their candidates.
+        needed = {}
+        for ids, labels_tokenized in plans:
+            for prefix, _, next_token_ids in label_prefixes(tuple(tuple(t) for t in labels_tokenized)):
+                needed.setdefault(ids + prefix, set()).update(next_token_ids)
+
+        # 3. Run them through the model in batches; keep only the candidates' probabilities.
+        next_probs, next_top = {}, {}
+        logging_steps = logging.getLogger().isEnabledFor(logging.INFO)
+        sequences = sorted(needed, key=len)   # similar lengths together means less padding
+        for start in range(0, len(sequences), self.batch_size):
+            chunk = sequences[start:start + self.batch_size]
+            logits = self.last_logits([list(s) for s in chunk])
+            for seq, row in zip(chunk, logits):
+                candidates = sorted(needed[seq])
+                probs = torch.softmax(row[candidates].float(), dim=-1).tolist()
+                next_probs[seq] = dict(zip(candidates, probs))
+                if logging_steps:   # the model's own top tokens (over the whole vocabulary), for the log
+                    top = torch.log_softmax(row.float(), dim=-1).topk(self.LOG_TOP_N)
+                    next_top[seq] = [(self.piece(i), lp) for lp, i in zip(top.values.tolist(), top.indices.tolist())]
+
+        # 4. Combine into label probabilities per prompt.
+        results = []
+        for prompt, (ids, labels_tokenized), n_appended in zip(prompts, plans, n_suffix):
+            results.append(combine_label_probs(
+                labels_tokenized, lambda prefix, _, ids=ids: next_probs[ids + tuple(prefix)]))
+            if logging_steps:
+                prefixes = sorted({p for p, _, _ in label_prefixes(tuple(tuple(t) for t in labels_tokenized))}, key=len)
+                log_item(prompt, [describe_step(next_top[ids + p], ''.join(map(self.piece, ids[len(ids) - n_appended:] + p)))
+                                  for p in prefixes])
+        return results
+
+    def piece(self, token_id: int) -> str:
+        """A token as text, keeping a leading space (decoding a lone sentencepiece '▁' would give '')."""
+        token = self.tokenizer.convert_ids_to_tokens(token_id)
+        return token.replace('Ġ', ' ').replace('▁', ' ').replace('Ċ', '\n') if isinstance(token, str) else str(token)
 
     @torch.no_grad()
-    def next_token_probs(self, ids: list[int], candidates: list[int]) -> dict[int, float]:
-        """One forward pass: the next-token distribution after `ids`, softmaxed over the candidate tokens only."""
-        past, n_cached = None, 0
+    def last_logits(self, sequences: list[list[int]]) -> "torch.Tensor":
+        """Next-token logits after each sequence, as a [batch, vocab] tensor: one forward pass for the batch."""
+        n_cached, past = 0, None
         if self.cache is not None:
-            n_cached = _common_prefix_length(self.cache_ids, ids[:-1])   # at least one token must be fed
+            n_cached = min(_common_prefix_length(self.cache_ids, s[:-1]) for s in sequences)   # feed >= 1 token
             if n_cached < len(self.cache_ids):
                 _warn_once_hf('Note: the cached prompt start is not an exact token-prefix of the prompt; '
                               'using only the matching part of the cache.')
@@ -59,24 +108,35 @@ class TransformersBackend:
                 past = copy.deepcopy(self.cache)
                 if n_cached < len(self.cache_ids):
                     past.crop(n_cached - len(self.cache_ids))   # negative = drop that many tokens (transformers >= 5 needs this form)
+                if len(sequences) > 1:
+                    past.batch_repeat_interleave(len(sequences))
+
+        # Left-pad the uncached remainders, so that every row's last token is at the end.
+        rests = [s[n_cached:] for s in sequences]
+        length = max(len(r) for r in rests)
+        input_ids = torch.tensor([[self.pad_id] * (length - len(r)) + r for r in rests], device=DEVICE)
+        new_mask = torch.tensor([[0] * (length - len(r)) + [1] * len(r) for r in rests], device=DEVICE)
+        attention_mask = torch.cat([torch.ones(len(rests), n_cached, dtype=torch.long, device=DEVICE), new_mask], dim=1)
+        position_ids = (new_mask.cumsum(dim=1) - 1).clamp(min=0) + n_cached
+
         output = self.model(
-            input_ids=torch.tensor([ids[n_cached:]], device=DEVICE),
-            attention_mask=torch.ones(1, len(ids), dtype=torch.long, device=DEVICE),
+            input_ids=input_ids,
+            attention_mask=attention_mask,
+            position_ids=position_ids,
             past_key_values=past,
             use_cache=past is not None,
+            logits_to_keep=1,   # only the last position: full logits would be batch x length x vocab
         )
-        unique = list(set(candidates))
-        probs = torch.softmax(output.logits[0, -1, unique].float(), dim=-1).tolist()
-        return dict(zip(unique, probs))
+        return output.logits[:, -1, :]
 
     def _log_plan(self, suffix, labels_tokenized):
         plan = (tuple(suffix), tuple(map(tuple, labels_tokenized)))
         if plan != self._last_plan:
             self._last_plan = plan
-            show = self.tokenizer.convert_ids_to_tokens
-            message = f'Label tokens {[show(t) for t in labels_tokenized]}'
+            message = f'Label tokens {[[self.piece(i) for i in t] for t in labels_tokenized]}'
             if suffix:
-                message += f', after appending {show(suffix)} to the prompt'
+                appended = ''.join(map(self.piece, suffix))
+                message += f', after appending {appended!r} to the prompt'
             logging.info(message + '.')
 
 

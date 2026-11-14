@@ -59,3 +59,30 @@ def test_chat_prompt(make_backend):
         pytest.skip("tiny model has no chat template")
     probs = b.probs([{"role": "user", "content": "Rate spoon 1-3."}])
     assert abs(sum(probs) - 1) < 1e-6
+
+
+PROMPTS = [START + f"\n\nItem: {w}\nRating:" for w in ("spoon", "a much longer item description here", "x", "idea")]
+
+
+@pytest.mark.parametrize("labels", [["1", "2", "3"], ["-1", "0", "1"]])
+@pytest.mark.parametrize("use_cache", [False, True])
+def test_batched_equals_one_at_a_time(make_backend, labels, use_cache):
+    # prompts of different lengths -> left padding; multi-token labels -> extra prefix sequences in the batch
+    b = make_backend(labels, cache_start=START if use_cache else None)
+    b.batch_size = 8
+    batched = b.probs_batch(PROMPTS)
+    b.batch_size = 1
+    single = [b.probs(p) for p in PROMPTS]
+    assert max(abs(x - y) for bs, ss in zip(batched, single) for x, y in zip(bs, ss)) < 1e-5
+
+
+def test_log_line_has_one_step_per_label_prefix(make_backend, caplog):
+    import logging
+    from choicellm.backends.base import label_prefixes, plan_label_tokens
+    caplog.set_level(logging.INFO)
+    b = make_backend(["-1", "0", "1"])
+    b.probs(PROMPT)
+    _, labels_tokenized = plan_label_tokens(b.encode, PROMPT, b.labels, space=True)
+    n_prefixes = len(label_prefixes(tuple(tuple(t) for t in labels_tokenized)))
+    line = [r.message for r in caplog.records if r.message.startswith("...")][-1]
+    assert line.startswith("...'") and len(line.split(" | ")) == n_prefixes

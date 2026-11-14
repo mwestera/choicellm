@@ -20,6 +20,26 @@ class Backend(Protocol):
         ...
 
 
+def probs_batch(backend: Backend, prompts: list[Prompt]) -> list[list[float]]:
+    """Label probabilities for several prompts, in order: batched if the backend supports it."""
+    if hasattr(backend, 'probs_batch'):
+        return backend.probs_batch(prompts)
+    return [backend.probs(prompt) for prompt in prompts]
+
+
+def describe_step(top: list[tuple[str, float]], appended: str = '', n: int = 5) -> str:
+    """For the log, e.g. "+' ' -> '5' 0.61, '4' 0.30": what was appended to the prompt, and the most likely
+    next tokens given (token, logprob) pairs, most likely first."""
+    tokens = ', '.join(f'{token!r} {math.exp(logprob):.2f}' for token, logprob in top[:n])
+    return f'+{appended!r} -> {tokens}' if appended else f'-> {tokens}'
+
+
+def log_item(prompt: Prompt, steps: list[str], tail_chars: int = 50) -> None:
+    """One log line per item: the end of the prompt (quoted, so trailing spaces show) and each step's description."""
+    tail = (prompt[-1]['content'] if isinstance(prompt, list) else prompt)[-tail_chars:]
+    logging.info(f'...{tail!r} {" | ".join(steps)}')
+
+
 def softmax(logits: list[float]) -> list[float]:
     """Numerically stable softmax over a list of logits (stdlib only)."""
     largest = max(logits)

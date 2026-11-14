@@ -184,3 +184,67 @@ def test_top_logprobs_steps_down_while_refused():
     b.probs([{"role": "user", "content": "pick"}])
     b.probs([{"role": "user", "content": "pick"}])
     assert [c['top_logprobs'] for c in chat.calls] == [1000, 20, 5, 5]   # stepped down, then remembered
+
+
+def test_probs_batch_is_concurrent_and_keeps_order():
+    import threading
+    import time
+
+    b = _local(["1", "2"])
+    active, peak, lock = [0], [0], threading.Lock()
+
+    class Slow:
+        def create(self, **kw):
+            with lock:
+                active[0] += 1
+                peak[0] = max(peak[0], active[0])
+            word = kw["messages"][-1]["content"]
+            time.sleep(0.05 if word == "first" else 0.01)   # the first request finishes last
+            with lock:
+                active[0] -= 1
+            top = [("1", -0.1), ("2", -3.0)] if word == "first" else [("2", -0.1), ("1", -3.0)]
+            return _fake_chat_completion(top)
+
+    b.client = ns(chat=ns(completions=Slow()))
+    out = b.probs_batch([[{"role": "user", "content": w}] for w in ["first", "b", "c", "d"]])
+    assert out[0][0] > out[0][1] and all(p[1] > p[0] for p in out[1:])   # results in input order
+    assert peak[0] > 1                                                  # requests overlapped
+
+
+def _fake_llamacpp_server(monkeypatch, vocab):
+    """Patch the HTTP calls to /tokenize and /detokenize with a llama.cpp-style toy server."""
+    from test_base import make_encoder
+    import choicellm.backends.openai as api
+    encode, inverse = make_encoder(vocab), {i: p for p, i in vocab.items()}
+
+    def post(url, payload, api_key=None, timeout=10):
+        if url.endswith('/tokenize') and 'content' in payload:
+            return {'tokens': encode(payload['content'])}
+        if url.endswith('/detokenize'):
+            return {'content': ''.join(inverse[i] for i in payload['tokens'])}
+        raise OSError('404')   # e.g. the vLLM-format probe
+
+    monkeypatch.setattr(api, '_post_json', post)
+
+
+def test_tokenizer_from_llamacpp_server_for_alias_model_name(monkeypatch):
+    _fake_llamacpp_server(monkeypatch, {**CHARS, "a": 97, "1": 1, "2": 2})
+    b = OpenAICompatibleBackend("my-alias", ["1", "2"], base_url="http://localhost:8080/v1", api_key="x")
+    assert b.tokenizer is not None
+    comp = Recorder(_fake_llamacpp_completion([("2", math.log(0.6)), ("1", math.log(0.2))]))
+    b.client = ns(completions=comp)
+    b.probs("Rating:")
+    assert comp.calls[0]["prompt"] == "Rating: "            # space anticipated via the server's tokenizer
+    assert comp.calls[0]["logit_bias"] == {1: 10, 2: 10}
+
+
+def test_log_line_shows_all_steps(caplog):
+    import logging
+    caplog.set_level(logging.INFO)
+    b = _local()
+    first = _fake_llamacpp_completion([(" ", math.log(0.8)), ("1", math.log(0.1))])
+    second = _fake_llamacpp_completion([("2", math.log(0.6)), ("1", math.log(0.2))])
+    b.client = ns(completions=Recorder(first, second))
+    b.probs("Word: hammer\nRating:")
+    line = [r.message for r in caplog.records if r.message.startswith('...')][-1]
+    assert line == "...'Word: hammer\\nRating:' -> ' ' 0.80, '1' 0.10 | +' ' -> '2' 0.60, '1' 0.20"

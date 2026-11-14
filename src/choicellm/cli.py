@@ -6,7 +6,7 @@ import random
 import sys
 
 from . import results, sampling
-from .backends import make_backend
+from .backends import make_backend, probs_batch
 from .inputs import read_inputs
 from .templates import PromptTemplate
 
@@ -38,8 +38,12 @@ def build_parser() -> argparse.ArgumentParser:
                          help='Base URL of an OpenAI-compatible server, e.g. http://localhost:8080/v1 for a local '
                               'llama.cpp / vLLM / Ollama server. Implies API mode. Defaults to $OPENAI_BASE_URL.')
     backend.add_argument('--tokenizer',
-                         help="Huggingface tokenizer for computing label token ids (logit_bias) against a non-OpenAI "
-                              "API server. If omitted for a non-OpenAI model, logit_bias is disabled.")
+                         help="Huggingface tokenizer matching the API server's model, for anticipating label tokens and "
+                              "logit_bias. Rarely needed: found automatically for OpenAI models, for llama.cpp/vLLM "
+                              "servers (via their /tokenize endpoint), and for models served under their HF name.")
+    backend.add_argument('--batch-size', dest='batch_size', type=int, default=8,
+                         help='Items per batch: for local models, sequences per forward pass (lower it if memory '
+                              'runs out); for APIs, concurrent requests (the server batches them). Default 8.')
     backend.add_argument('--dtype', help='Torch dtype for local models, e.g. "float32", "bfloat16", "auto" (the model\'s own). '
                               'Default: transformers\' default ("auto" since transformers 5; float32 before).')
 
@@ -86,6 +90,7 @@ def main(argv=None):
         tokenizer_name=args.tokenizer,
         prompt_start_for_cache=template.prompt_start_for_cache,
         dtype=args.dtype,
+        batch_size=args.batch_size,
     )
 
     items = _items_for(template, inputs, is_multicolumn, args, rng)
@@ -93,9 +98,23 @@ def main(argv=None):
     logging.info(f'-------\n{template}\n-------')
 
     writer = results.CsvWriter(args.output)
-    for item in items:
-        probs = backend.probs(template.format(*item.format_args))
-        writer.writerow(template.result(item, probs))
+    for batch in _chunks(items, args.batch_size):
+        prompts = [template.format(*item.format_args) for item in batch]
+        for item, probs in zip(batch, probs_batch(backend, prompts)):
+            writer.writerow(template.result(item, probs))
+        args.output.flush()   # results appear per batch, not only at the end
+
+
+def _chunks(iterable, size):
+    """Lists of up to `size` consecutive elements (itertools.batched needs Python 3.12)."""
+    chunk = []
+    for x in iterable:
+        chunk.append(x)
+        if len(chunk) == size:
+            yield chunk
+            chunk = []
+    if chunk:
+        yield chunk
 
 
 def _items_for(template, inputs, is_multicolumn, args, rng):

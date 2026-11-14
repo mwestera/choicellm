@@ -4,14 +4,18 @@ Works against the OpenAI API itself or any OpenAI-compatible server (llama.cpp, 
 by pointing `base_url` at it. Torch-free: probabilities come from the API's top_logprobs, softmaxed
 with the stdlib softmax in base.py.
 """
+import functools
+import json
 import logging
 import math
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 import os
 from typing import Optional
 
 from openai import BadRequestError, OpenAI
 
-from .base import logsumexp, needs_space, plan_label_tokens, softmax
+from .base import describe_step, log_item, logsumexp, needs_space, plan_label_tokens, softmax
 
 
 class OpenAICompatibleBackend:
@@ -20,8 +24,8 @@ class OpenAICompatibleBackend:
     lists, via /chat/completions) and plain-text prompts (via /completions, for base models on e.g.
     llama.cpp or vLLM; OpenAI itself no longer serves base models).
 
-    If a tokenizer is available -- an explicit `tokenizer_name` (Huggingface); tiktoken (genuine OpenAI
-    models); or the `model_name` treated as a Huggingface repo id (vLLM/TGI) -- the label tokens are
+    If a tokenizer is available (see _make_tokenizer: explicit, the server's own, tiktoken, or the model name
+    as a Huggingface repo id), the label tokens are
     anticipated per prompt (see base.plan_label_tokens). E.g. if the tokenizer splits ' 3' into ' ' + '3',
     the ' ' is appended to a plain-text prompt and '3' is read from the logprobs. The planned label tokens
     must be single tokens, and get a `logit_bias` so they surely appear among the top_logprobs. (logit_bias
@@ -30,9 +34,9 @@ class OpenAICompatibleBackend:
     relative label probabilities, but then the bias doesn't help get labels into the top_logprobs. That's why
     self-hosted servers are asked for many more top_logprobs (see TOP_LOGPROBS_SELF_HOSTED).
 
-    Without a tokenizer (e.g. a llama.cpp .gguf name), labels are matched in the top_logprobs with or
+    Without a tokenizer (e.g. some other server, serving a model under a non-Huggingface name), labels are matched in the top_logprobs with or
     without a leading space; and if a plain-text prompt's next token is likely a lone ' ', a second
-    request is made with the space appended. Pass --tokenizer to avoid that.
+    request is made with the space appended.
     """
 
     LOGIT_BIAS = 10
@@ -45,8 +49,9 @@ class OpenAICompatibleBackend:
     CONTEXT_CHARS = 200
     SPACE_FOLLOWUP_MARGIN = math.log(100)   # (no tokenizer only) follow up on ' ' unless >100x less likely than the best label
 
-    def __init__(self, model_name, labels, base_url=None, api_key=None, tokenizer_name=None):
+    def __init__(self, model_name, labels, base_url=None, api_key=None, tokenizer_name=None, batch_size=8):
         self.model_name = model_name
+        self.batch_size = batch_size   # max concurrent requests; servers batch these (llama.cpp: per slot, -np N)
         self.top_logprobs = self.TOP_LOGPROBS_SELF_HOSTED if base_url else self.TOP_LOGPROBS_FALLBACKS[0]
         self.labels = [l.strip() for l in labels]    # tokens are matched after stripping whitespace
 
@@ -57,26 +62,39 @@ class OpenAICompatibleBackend:
         # Sent via extra_body, since the openai client rejects unknown keyword arguments.
         self.extra_body = {'chat_template_kwargs': {'enable_thinking': False}} if base_url else None
 
-        self.tokenizer = _make_tokenizer(model_name, tokenizer_name)
+        self.tokenizer = _make_tokenizer(model_name, tokenizer_name, base_url, api_key)
         if self.tokenizer is None:
-            logging.info(f'No tokenizer available for {model_name!r}, so label tokens cannot be anticipated and '
-                         'logit_bias is not used. Pass --tokenizer <hf-name> (e.g. for llama.cpp) to fix that.')
+            logging.warning(f'WARNING: No tokenizer found for {model_name!r} (neither from the server nor as a Huggingface '
+                            'name), so label tokens cannot be anticipated '
+                            '(plain-text prompts may need a second request per item) and logit_bias is not used. '
+                            'Pass --tokenizer <hf-name> to fix that.')
         self._last_plan = None
 
+    def probs_batch(self, prompts) -> list[list[float]]:
+        """Send the requests concurrently (results in input order); the server batches them."""
+        if self.batch_size <= 1 or len(prompts) <= 1:
+            return [self.probs(p) for p in prompts]
+        with ThreadPoolExecutor(max_workers=min(self.batch_size, len(prompts))) as pool:
+            return list(pool.map(self.probs, prompts))
+
     def probs(self, prompt) -> list[float]:
+        steps = []   # a description of each request made, for the log
         if self.tokenizer is not None:
-            label_logprobs = self._planned_label_logprobs(prompt)
+            label_logprobs = self._planned_label_logprobs(prompt, steps)
         else:
-            label_logprobs = self._unplanned_label_logprobs(prompt)
+            label_logprobs = self._unplanned_label_logprobs(prompt, steps)
 
         if not label_logprobs:
             logging.warning(f'WARNING: None of the labels {self.labels} occur among the top {self.top_logprobs} '
                             'tokens; returning a uniform distribution. Check the prompt format, '
                             'or pass --tokenizer to enable logit_bias.')
         logits = [label_logprobs.get(label, self.MISSING_LOGPROB) for label in self.labels]
-        return softmax(logits)
+        probs = softmax(logits)
 
-    def _planned_label_logprobs(self, prompt) -> dict[str, float]:
+        log_item(prompt, steps)
+        return probs
+
+    def _planned_label_logprobs(self, prompt, steps: list) -> dict[str, float]:
         is_chat = isinstance(prompt, list)
         # for chat prompts we don't have the rendered template; a newline is what typically precedes the answer
         context = '\n' if is_chat else prompt[-self.CONTEXT_CHARS:]
@@ -96,6 +114,7 @@ class OpenAICompatibleBackend:
             logging.info(message + '.')
 
         top = self._top_logprobs(prompt, logit_bias={i: self.LOGIT_BIAS for i in label_ids})
+        steps.append(describe_step(top, appended=self.tokenizer.decode_after(context, suffix) if suffix else ''))
         found = {}
         for token, logprob in top:   # the biased (planned) variant dominates any unbiased one, so take the max
             label = token.strip()
@@ -103,15 +122,18 @@ class OpenAICompatibleBackend:
                 found[label] = max(found.get(label, -math.inf), logprob - self.LOGIT_BIAS)
         return found
 
-    def _unplanned_label_logprobs(self, prompt) -> dict[str, float]:
+    def _unplanned_label_logprobs(self, prompt, steps: list) -> dict[str, float]:
         top = self._top_logprobs(prompt)
+        steps.append(describe_step(top))
         label_logprobs = _sum_by_label(top, self.labels)
         if isinstance(prompt, str):
             space_logprob = dict(top).get(' ')
             best_label = max(label_logprobs.values(), default=-math.inf)
             if space_logprob is not None and space_logprob > best_label - self.SPACE_FOLLOWUP_MARGIN:
                 # A separate space token carries non-negligible mass (e.g. ':' -> ' ' -> '3'); look one token further.
-                after_space = _sum_by_label(self._top_logprobs(prompt + ' '), self.labels)
+                top_after_space = self._top_logprobs(prompt + ' ')
+                steps.append(describe_step(top_after_space, appended=' '))
+                after_space = _sum_by_label(top_after_space, self.labels)
                 if after_space:
                     normalizer = logsumexp(after_space.values())
                     for label, logprob in after_space.items():
@@ -129,17 +151,11 @@ class OpenAICompatibleBackend:
 
         if isinstance(prompt, list):   # chat-style messages
             completion = self._create(self.client.chat.completions, 'top_logprobs',
-                                      messages=prompt, logprobs=True, max_completion_tokens=10, **request)
+                                      messages=prompt, logprobs=True, max_completion_tokens=1, **request)   # only the first token matters
             top = [(item.token, item.logprob) for item in completion.choices[0].logprobs.content[0].top_logprobs]
-            logged_prompt, output = prompt[-1]['content'], completion.choices[0].message.content
         else:                          # plain text, for base models
             completion = self._create(self.client.completions, 'logprobs', prompt=prompt, max_tokens=1, **request)
             top = parse_completion_top_logprobs(completion.choices[0].logprobs)
-            logged_prompt, output = prompt[-200:], completion.choices[0].text
-
-        newline = '\n'
-        logging.info(f'...{logged_prompt.replace(newline, "/")} -> {output!r}')
-        logging.debug(f'top logprobs: {top}')
         return top
 
     def _create(self, endpoint, top_logprobs_param, **request):
@@ -209,8 +225,10 @@ class _Tokenizer:
         return [self._decode_one(i) for i in ids_or_list]
 
 
-def _make_tokenizer(model_name, tokenizer_name) -> Optional[_Tokenizer]:
-    """The model's tokenizer, or None if we can't find one for this model."""
+def _make_tokenizer(model_name, tokenizer_name, base_url=None, api_key=None) -> Optional[_Tokenizer]:
+    """The model's tokenizer, or None if we can't find one. In order of preference: an explicit `tokenizer_name`
+    (Huggingface); the server's own (llama.cpp, vLLM); tiktoken (genuine OpenAI models); `model_name` as a
+    Huggingface repo id."""
     def from_hf(name):
         import transformers
         tok = transformers.AutoTokenizer.from_pretrained(name)
@@ -219,6 +237,9 @@ def _make_tokenizer(model_name, tokenizer_name) -> Optional[_Tokenizer]:
     if tokenizer_name:  # explicit override
         return from_hf(tokenizer_name)
 
+    if base_url and (server := _server_tokenizer(base_url, model_name, api_key)):
+        return server
+
     import tiktoken
     try:  # genuine OpenAI models
         enc = tiktoken.encoding_for_model(model_name)    # for o1, mind https://github.com/openai/tiktoken/issues/367
@@ -226,9 +247,57 @@ def _make_tokenizer(model_name, tokenizer_name) -> Optional[_Tokenizer]:
     except KeyError:
         pass
 
-    try:  # the model name as a Huggingface repo id (works for vLLM / TGI, not llama.cpp .gguf names)
+    try:  # the model name as a Huggingface repo id
         tokenizer = from_hf(model_name)
         logging.info(f'Using the Huggingface tokenizer for {model_name!r}.')
         return tokenizer
     except Exception:  # not an HF id, offline, or transformers not installed
         return None
+
+
+# Request/response formats of the /tokenize and /detokenize endpoints (at the server root, not under /v1).
+_SERVER_TOKENIZE_FORMATS = {
+    'llama.cpp': dict(
+        tokenize=lambda text, model: {'content': text, 'add_special': False, 'parse_special': False},
+        detokenize=lambda ids, model: {'tokens': ids},
+        text_field='content',
+    ),
+    'vLLM': dict(
+        tokenize=lambda text, model: {'model': model, 'prompt': text, 'add_special_tokens': False},
+        detokenize=lambda ids, model: {'model': model, 'tokens': ids},
+        text_field='prompt',
+    ),
+}
+
+
+def _server_tokenizer(base_url, model_name, api_key=None) -> Optional[_Tokenizer]:
+    """The served model's own tokenizer, via the server's /tokenize and /detokenize endpoints, if it has them."""
+    root = base_url.rstrip('/').removesuffix('/v1')
+    post = functools.partial(_post_json, api_key=api_key)
+    for server, fmt in _SERVER_TOKENIZE_FORMATS.items():
+        try:
+            tokens = post(f'{root}/tokenize', fmt['tokenize']('a 1', model_name))['tokens']
+            if not (tokens and all(isinstance(t, int) for t in tokens)):
+                continue
+        except Exception:   # endpoint missing, other format, server down, ...
+            continue
+
+        @functools.lru_cache(maxsize=4096)
+        def encode(text, fmt=fmt):
+            return tuple(post(f'{root}/tokenize', fmt['tokenize'](text, model_name))['tokens'])
+
+        def decode(ids, fmt=fmt):
+            return post(f'{root}/detokenize', fmt['detokenize'](list(ids), model_name))[fmt['text_field']]
+
+        logging.info(f'Using the tokenizer of the {server} server at {root}.')
+        return _Tokenizer(lambda text: list(encode(text)), lambda i: decode([i]), decode)
+    return None
+
+
+def _post_json(url, payload, api_key=None, timeout=10) -> dict:
+    headers = {'Content-Type': 'application/json'}
+    if api_key and api_key != 'no-key-required':
+        headers['Authorization'] = f'Bearer {api_key}'
+    request = urllib.request.Request(url, data=json.dumps(payload).encode(), headers=headers)
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return json.loads(response.read())
