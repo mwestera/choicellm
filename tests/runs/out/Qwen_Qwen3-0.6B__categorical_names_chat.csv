@@ -1,0 +1,17 @@
+target_id,target,pred,prob,probs
+0,hammer,abstract,0.622458,0.37754;2e-06;0.622458
+1,banana,concrete,0.998966,0.998966;2e-06;0.001032
+2,chair,concrete,0.991418,0.991418;4e-06;0.008577
+3,spoon,concrete,0.835459,0.835459;3e-05;0.164512
+4,dog,concrete,0.974039,0.974039;4e-06;0.025957
+5,bicycle,concrete,0.987567,0.987567;1e-06;0.012432
+6,rock,concrete,0.880795,0.880795;2e-06;0.119203
+7,lemon,concrete,0.835452,0.835452;3.8e-05;0.16451
+8,justice,abstract,0.999956,3.1e-05;1.3e-05;0.999956
+9,idea,abstract,0.999881,1e-05;0.000109;0.999881
+10,freedom,abstract,0.999994,3e-06;3e-06;0.999994
+11,truth,abstract,0.999987,5e-06;8e-06;0.999987
+12,belief,abstract,0.999989,1e-06;1e-05;0.999989
+13,notion,abstract,0.999989,2e-06;9e-06;0.999989
+14,consequence,abstract,0.999736,0.000261;3e-06;0.999736
+15,whereas,abstract,1.0,0.0;0.0;1.0

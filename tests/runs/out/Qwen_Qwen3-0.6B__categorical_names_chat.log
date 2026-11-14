@@ -1,0 +1,87 @@
+seed = 1
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 200 OK"
+Loading model on device: cpu
+WARNING: No CUDA GPU available to PyTorch, running on CPU (this can be very slow). If you do have an NVIDIA GPU, your installed PyTorch build likely does not match your driver: a torch built for a newer CUDA than your driver supports silently falls back to CPU. Install a matching build from https://pytorch.org/get-started/locally/ (check your driver's max CUDA version with `nvidia-smi`).
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 200 OK"
+-------
+[
+  {
+    "role": "system",
+    "content": "Some words and phrases are more concrete, some are more abstract. You are a helpful assistant, who is an expert on categorizing words and phrases into one of three categories:\n\n- concrete: the word refers to something actual, concrete, empirical\n- neutral: the word is neither abstract nor concrete\n- abstract: the word refers to something conceptual, intangible, theoretical or vague"
+  },
+  {
+    "role": "user",
+    "content": "## Question 1.\n\nessentialness\n\nIn which category does this word/phrase fit best (choose from concrete/neutral/abstract)?"
+  },
+  {
+    "role": "assistant",
+    "content": "abstract"
+  },
+  {
+    "role": "user",
+    "content": "## Question 2.\n\nfrangipane\n\nIn which category does this word/phrase fit best (choose from concrete/neutral/abstract)?"
+  },
+  {
+    "role": "assistant",
+    "content": "concrete"
+  },
+  {
+    "role": "user",
+    "content": "## Question 3.\n\nalthough\n\nIn which category does this word/phrase fit best (choose from concrete/neutral/abstract)?"
+  },
+  {
+    "role": "assistant",
+    "content": "abstract"
+  },
+  {
+    "role": "user",
+    "content": "## Question 4.\n\nblackbird\n\nIn which category does this word/phrase fit best (choose from concrete/neutral/abstract)?"
+  },
+  {
+    "role": "assistant",
+    "content": "concrete"
+  },
+  {
+    "role": "user",
+    "content": "## Question 5.\n\nbat\n\nIn which category does this word/phrase fit best (choose from concrete/neutral/abstract)?"
+  },
+  {
+    "role": "assistant",
+    "content": "concrete"
+  },
+  {
+    "role": "user",
+    "content": "## Question 6.\n\nhope\n\nIn which category does this word/phrase fit best (choose from concrete/neutral/abstract)?"
+  },
+  {
+    "role": "assistant",
+    "content": "abstract"
+  },
+  {
+    "role": "user",
+    "content": "## Question 7.\n\n{}\n\nIn which category does this word/phrase fit best (choose from concrete/neutral/abstract)?"
+  }
+]
+-------
+Label tokens [['con', 'crete'], ['neutral'], ['abstract']].
+Note: the cached prompt start is not an exact token-prefix of the prompt; using only the matching part of the cache.
+...' fit best (choose from concrete/neutral/abstract)?' -> 'abstract' 0.62, 'con' 0.38, '**' 0.00, 'Concrete' 0.00, 'ab' 0.00 | +'con' -> 'crete' 1.00, 'ductive' 0.00, 'cent' 0.00, 'ce' 0.00, ' concrete' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'con' 1.00, 'abstract' 0.00, 'Concrete' 0.00, '**' 0.00, ' concrete' 0.00 | +'con' -> 'crete' 1.00, 'ductive' 0.00, 'cre' 0.00, 'ce' 0.00, 'cent' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'con' 0.99, 'abstract' 0.01, 'Concrete' 0.00, '**' 0.00, ' concrete' 0.00 | +'con' -> 'crete' 1.00, 'ductive' 0.00, 'ce' 0.00, 'cent' 0.00, ' concrete' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'con' 0.83, 'abstract' 0.16, 'Concrete' 0.00, '**' 0.00, 'ab' 0.00 | +'con' -> 'crete' 1.00, 'ductive' 0.00, 'ce' 0.00, 'cent' 0.00, 'cre' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'con' 0.97, 'abstract' 0.03, 'Concrete' 0.00, '**' 0.00, 'ab' 0.00 | +'con' -> 'crete' 1.00, 'ductive' 0.00, ' concrete' 0.00, 'cre' 0.00, 'ce' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'con' 0.99, 'abstract' 0.01, 'Concrete' 0.00, '**' 0.00, ' concrete' 0.00 | +'con' -> 'crete' 1.00, 'ductive' 0.00, 'ce' 0.00, 'cre' 0.00, ' concrete' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'con' 0.88, 'abstract' 0.12, 'Concrete' 0.00, '**' 0.00, ' concrete' 0.00 | +'con' -> 'crete' 1.00, 'ductive' 0.00, 'cre' 0.00, 'cent' 0.00, ' concrete' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'con' 0.83, 'abstract' 0.16, 'Concrete' 0.00, '**' 0.00, 'ab' 0.00 | +'con' -> 'crete' 1.00, 'cent' 0.00, 'ce' 0.00, 'ductive' 0.00, 'cre' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'abstract' 1.00, '**' 0.00, 'con' 0.00, 'Abstract' 0.00, 'ab' 0.00 | +'con' -> 'crete' 1.00, 'ce' 0.00, 'ductive' 0.00, 'cepts' 0.00, 'ceive' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'abstract' 1.00, 'neutral' 0.00, '**' 0.00, 'ab' 0.00, 'Abstract' 0.00 | +'con' -> 'crete' 1.00, 'ce' 0.00, 'cepts' 0.00, 'ceive' 0.00, 'cre' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'abstract' 1.00, '**' 0.00, 'Abstract' 0.00, 'ab' 0.00, 'neutral' 0.00 | +'con' -> 'crete' 1.00, 'ce' 0.00, 'ductive' 0.00, 'cepts' 0.00, 'cre' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'abstract' 1.00, '**' 0.00, 'ab' 0.00, 'Abstract' 0.00, 'neutral' 0.00 | +'con' -> 'crete' 1.00, 'ce' 0.00, 'ductive' 0.00, 'cepts' 0.00, 'ceive' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'abstract' 1.00, '**' 0.00, 'Abstract' 0.00, 'ab' 0.00, 'neutral' 0.00 | +'con' -> 'crete' 1.00, 'ce' 0.00, 'ductive' 0.00, 'cepts' 0.00, 'cept' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'abstract' 1.00, '**' 0.00, 'Abstract' 0.00, 'neutral' 0.00, 'ab' 0.00 | +'con' -> 'crete' 1.00, 'ce' 0.00, 'cepts' 0.00, 'ceive' 0.00, 'cept' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'abstract' 1.00, 'con' 0.00, '**' 0.00, 'Abstract' 0.00, 'ab' 0.00 | +'con' -> 'crete' 1.00, 'sequence' 0.00, 'ce' 0.00, 'ductive' 0.00, 'current' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'abstract' 1.00, '**' 0.00, 'ab' 0.00, 'Abstract' 0.00, 'abs' 0.00 | +'con' -> 'crete' 1.00, 'ce' 0.00, 'ductive' 0.00, 'ventional' 0.00, 'cepts' 0.00

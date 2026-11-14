@@ -1,0 +1,78 @@
+seed = 1
+WARNING: Using the small default model unsloth/Llama-3.2-1B; results may be poor. Use --model to override.
+HTTP Request: GET https://huggingface.co/api/models/unsloth/Llama-3.2-1B "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/unsloth/Llama-3.2-1B/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+HTTP Request: GET https://huggingface.co/api/models/unsloth/Llama-3.2-1B/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/unsloth/Llama-3.2-1B "HTTP/1.1 200 OK"
+Loading model on device: cpu
+WARNING: No CUDA GPU available to PyTorch, running on CPU (this can be very slow). If you do have an NVIDIA GPU, your installed PyTorch build likely does not match your driver: a torch built for a newer CUDA than your driver supports silently falls back to CPU. Install a matching build from https://pytorch.org/get-started/locally/ (check your driver's max CUDA version with `nvidia-smi`).
+HTTP Request: GET https://huggingface.co/api/models/unsloth/Llama-3.2-1B "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/unsloth/Llama-3.2-1B "HTTP/1.1 200 OK"
+-------
+# Concrete vs. abstract
+
+Some words and phrases are more concrete, some are more abstract. We distinguish the following categories:
+
+- concrete: the word refers to something actual, concrete, empirical
+- neutral: the word is neither abstract nor concrete
+- abstract: the word refers to something conceptual, intangible, theoretical or vague
+
+## Example 1.
+
+Word/phrase: essentialness
+
+This word/phrase fits best in category (choose from concrete/neutral/abstract): abstract
+
+## Example 2.
+
+Word/phrase: frangipane
+
+This word/phrase fits best in category (choose from concrete/neutral/abstract): concrete
+
+## Example 3.
+
+Word/phrase: although
+
+This word/phrase fits best in category (choose from concrete/neutral/abstract): abstract
+
+## Example 4.
+
+Word/phrase: blackbird
+
+This word/phrase fits best in category (choose from concrete/neutral/abstract): concrete
+
+## Example 5.
+
+Word/phrase: bat
+
+This word/phrase fits best in category (choose from concrete/neutral/abstract): concrete
+
+## Example 6.
+
+Word/phrase: hope
+
+This word/phrase fits best in category (choose from concrete/neutral/abstract): abstract
+
+## Example 7.
+
+Word/phrase: {}
+
+This word/phrase fits best in category (choose from concrete/neutral/abstract):
+-------
+Label tokens [[' concrete'], [' neutral'], [' abstract']].
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.58, ' abstract' 0.27, ' neutral' 0.13, ' neural' 0.00, ' ab' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.53, ' neutral' 0.25, ' abstract' 0.20, ' neural' 0.00, ' ab' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.58, ' abstract' 0.21, ' neutral' 0.19, ' neural' 0.00, ' ab' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.44, ' abstract' 0.30, ' neutral' 0.24, ' neural' 0.00, ' ab' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.61, ' abstract' 0.22, ' neutral' 0.15, ' neural' 0.00, ' ab' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.60, ' abstract' 0.22, ' neutral' 0.17, ' neural' 0.00, ' ab' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.68, ' abstract' 0.19, ' neutral' 0.12, ' neural' 0.00, ' ab' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.52, ' neutral' 0.28, ' abstract' 0.19, ' neural' 0.00, ' ab' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.37, ' neutral' 0.37, ' concrete' 0.25, ' neural' 0.00, ' ab' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.64, ' neutral' 0.18, ' concrete' 0.16, ' conceptual' 0.00, ' neural' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.47, ' concrete' 0.29, ' neutral' 0.22, ' neural' 0.00, ' ab' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.52, ' neutral' 0.25, ' concrete' 0.22, ' neural' 0.00, ' ab' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.47, ' neutral' 0.29, ' concrete' 0.22, ' neural' 0.00, ' ab' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.52, ' neutral' 0.28, ' concrete' 0.19, ' neural' 0.00, ' conceptual' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.43, ' neutral' 0.29, ' concrete' 0.26, ' neural' 0.00, ' ab' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.61, ' neutral' 0.20, ' concrete' 0.18, ' neural' 0.00, ' ab' 0.00

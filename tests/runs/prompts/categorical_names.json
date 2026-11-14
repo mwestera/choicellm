@@ -1,0 +1,37 @@
+{
+  "mode": "categorical",
+  "chat": false,
+  "system_prompt": "# Concrete vs. abstract\n\nSome words and phrases are more concrete, some are more abstract. We distinguish the following categories:\n\n{categories}",
+  "prompt_format": "## Example {n}.\n\nWord/phrase: {item}\n\nThis word/phrase fits best in category{label_hint}:",
+  "categories": {
+    "concrete": "the word refers to something actual, concrete, empirical",
+    "neutral": "the word is neither abstract nor concrete",
+    "abstract": "the word refers to something conceptual, intangible, theoretical or vague"
+  },
+  "examples": [
+    {
+      "item": "essentialness",
+      "target_index": 2
+    },
+    {
+      "item": "frangipane",
+      "target_index": 0
+    },
+    {
+      "item": "although",
+      "target_index": 2
+    },
+    {
+      "item": "blackbird",
+      "target_index": 0
+    },
+    {
+      "item": "bat",
+      "target_index": 0
+    },
+    {
+      "item": "hope",
+      "target_index": 2
+    }
+  ]
+}

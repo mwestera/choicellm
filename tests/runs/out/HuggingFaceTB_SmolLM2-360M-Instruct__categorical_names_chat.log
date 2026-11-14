@@ -1,0 +1,85 @@
+seed = 1
+HTTP Request: GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M-Instruct "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M-Instruct/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+HTTP Request: GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M-Instruct/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+Loading model on device: cpu
+WARNING: No CUDA GPU available to PyTorch, running on CPU (this can be very slow). If you do have an NVIDIA GPU, your installed PyTorch build likely does not match your driver: a torch built for a newer CUDA than your driver supports silently falls back to CPU. Install a matching build from https://pytorch.org/get-started/locally/ (check your driver's max CUDA version with `nvidia-smi`).
+HTTP Request: GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M-Instruct "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M-Instruct "HTTP/1.1 200 OK"
+-------
+[
+  {
+    "role": "system",
+    "content": "Some words and phrases are more concrete, some are more abstract. You are a helpful assistant, who is an expert on categorizing words and phrases into one of three categories:\n\n- concrete: the word refers to something actual, concrete, empirical\n- neutral: the word is neither abstract nor concrete\n- abstract: the word refers to something conceptual, intangible, theoretical or vague"
+  },
+  {
+    "role": "user",
+    "content": "## Question 1.\n\nessentialness\n\nIn which category does this word/phrase fit best (choose from concrete/neutral/abstract)?"
+  },
+  {
+    "role": "assistant",
+    "content": "abstract"
+  },
+  {
+    "role": "user",
+    "content": "## Question 2.\n\nfrangipane\n\nIn which category does this word/phrase fit best (choose from concrete/neutral/abstract)?"
+  },
+  {
+    "role": "assistant",
+    "content": "concrete"
+  },
+  {
+    "role": "user",
+    "content": "## Question 3.\n\nalthough\n\nIn which category does this word/phrase fit best (choose from concrete/neutral/abstract)?"
+  },
+  {
+    "role": "assistant",
+    "content": "abstract"
+  },
+  {
+    "role": "user",
+    "content": "## Question 4.\n\nblackbird\n\nIn which category does this word/phrase fit best (choose from concrete/neutral/abstract)?"
+  },
+  {
+    "role": "assistant",
+    "content": "concrete"
+  },
+  {
+    "role": "user",
+    "content": "## Question 5.\n\nbat\n\nIn which category does this word/phrase fit best (choose from concrete/neutral/abstract)?"
+  },
+  {
+    "role": "assistant",
+    "content": "concrete"
+  },
+  {
+    "role": "user",
+    "content": "## Question 6.\n\nhope\n\nIn which category does this word/phrase fit best (choose from concrete/neutral/abstract)?"
+  },
+  {
+    "role": "assistant",
+    "content": "abstract"
+  },
+  {
+    "role": "user",
+    "content": "## Question 7.\n\n{}\n\nIn which category does this word/phrase fit best (choose from concrete/neutral/abstract)?"
+  }
+]
+-------
+Label tokens [['con', 'crete'], ['neutral'], ['abstract']].
+...' fit best (choose from concrete/neutral/abstract)?' -> 'abstract' 0.48, 'con' 0.42, 'neutral' 0.05, 'ab' 0.00, 'com' 0.00 | +'con' -> 'crete' 1.00, 'ce' 0.00, 'cre' 0.00, 'ceptual' 0.00, 'cret' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'con' 0.59, 'abstract' 0.30, 'neutral' 0.06, 'com' 0.00, 'ab' 0.00 | +'con' -> 'crete' 1.00, 'ce' 0.00, 'cre' 0.00, 'ceptual' 0.00, 'son' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'abstract' 0.47, 'con' 0.44, 'neutral' 0.05, 'com' 0.00, 'ab' 0.00 | +'con' -> 'crete' 1.00, 'ce' 0.00, 'cre' 0.00, 'ceptual' 0.00, 'verse' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'con' 0.52, 'abstract' 0.40, 'neutral' 0.04, 'ne' 0.00, 'ab' 0.00 | +'con' -> 'crete' 1.00, 'ce' 0.00, 'cre' 0.00, 'ceptual' 0.00, 'cret' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'con' 0.68, 'abstract' 0.23, 'neutral' 0.04, 'com' 0.00, 'ne' 0.00 | +'con' -> 'crete' 1.00, 'ce' 0.00, 'cre' 0.00, 'ceptual' 0.00, 'son' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'con' 0.63, 'abstract' 0.26, 'neutral' 0.06, 'com' 0.00, 'ab' 0.00 | +'con' -> 'crete' 1.00, 'ce' 0.00, 'cre' 0.00, 'ceptual' 0.00, 'ver' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'abstract' 0.56, 'con' 0.34, 'neutral' 0.05, 'ab' 0.00, 'com' 0.00 | +'con' -> 'crete' 1.00, 'ce' 0.00, 'cre' 0.00, 'ceptual' 0.00, 'cret' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'abstract' 0.44, 'con' 0.44, 'neutral' 0.07, 'ab' 0.00, 'se' 0.00 | +'con' -> 'crete' 1.00, 'ce' 0.00, 'cre' 0.00, 'ceptual' 0.00, 'son' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'abstract' 0.67, 'con' 0.28, 'neutral' 0.03, 'ab' 0.00, 'com' 0.00 | +'con' -> 'crete' 1.00, 'ce' 0.00, 'ceptual' 0.00, 'cre' 0.00, 'ver' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'abstract' 0.60, 'con' 0.36, 'neutral' 0.02, 'com' 0.00, 'ab' 0.00 | +'con' -> 'crete' 1.00, 'ceptual' 0.00, 'ce' 0.00, 'cre' 0.00, 'son' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'abstract' 0.69, 'con' 0.27, 'neutral' 0.01, 'ab' 0.00, 'com' 0.00 | +'con' -> 'crete' 1.00, 'ce' 0.00, 'ceptual' 0.00, 'cre' 0.00, 'ver' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'abstract' 0.53, 'con' 0.41, 'neutral' 0.03, 'ab' 0.00, 'com' 0.00 | +'con' -> 'crete' 1.00, 'ceptual' 0.00, 'ce' 0.00, 'cre' 0.00, 'ver' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'abstract' 0.66, 'con' 0.29, 'neutral' 0.02, 'ab' 0.00, 'com' 0.00 | +'con' -> 'crete' 1.00, 'ceptual' 0.00, 'ce' 0.00, 'cre' 0.00, 'cret' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'abstract' 0.69, 'con' 0.25, 'neutral' 0.03, 'ab' 0.00, 'com' 0.00 | +'con' -> 'crete' 1.00, 'ceptual' 0.00, 'ce' 0.00, 'cre' 0.00, 'son' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'abstract' 0.60, 'con' 0.34, 'neutral' 0.04, 'ab' 0.00, 'ne' 0.00 | +'con' -> 'crete' 0.99, 'ceptual' 0.00, 'ce' 0.00, 'son' 0.00, 'verse' 0.00
+...' fit best (choose from concrete/neutral/abstract)?' -> 'abstract' 0.59, 'con' 0.34, 'neutral' 0.04, 'ab' 0.00, 'absolute' 0.00 | +'con' -> 'crete' 1.00, 'ceptual' 0.00, 'ce' 0.00, 'cre' 0.00, 'verse' 0.00
