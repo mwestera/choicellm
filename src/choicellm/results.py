@@ -33,6 +33,16 @@ def scalar_row(item, probs, scale) -> dict:
     }
 
 
+def multilabel_row(item, probs_per_category: dict, scale) -> dict:
+    """One row per item: a rating per category (as in scalar_row), then the probabilities per category."""
+    row = {'target_id': item.target_id, 'target': item.target}
+    for category, probs in probs_per_category.items():
+        row[category] = round(sum(p * n for p, n in zip(probs, scale)), N_DECIMALS)
+    for category, probs in probs_per_category.items():
+        row[f'{category}_probs'] = join(_round(probs))
+    return row
+
+
 def categorical_row(item, probs, category_names) -> dict:
     max_index = _argmax(probs)
     probs = _round(probs)

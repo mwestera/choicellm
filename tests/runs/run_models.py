@@ -54,7 +54,7 @@ def slug(name):
 def run(model, prompt, args):
     out_csv = OUT / f'{slug(model)}__{prompt}.csv'
     log = out_csv.with_suffix('.log')
-    cmd = [sys.executable, '-m', 'choicellm.cli', str(ITEMS), '--prompt', str(HERE / 'prompts' / f'{prompt}.json'),
+    cmd = [sys.executable, '-m', 'choicellm.cli', str(ITEMS), '--prompt', str(HERE / 'prompts' / f'{prompt}.yaml'),
            '--model', model, '-o', str(out_csv), '-v', '--seed', '1']
     if prompt.startswith('comparative'):
         cmd += ['--n-comparisons', str(args.n_comparisons)]

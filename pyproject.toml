@@ -13,9 +13,9 @@ classifiers = [
     "Topic :: Text Processing :: Linguistic",
 ]
 requires-python = ">=3.10"
-# Core is dependency-free. Install a backend via the extras below, and see the README for the
+# Core needs only PyYAML (for YAML prompt files). Install a backend via the extras below, and see the README for the
 # right PyTorch build (a mismatched CUDA build silently runs on CPU).
-dependencies = []
+dependencies = ["pyyaml"]
 license-files = ["LICENSE"]
 
 [project.optional-dependencies]
@@ -30,6 +30,7 @@ test = ["pytest"]
 choicellm = "choicellm.cli:main"
 choicellm-aggregate = "choicellm.aggregate:main"
 choicellm-template = "choicellm.templates:main"
+choicellm-json-to-yaml = "choicellm.convert:main"
 
 [build-system]
 requires = ["setuptools>=61.0"]

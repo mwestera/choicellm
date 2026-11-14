@@ -22,13 +22,13 @@ def fresh_items(n, rng):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--base-url', required=True)
-    p.add_argument('--prompt', default=str(Path(__file__).parent / 'prompts' / 'categorical.json'))
+    p.add_argument('--prompt', default=str(Path(__file__).parent / 'prompts' / 'categorical.yaml'))
     p.add_argument('--concurrency', type=int, nargs='+', default=[1, 8, 16])
     p.add_argument('--items', type=int, default=128, help='Items per setting.')
     args = p.parse_args()
     logging.basicConfig(level=logging.WARNING, format='%(message)s')
 
-    template = PromptTemplate.from_json(open(args.prompt))
+    template = PromptTemplate.from_file(args.prompt)
     rng = random.Random(0)
     for concurrency in args.concurrency:
         backend = OpenAICompatibleBackend('any', template.labels_for_logits, base_url=args.base_url,

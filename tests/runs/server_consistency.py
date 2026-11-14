@@ -37,7 +37,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--base-url', required=True)
     p.add_argument('--model', default='any', help='Model name to send (llama.cpp ignores it).')
-    p.add_argument('--prompt', default=str(HERE / 'prompts' / 'categorical.json'))
+    p.add_argument('--prompt', default=str(HERE / 'prompts' / 'categorical.yaml'))
     p.add_argument('--concurrency', type=int, nargs='+', default=[8])
     p.add_argument('--repeats', type=int, default=2)
     args = p.parse_args()
@@ -51,7 +51,7 @@ def main():
     except Exception:
         print('server: (no /props endpoint)')
 
-    template = PromptTemplate.from_json(open(args.prompt))
+    template = PromptTemplate.from_file(args.prompt)
     words = [w.strip() for w in open(HERE / 'items.txt') if w.strip()]
     prompts = [template.format(w) for w in words]
     backend = OpenAICompatibleBackend(args.model, template.labels_for_logits, base_url=args.base_url)

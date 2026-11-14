@@ -1,0 +1,30 @@
+mode: categorical
+chat: true
+system_prompt: |-
+  Some words and phrases are more concrete, some are more abstract. You are a helpful assistant, who is an expert on categorizing words and phrases into one of three categories:
+
+  {categories}
+prompt_format: |-
+  ## Question {n}.
+
+  {item}
+
+  In which category does this word/phrase fit best{label_hint}?
+categories:
+  concrete: the word refers to something actual, concrete, empirical
+  neutral: the word is neither abstract nor concrete
+  abstract: the word refers to something conceptual, intangible, theoretical or vague
+examples:
+- item: essentialness
+  abstract: 1
+- item: frangipane
+  concrete: 1
+- item: although
+  abstract: 1
+- item: blackbird
+  concrete: 1
+- item: bat
+  concrete: 1
+- item: hope
+  abstract: 1
+

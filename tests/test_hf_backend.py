@@ -33,9 +33,9 @@ def test_probs_sum_to_one(make_backend):
 
 def test_cache_gives_same_probs_as_no_cache(make_backend):
     cached = make_backend(["1", "2", "3"], cache_start=START)
-    assert cached.cache is not None
+    assert len(cached.caches) == 1
     with_cache = cached.probs(PROMPT)
-    cached.cache = None
+    cached.caches = []
     without = cached.probs(PROMPT)
     assert max(abs(a - b) for a, b in zip(with_cache, without)) < 1e-4
 
@@ -43,7 +43,7 @@ def test_cache_gives_same_probs_as_no_cache(make_backend):
 def test_cache_that_is_not_a_prefix_is_partially_used(make_backend):
     b = make_backend(["1", "2", "3"], cache_start=START + " (but this part differs)")
     with_cache = b.probs(PROMPT)
-    b.cache = None
+    b.caches = []
     without = b.probs(PROMPT)
     assert max(abs(x - y) for x, y in zip(with_cache, without)) < 1e-4
 
@@ -86,3 +86,18 @@ def test_log_line_has_one_step_per_label_prefix(make_backend, caplog):
     n_prefixes = len(label_prefixes(tuple(tuple(t) for t in labels_tokenized)))
     line = [r.message for r in caplog.records if r.message.startswith("...")][-1]
     assert line.startswith("...'") and len(line.split(" | ")) == n_prefixes
+
+
+def test_several_cached_prompt_starts_match_no_cache(make_backend):
+    # multi-label: one prompt start per category; prompts of both kinds in one batch
+    start_a = "Rate concreteness from 1 to 3.\n\nItem: sun\nRating: 3"
+    start_b = "Rate how positive, from 1 to 3.\n\nItem: joy\nRating: 3"
+    prompts = [f"{start}\n\nItem: {w}\nRating:" for w in ("spoon", "idea") for start in (start_a, start_b)]
+    b = make_backend(["1", "2", "3"])
+    from choicellm.backends.hf import create_cache
+    b.caches = [create_cache(b.model, b.tokenizer, start) for start in (start_a, start_b)]
+    b._best_cache.cache_clear()
+    with_caches = b.probs_batch(prompts)
+    b.caches = []
+    without = b.probs_batch(prompts)
+    assert max(abs(x - y) for ws, ns in zip(with_caches, without) for x, y in zip(ws, ns)) < 1e-4

@@ -9,6 +9,11 @@ Results differ from 0.3.0 (scoring changed); `<output>.meta.json` records the ve
   another ('1' vs '10') gets the probability of *not* continuing.
 - **Label tokenization** is anticipated per prompt: e.g. the space before a digit, a separate token for most
   tokenizers, is appended to the prompt (was: `' ' + label` for plain-text prompts).
+- **Prompt sets:** `mode: categorical` with `exclusive: false` (multi-label): one prompt per category, examples listed
+  once with target values per category (`include-in`/`exclude-from`), one output row per item; `--categories` to run
+  a subset; `choicellm-template --categorical --multi`. Templates are YAML now (`choicellm-template` writes YAML;
+  JSON is still read; PyYAML is a dependency); `choicellm-json-to-yaml` converts old prompts, and combines several
+  scalar prompts (one per category) into one prompt set.
 - **Categorical:** without `"labels"`, the model answers with the category names (was: A, B, C).
   **Comparative:** `"labels": "options"` makes the options themselves the answers.
 - **API backend:** plain-text prompts via `/completions` (base models on llama.cpp/vLLM); multi-token labels (chat:

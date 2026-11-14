@@ -30,6 +30,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument('--model', default=DEFAULT_MODEL,
                    help='A local huggingface model, or a chat model served over an OpenAI-compatible API '
                         '(add --openai or --base-url in that case).')
+    p.add_argument('--categories',
+                   help='For a multi-label prompt set: run only these categories (comma-separated), e.g. to spread '
+                        'categories over machines. Output columns follow this order.')
     p.add_argument('-o', '--output', help='CSV file for the results (default: stdout). Run info is written next to '
                                           'it, as <output>.meta.json.')
     p.add_argument('--resume', action='store_true',
@@ -97,7 +100,11 @@ def main(argv=None):
     rng.seed(args.seed)
     logging.info(f'seed = {args.seed}')
 
-    template = PromptTemplate.from_json(args.prompt, rng=rng)
+    template = PromptTemplate.from_file(args.prompt, rng=rng)
+    if args.categories:
+        if not hasattr(template, 'select'):
+            raise SystemExit('--categories needs a multi-label prompt set (mode: categorical, exclusive: false).')
+        template = template.select([c.strip() for c in args.categories.split(',')])
     inputs, is_multicolumn = read_inputs(args.file, args.csv, args.newlines)
 
     _warn_about_mismatches(args, template, is_multicolumn)
@@ -108,7 +115,7 @@ def main(argv=None):
         use_api=args.openai or bool(args.base_url),
         base_url=args.base_url,
         tokenizer_name=args.tokenizer,
-        prompt_start_for_cache=template.prompt_start_for_cache,
+        prompt_starts_for_cache=template.prompt_starts_for_cache,
         dtype=args.dtype,
         batch_size=args.batch_size,
         check=args.check,
@@ -124,8 +131,8 @@ def main(argv=None):
     writer = results.CsvWriter(output, write_header=not header_written)
     finished = False
     try:
-        for item, probs in _score(items, template, backend):
-            writer.writerow(template.result(item, probs))
+        for item, probs_per_query in _score(items, template, backend):
+            writer.writerow(template.row(item, probs_per_query))
             output.flush()   # so that an interrupted run can be resumed from here
             n_done += 1
             progress.update()
@@ -150,16 +157,22 @@ def _count_items(args, template, is_multicolumn):
 
 
 def _score(items, template, backend):
-    """(item, label probabilities) pairs, in order; the backend may work on several items at once."""
-    pending = collections.deque()
+    """(item, label probabilities per query) pairs, in order. An item may have several queries (multi-label: one per
+    category); all go into one stream, so the backend may work on several items and queries at once."""
+    pending = collections.deque()   # (item, number of queries)
 
     def queries():
         for item in items:
-            pending.append(item)
-            yield template.format(*item.format_args), template.labels_for(item)
+            item_queries = template.queries(item)
+            pending.append((item, len(item_queries)))
+            yield from item_queries
 
+    collected = []
     for probs in probs_iter(backend, queries()):
-        yield pending.popleft(), probs
+        collected.append(probs)
+        if len(collected) == pending[0][1]:
+            yield pending.popleft()[0], collected
+            collected = []
 
 
 def _items_for(template, inputs, is_multicolumn, args, rng):

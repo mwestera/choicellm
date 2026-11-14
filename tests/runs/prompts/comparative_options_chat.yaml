@@ -1,0 +1,20 @@
+mode: comparative
+chat: true
+system_prompt: Some words and phrases are more concrete, some are more abstract. You are a helpful assistant, who is an expert
+  on deciding which of several words or phrases is the _most concrete_.
+prompt_format: |-
+  ## Question {n}.
+
+  {choices}
+
+  Which of these is the most concrete{label_hint}?
+n_choices: 4
+labels: options
+examples:
+- options: [essentialness, simulation, bat, living]
+  target_index: 2
+- options: [blackbird, high, cause, although]
+  target_index: 0
+- options: [signature, frangipane, hope, simulation]
+  target_index: 1
+

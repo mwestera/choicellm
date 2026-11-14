@@ -1,0 +1,33 @@
+mode: categorical
+chat: false
+system_prompt: |-
+  # Concrete vs. abstract
+
+  Some words and phrases are more concrete, some are more abstract. We distinguish the following categories:
+
+  {categories}
+prompt_format: |-
+  ## Example {n}.
+
+  Word/phrase: {item}
+
+  This word/phrase fits best in category{label_hint}:
+labels: [A, B, C]
+categories:
+  concrete: the word refers to something actual, concrete, empirical
+  neutral: the word is neither abstract nor concrete
+  abstract: the word refers to something conceptual, intangible, theoretical or vague
+examples:
+- item: essentialness
+  abstract: 1
+- item: frangipane
+  concrete: 1
+- item: although
+  abstract: 1
+- item: blackbird
+  concrete: 1
+- item: bat
+  concrete: 1
+- item: hope
+  abstract: 1
+

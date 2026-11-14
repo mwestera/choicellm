@@ -37,11 +37,13 @@ class FakeBackend:
 
 @pytest.fixture
 def setup(tmp_path, monkeypatch):
-    def run(mode, *extra, fail_after=None, words=20):
+    def run(mode, *extra, fail_after=None, words=20, prompt_format='yaml'):
         (tmp_path / 'items.txt').write_text('\n'.join(f'word{i}' for i in range(words)) + '\n')
-        (tmp_path / 'prompt.json').write_text(json.dumps(getattr(templates, f'TEMPLATE_{mode.upper()}')))
+        template = getattr(templates, f'TEMPLATE_{mode.upper()}')
+        prompt_file = tmp_path / f'prompt.{prompt_format}'
+        prompt_file.write_text(templates.template_yaml(template) if prompt_format == 'yaml' else json.dumps(template))
         monkeypatch.setattr(cli, 'make_backend', lambda model, labels, **kw: FakeBackend(labels, fail_after))
-        cli.main([str(tmp_path / 'items.txt'), '--prompt', str(tmp_path / 'prompt.json'),
+        cli.main([str(tmp_path / 'items.txt'), '--prompt', str(prompt_file),
                   '-o', str(tmp_path / 'out.csv'), '--seed', '1', *extra])
         with open(tmp_path / 'out.csv', newline='') as f:
             return list(csv.DictReader(f))
@@ -115,7 +117,37 @@ def test_progress_line_and_summary(monkeypatch):
 
 def test_count_items_for_comparative(setup):
     setup('comparative', '--n-comparisons', '3')   # writes the input and prompt files
-    args = cli.build_parser().parse_args([str(setup.path / 'items.txt'), '--prompt', str(setup.path / 'prompt.json'),
+    args = cli.build_parser().parse_args([str(setup.path / 'items.txt'), '--prompt', str(setup.path / 'prompt.yaml'),
                                           '--n-comparisons', '3', '--all-positions'])
     template = templates.PromptTemplate.from_dict(templates.TEMPLATE_COMPARATIVE)
     assert cli._count_items(args, template, False) == 20 * 3 * 4
+
+
+def test_cli_multilabel_writes_one_row_per_item_with_all_categories(setup):
+    rows = setup('categorical_multi')
+    assert len(rows) == 20
+    assert list(rows[0]) == ['target_id', 'target', 'animal', 'tool', 'emotion',
+                             'animal_probs', 'tool_probs', 'emotion_probs']
+    assert all(1 <= float(r['animal']) <= 5 for r in rows)
+
+
+def test_cli_multilabel_resume(setup):
+    complete = setup('categorical_multi')
+    with pytest.raises(KeyboardInterrupt):
+        setup('categorical_multi', fail_after=10)   # crashes partway through an item's categories
+    assert setup('categorical_multi', '--resume') == complete
+
+
+def test_cli_multilabel_selected_categories(setup):
+    rows = setup('categorical_multi', '--categories', 'emotion, animal')
+    assert list(rows[0]) == ['target_id', 'target', 'emotion', 'animal', 'emotion_probs', 'animal_probs']
+    with pytest.raises(ValueError, match='Unknown categories'):
+        setup('categorical_multi', '--categories', 'plant')
+    with pytest.raises(SystemExit, match='multi-label'):
+        setup('scalar', '--categories', 'animal')
+
+
+@pytest.mark.parametrize('mode', ['scalar', 'categorical', 'comparative', 'categorical_multi'])
+def test_cli_json_and_yaml_prompt_files_give_the_same_output(setup, mode):
+    extra = ['--n-comparisons', '3'] if mode == 'comparative' else []
+    assert setup(mode, *extra, prompt_format='json') == setup(mode, *extra, prompt_format='yaml')

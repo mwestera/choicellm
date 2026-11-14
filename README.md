@@ -14,7 +14,7 @@ The scores obtained are deterministic, obtained by accessing the underlying logi
 
 ## Installation
 
-The core is dependency-free; pick the backend(s) you need via extras:
+Pick the backend(s) you need via extras:
 
 ```bash
 pip install "choicellm[local]"      # local Huggingface models (torch + transformers)
@@ -51,44 +51,44 @@ python -c "import torch; print(torch.cuda.is_available(), torch.version.cuda)"
 
 ## First create a suitable prompt JSON file (`choicellm-template`)
 
-When running `choicellm`, you need to provide it with a 'prompt template' file in JSON format, like `choicellm --prompt my_first_prompt.json`. The exact format of this file will depend on what you want to use `choicellm` for, i.e., for scalar judgments (and if so, on what kind of scale), for multiple-choice questions, or for comparing items, and whether you plan to use a 'base' model (i.e., plain language generation) or an 'instruct' model (i.e., chatbot like GPT).
+When running `choicellm`, you need to provide it with a 'prompt template' file in YAML format, like `choicellm --prompt my_first_prompt.yaml`. The exact format of this file will depend on what you want to use `choicellm` for, i.e., for scalar judgments (and if so, on what kind of scale), for multiple-choice questions, or for comparing items, and whether you plan to use a 'base' model (i.e., plain language generation) or an 'instruct' model (i.e., chatbot like GPT).
 
 To generate an example prompt template (which you can then modify to suit your needs), you can do, for instance:
 
 ```bash
-choicellm-template --scalar > my_first_prompt.json
+choicellm-template --scalar > my_first_prompt.yaml
 ```
 
 Alternative modes are `--comparative` and `--categorical` (see below for some explanation, but you'll understand most from the generated prompt templates themselves). If you want to use an 'instruct' model, additionally specify `--chat`. (Note that the examples were written for a study on concreteness vs. abstractness; you can of course modify all of this.)
 
 When modifying a prompt, the parts in curly braces, like `{scale}`, will be replaced by the program, according to the information you provide. You may also omit such parts (by removing `{scale}`), for instance if you think they are unnecessary or you manually include the information in the prompt.
 
-The prompt templates contain some additional comments under the JSON key `_comments`.
+The generated templates start with some explanatory comments. Templates are YAML (JSON files are read too). To convert an older `.json` prompt to YAML, or to combine several scalar `.json` prompts, one per category, into a single multi-label prompt set (see below): `choicellm-json-to-yaml old.json > new.yaml`, or `choicellm-json-to-yaml advice.json interest.json ... > prompt_set.yaml`.
 
 ## Basic usage
 
 Now, assuming you have some items (words, phrases) to be categorized (or whatever) in a plain text file `items.txt`, one on each line, you can now do:
 
 ```bash
-choicellm items.txt --prompt my_first_prompt.json
+choicellm items.txt --prompt my_first_prompt.yaml
 ```
 
 Results are printed to the command-line. To save them, use `-o` (this also writes `results.csv.meta.json`, recording the settings, seed, versions and timing). Progress (items per second, time remaining) is shown every 5 minutes:
 
 ```bash
-choicellm items.txt --prompt my_first_prompt.json -o results.csv
+choicellm items.txt --prompt my_first_prompt.yaml -o results.csv
 ```
 
 If a long run is interrupted, `--resume` continues it, skipping the items already in `results.csv`:
 
 ```bash
-choicellm items.txt --prompt my_first_prompt.json -o results.csv --resume
+choicellm items.txt --prompt my_first_prompt.yaml -o results.csv --resume
 ```
 
 The default model won't be very big, or very good. If you have a more powerful computer, you could try something larger with the `--model` option, accepting any model identifier from the Huggingface hub.
 
 ```bash
-choicellm items.txt --model 'unsloth/llama-3-70b-bnb-4bit' --prompt my_first_prompt.json -o results.csv
+choicellm items.txt --model 'unsloth/llama-3-70b-bnb-4bit' --prompt my_first_prompt.yaml -o results.csv
 ```
 
 To use a proprietary OpenAI model, first, you need to set the `OPENAI_API_KEY` environment variable to your secret key:
@@ -100,7 +100,7 @@ export OPENAI_API_KEY=yoursecretkey123
 Then you can specify an OpenAI model (and include the `--openai` flag):
 
 ```bash
-choicellm items.txt --model 'gpt-4o' --openai --prompt my_first_prompt.json -o results.csv
+choicellm items.txt --model 'gpt-4o' --openai --prompt my_first_prompt.yaml -o results.csv
 ```
 
 Since GPT-4o is an 'instruct' (i.e., chat) model, make sure you use it with a prompt template created with the `--chat` option, e.g., `choicellm-template --scalar --chat`.
@@ -110,7 +110,7 @@ Since GPT-4o is an 'instruct' (i.e., chat) model, make sure you use it with a pr
 Any OpenAI-compatible server works via the `--base-url` option. For example, with a local [llama.cpp](https://github.com/ggml-org/llama.cpp) server (`llama-server -m model.gguf --port 8080`):
 
 ```bash
-choicellm items.txt --model 'my-model' --base-url http://localhost:8080/v1 --prompt my_first_prompt.json -o results.csv
+choicellm items.txt --model 'my-model' --base-url http://localhost:8080/v1 --prompt my_first_prompt.yaml -o results.csv
 ```
 
 (You can also set the `OPENAI_BASE_URL` environment variable instead of passing `--base-url` each time.) Passing `--base-url` implies API mode, so `--openai` is not needed. Chat-style prompt templates go through the chat API (with 'thinking' disabled, for models that support it); plain-text templates go through the `/completions` endpoint, which lets you use base models served by llama.cpp or vLLM.
@@ -129,7 +129,7 @@ First, `--scalar` prompts ask the LLM to give ratings on a numerical scale. The 
 
 Labels may be any strings, also several tokens long (e.g. `10`, `-1`, or `very concrete`): a label's probability is the product of its tokens' probabilities, and a label that is a token-prefix of another (`1` vs `10`) only counts if the answer stops there. Whether a label follows the prompt with or without a space (`' 3'` vs `'3'`) is worked out from the tokenizer. To see how a tokenizer handles your labels, and how many forward passes or requests they take: `tests/runs/probe_tokenizers.py`.
 
-Next, `--categorical` prompts are most suited for single-label categorization: the category probabilities sum to one (under the hood, the LLM is not given the option of listing several categories). (For multi-label categorization, see below.) If the template has no `"labels"`, the model answers with the category names themselves (e.g. `abstract`); with `"labels": ["A", "B", "C"]`, with letters. For this mode, the `results.csv` file contains `pred` (the 'chosen' category), `prob` (its probability) and `probs` (probabilities for all categories, separated by semicolons).
+Next, `--categorical` prompts classify items into categories. By default (`exclusive: true`) the categories are mutually exclusive: one prompt lists them all, and the category probabilities sum to one. If the template has no `"labels"`, the model answers with the category names themselves (e.g. `abstract`); with `"labels": ["A", "B", "C"]`, with letters. For this mode, the `results.csv` file contains `pred` (the 'chosen' category), `prob` (its probability) and `probs` (probabilities for all categories, separated by semicolons).
 
 Third, `--comparative` prompts ask the model to compare each item to a large number of random other items, which can result in more reliable per-item scores (once aggregated over all comparisons). Applying `choicellm` to such a prompt comes with some additional options, see `choicellm --help` for that. With `"labels": "options"` in the template, the model answers with the option itself rather than a letter. (Publication with more explanation pending.) Note that, for a `--comparative` prompt, the `results.csv` file will not contain a single score per item, but rather a separate row for each of the many comparisons it did. The auxiliary command `choicellm-aggregate` may be used to aggregate these comparisons into a single score per item (in this case resulting in values on the scale 1,5):
 
@@ -137,13 +137,21 @@ Third, `--comparative` prompts ask the model to compare each item to a large num
 choicellm-aggregate results.csv --scale 1,5 > results_aggregated.csv
 ```
 
-Lastly, to achieve _multi-label_ classification (where the same instance may fit several categories at once), the recommended approach is to implement this as multiple, separate `--scalar` (or `--comparative`) prompts, one for each category, and fed separately into `choicellm`. After creating separate prompt files (each named as `<category>.json`), feeding them into `choicellm` can be easily done in Bash by looping over the prompt files as follows (e.g.):
+With `exclusive: false`, the categories are **not** mutually exclusive (multi-label): each category gets its own prompt, rated on `scale`, and `results.csv` has one row per item with a rating (and probabilities) per category. All categories go in one YAML file, a *prompt set*: shared settings, per category its own `system_prompt`/`prompt_format` if needed, and the few-shot examples listed once, each with its target value (0-1) per category (categories not listed: 0) and optionally `include-in: [...]` or `exclude-from: [...]`:
 
-```bash
-for category in games movies music sports; do
-    choicellm items.txt --model 'unsloth/Meta-Llama-3.1-70B-Instruct-bnb-4bit' --prompt "$category.json" -o "$category.csv"
-done
+```yaml
+mode: categorical
+exclusive: false
+scale: [1, 2, 3, 4, 5]
+system_prompt: "Rate how much this reply shows {category} ({description}), from {scale_min} to {scale_max}."
+prompt_format: "{n}. {item}\nRating:"
+categories:
+  advice: giving advice
+  interest: {description: showing interest, prompt_format: "{n}. {item}\nShows interest? (rating)"}
+examples:
+  - {item: "Try a walk.", advice: 1}
+  - {item: "How did it go?", interest: 1, exclude-from: advice}
 ```
 
-Having a separate prompt template per category (with designated system prompt and few-shot examples for each category) is probably a good idea regardless, as it encourages fine-tuning and evaluating the system for each category separately. The `.csv` results files (one per category) need to be merged afterward, which is fairly straightforward using (for instance) the `pandas` library. 
+Generate an example with `choicellm-template --categorical --multi`, or see `examples/empathy/` (7 categories of empathy in replies to personal stories, with sample replies). Each category costs one prompt per item; to spread categories over machines, run `--categories advice` on one and `--categories interest` on another (the outputs share `target_id`).
 

@@ -32,16 +32,17 @@ class TransformersBackend:
     CONTEXT_CHARS = 200   # how much of the prompt's tail to use when anticipating the label tokenization
     LOG_TOP_N = 5         # top tokens per step in the log line (with -v)
 
-    def __init__(self, model_name, labels, prompt_start_for_cache=None, dtype=None, batch_size=8):
+    def __init__(self, model_name, labels, prompt_start_for_cache=None, dtype=None, batch_size=8,
+                 prompt_starts_for_cache=None):
         self.tokenizer = transformers.AutoTokenizer.from_pretrained(model_name, clean_up_tokenization_spaces=False)
         self.labels = [l.strip() for l in labels]
         self.batch_size = batch_size
         self.model = load_causal_lm(model_name, dtype=dtype)
         self.model.eval()
         self.pad_id = self.tokenizer.pad_token_id if self.tokenizer.pad_token_id is not None else 0
-        self.cache, self.cache_ids = (None, [])
-        if prompt_start_for_cache:
-            self.cache, self.cache_ids = create_cache(self.model, self.tokenizer, prompt_start_for_cache)
+        # One KV cache per prompt start shared by many items (several for multi-label: one per category).
+        starts = list(prompt_starts_for_cache or []) + ([prompt_start_for_cache] if prompt_start_for_cache else [])
+        self.caches = [create_cache(self.model, self.tokenizer, start) for start in starts if start]
         self._last_plan = None
         self.n_forward_passes = self.n_sequences = 0
 
@@ -57,7 +58,8 @@ class TransformersBackend:
     def probs_iter(self, queries: Iterable[tuple]) -> Iterator[list[float]]:
         """For (prompt, labels or None) pairs, the label probabilities, in order, `batch_size` items at a time."""
         queries = iter(queries)
-        while batch := list(itertools.islice(queries, self.batch_size)):
+        # Batches hold sequences of one cached prompt start (category); take enough queries to fill them all.
+        while batch := list(itertools.islice(queries, self.batch_size * max(len(self.caches), 1))):
             prompts, labels = zip(*batch)
             yield from self.probs_batch(prompts, labels)
 
@@ -84,9 +86,11 @@ class TransformersBackend:
         # 3. Run them through the model in batches; keep the candidates' log-probabilities (over the whole vocabulary).
         next_logprobs, next_top = {}, {}
         logging_steps = logging.getLogger().isEnabledFor(logging.INFO)
-        sequences = sorted(needed, key=len)   # similar lengths together means less padding
-        for start in range(0, len(sequences), self.batch_size):
-            chunk = sequences[start:start + self.batch_size]
+        # Batch sequences that share a cached prompt start, similar lengths together (less padding).
+        sequences = sorted(needed, key=lambda s: (self._best_cache(s), len(s)))
+        chunks = [list(group) for _, group in itertools.groupby(sequences, key=self._best_cache)]
+        chunks = [group[i:i + self.batch_size] for group in chunks for i in range(0, len(group), self.batch_size)]
+        for chunk in chunks:
             logits = self.last_logits([list(s) for s in chunk])
             for seq, row in zip(chunk, logits):
                 logprobs = torch.log_softmax(row.float(), dim=-1)
@@ -107,6 +111,14 @@ class TransformersBackend:
                                   for p in prefixes])
         return results
 
+    @functools.lru_cache(maxsize=65536)
+    def _best_cache(self, sequence: tuple) -> int:
+        """Index of the cached prompt start sharing the longest prefix with `sequence` (0 if there are none)."""
+        if len(self.caches) <= 1:
+            return 0
+        sequence = tuple(sequence)
+        return max(range(len(self.caches)), key=lambda i: _common_prefix_length(self.caches[i][1], sequence[:-1]))
+
     def piece(self, token_id: int) -> str:
         """A token as text, keeping a leading space (decoding a lone sentencepiece '▁' would give '')."""
         token = self.tokenizer.convert_ids_to_tokens(token_id)
@@ -118,15 +130,16 @@ class TransformersBackend:
         self.n_forward_passes += 1
         self.n_sequences += len(sequences)
         n_cached, past = 0, None
-        if self.cache is not None:
-            n_cached = min(_common_prefix_length(self.cache_ids, s[:-1]) for s in sequences)   # feed >= 1 token
-            if n_cached < len(self.cache_ids):
+        if self.caches:
+            cache, cache_ids = self.caches[self._best_cache(tuple(sequences[0]))]
+            n_cached = min(_common_prefix_length(cache_ids, s[:-1]) for s in sequences)   # feed >= 1 token
+            if n_cached < len(cache_ids):
                 _warn_once_hf('Note: the cached prompt start is not an exact token-prefix of the prompt; '
                               'using only the matching part of the cache.')
             if n_cached > 0:
-                past = copy.deepcopy(self.cache)
-                if n_cached < len(self.cache_ids):
-                    past.crop(n_cached - len(self.cache_ids))   # negative = drop that many tokens (transformers >= 5 needs this form)
+                past = copy.deepcopy(cache)
+                if n_cached < len(cache_ids):
+                    past.crop(n_cached - len(cache_ids))   # negative = drop that many tokens (transformers >= 5 needs this form)
                 if len(sequences) > 1:
                     past.batch_repeat_interleave(len(sequences))
 

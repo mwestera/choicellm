@@ -7,7 +7,7 @@ import os
 from . import __version__
 
 # Settings that must not change when resuming (they determine which items there are, and how they're scored).
-RESUME_SETTINGS = ('model', 'prompt_sha256', 'input', 'input_bytes', 'csv', 'newlines', 'compare_to',
+RESUME_SETTINGS = ('model', 'prompt_sha256', 'categories', 'input', 'input_bytes', 'csv', 'newlines', 'compare_to',
                    'n_comparisons', 'all_positions', 'compare_deterministic')
 
 
@@ -28,6 +28,7 @@ def settings(args) -> dict:
         'check': args.check,
         'prompt': args.prompt.name,
         'prompt_sha256': _sha256(args.prompt.name),
+        'categories': args.categories,
         'input': input_name,
         'input_bytes': os.path.getsize(input_name) if os.path.isfile(input_name) else None,
         'csv': args.csv,
