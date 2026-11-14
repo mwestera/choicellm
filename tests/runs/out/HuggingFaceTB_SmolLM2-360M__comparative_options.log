@@ -1,0 +1,210 @@
+seed = 1
+HTTP Request: GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+HTTP Request: GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+Loading model on device: cpu
+WARNING: No CUDA GPU available to PyTorch, running on CPU (this can be very slow). If you do have an NVIDIA GPU, your installed PyTorch build likely does not match your driver: a torch built for a newer CUDA than your driver supports silently falls back to CPU. Install a matching build from https://pytorch.org/get-started/locally/ (check your driver's max CUDA version with `nvidia-smi`).
+HTTP Request: GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M "HTTP/1.1 200 OK"
+-------
+# Concrete vs. abstract
+
+Some words and phrases are more concrete, some are more abstract. We can often tell which word or phrase, from a given set, is the _most concrete_ one.
+
+## Example 1.
+
+- essentialness
+- simulation
+- bat
+- living
+
+The most concrete is: bat
+
+## Example 2.
+
+- blackbird
+- high
+- cause
+- although
+
+The most concrete is: blackbird
+
+## Example 3.
+
+- signature
+- frangipane
+- hope
+- simulation
+
+The most concrete is: frangipane
+
+## Example 4.
+
+- {}
+- {}
+- {}
+- {}
+
+The most concrete is:
+-------
+Will do 5 comparisons per input line.
+Label tokens [[' dog'], [' idea'], [' notion'], [' hammer']].
+Label tokens [[' belief'], [' banana'], [' whereas'], [' hammer']].
+Label tokens [[' hammer'], [' truth'], [' lemon'], [' justice']].
+Label tokens [[' spoon'], [' bicycle'], [' rock'], [' hammer']].
+Label tokens [[' consequence'], [' freedom'], [' hammer'], [' chair']].
+Label tokens [[' lemon'], [' idea'], [' bicycle'], [' banana']].
+Label tokens [[' hammer'], [' truth'], [' freedom'], [' banana']].
+Label tokens [[' justice'], [' banana'], [' consequence'], [' spoon']].
+...'og\n- idea\n- notion\n- hammer\n\nThe most concrete is:' -> ' dog' 0.45, ' idea' 0.27, ' hammer' 0.21, ' hamm' 0.01, ' notion' 0.00
+...'- banana\n- whereas\n- hammer\n\nThe most concrete is:' -> ' banana' 0.84, ' hammer' 0.04, ' belief' 0.02, ' whereas' 0.01, ' bananas' 0.01
+...'r\n- truth\n- lemon\n- justice\n\nThe most concrete is:' -> ' truth' 0.32, ' lemon' 0.28, ' hammer' 0.15, ' justice' 0.03, ' hamm' 0.01
+...'n\n- bicycle\n- rock\n- hammer\n\nThe most concrete is:' -> ' hammer' 0.26, ' spoon' 0.20, ' rock' 0.20, ' bicycle' 0.14, ' bike' 0.01
+...'\n- freedom\n- hammer\n- chair\n\nThe most concrete is:' -> ' hammer' 0.29, ' freedom' 0.20, ' chair' 0.20, ' consequence' 0.11, ' free' 0.02
+...'n\n- idea\n- bicycle\n- banana\n\nThe most concrete is:' -> ' banana' 0.73, ' lemon' 0.11, ' bicycle' 0.08, ' idea' 0.01, ' bananas' 0.00
+...'\n- truth\n- freedom\n- banana\n\nThe most concrete is:' -> ' banana' 0.53, ' truth' 0.25, ' freedom' 0.06, ' hammer' 0.04, ' true' 0.01
+...'anana\n- consequence\n- spoon\n\nThe most concrete is:' -> ' banana' 0.77, ' spoon' 0.09, ' justice' 0.03, ' consequence' 0.02, ' soup' 0.00
+Label tokens [[' belief'], [' notion'], [' banana'], [' rock']].
+Label tokens [[' chair'], [' banana'], [' whereas'], [' dog']].
+Label tokens [[' lemon'], [' chair'], [' belief'], [' whereas']].
+Label tokens [[' dog'], [' hammer'], [' chair'], [' rock']].
+Label tokens [[' justice'], [' banana'], [' chair'], [' bicycle']].
+Label tokens [[' freedom'], [' notion'], [' truth'], [' chair']].
+Label tokens [[' consequence'], [' idea'], [' spoon'], [' chair']].
+Label tokens [[' banana'], [' lemon'], [' truth'], [' spoon']].
+...'ef\n- notion\n- banana\n- rock\n\nThe most concrete is:' -> ' banana' 0.85, ' rock' 0.09, ' belief' 0.03, ' notion' 0.01, ' bananas' 0.00
+...'ir\n- banana\n- whereas\n- dog\n\nThe most concrete is:' -> ' banana' 0.93, ' dog' 0.02, ' chair' 0.02, ' bananas' 0.00, ' whereas' 0.00
+...'\n- chair\n- belief\n- whereas\n\nThe most concrete is:' -> ' chair' 0.64, ' lemon' 0.10, ' belief' 0.04, ' le' 0.02, ' whereas' 0.01
+...'dog\n- hammer\n- chair\n- rock\n\nThe most concrete is:' -> ' hammer' 0.37, ' dog' 0.29, ' rock' 0.16, ' chair' 0.12, ' hamm' 0.01
+...'\n- banana\n- chair\n- bicycle\n\nThe most concrete is:' -> ' banana' 0.90, ' chair' 0.02, ' justice' 0.01, ' bicycle' 0.01, ' black' 0.00
+...'om\n- notion\n- truth\n- chair\n\nThe most concrete is:' -> ' chair' 0.39, ' freedom' 0.21, ' truth' 0.19, ' notion' 0.09, ' liberty' 0.03
+...'ence\n- idea\n- spoon\n- chair\n\nThe most concrete is:' -> ' spoon' 0.40, ' idea' 0.36, ' chair' 0.06, ' consequence' 0.02, ' concept' 0.01
+...'ana\n- lemon\n- truth\n- spoon\n\nThe most concrete is:' -> ' banana' 0.68, ' lemon' 0.15, ' spoon' 0.12, ' truth' 0.01, ' bananas' 0.00
+Label tokens [[' spoon'], [' rock'], [' belief'], [' chair']].
+Label tokens [[' bicycle'], [' justice'], [' hammer'], [' spoon']].
+Label tokens [[' spoon'], [' notion'], [' dog'], [' freedom']].
+Label tokens [[' consequence'], [' whereas'], [' spoon'], [' idea']].
+Label tokens [[' belief'], [' freedom'], [' chair'], [' dog']].
+Label tokens [[' notion'], [' dog'], [' justice'], [' spoon']].
+Label tokens [[' hammer'], [' dog'], [' consequence'], [' truth']].
+Label tokens [[' lemon'], [' whereas'], [' bicycle'], [' dog']].
+...'oon\n- rock\n- belief\n- chair\n\nThe most concrete is:' -> ' rock' 0.52, ' spoon' 0.40, ' chair' 0.04, ' stone' 0.00, ' spoons' 0.00
+...'\n- justice\n- hammer\n- spoon\n\nThe most concrete is:' -> ' hammer' 0.68, ' spoon' 0.05, ' bicycle' 0.04, ' justice' 0.04, ' hors' 0.02
+...'on\n- notion\n- dog\n- freedom\n\nThe most concrete is:' -> ' dog' 0.83, ' notion' 0.06, ' spoon' 0.03, ' idea' 0.01, ' freedom' 0.01
+...'ce\n- whereas\n- spoon\n- idea\n\nThe most concrete is:' -> ' spoon' 0.71, ' idea' 0.07, ' consequence' 0.04, ' whereas' 0.02, ' sp' 0.00
+...'ief\n- freedom\n- chair\n- dog\n\nThe most concrete is:' -> ' dog' 0.33, ' freedom' 0.29, ' belief' 0.17, ' chair' 0.09, ' free' 0.02
+...'ion\n- dog\n- justice\n- spoon\n\nThe most concrete is:' -> ' dog' 0.89, ' spoon' 0.02, ' notion' 0.02, ' justice' 0.01, ' idea' 0.00
+...'- dog\n- consequence\n- truth\n\nThe most concrete is:' -> ' dog' 0.63, ' hammer' 0.14, ' truth' 0.07, ' consequence' 0.02, ' hamm' 0.00
+...'n\n- whereas\n- bicycle\n- dog\n\nThe most concrete is:' -> ' bicycle' 0.45, ' dog' 0.28, ' lemon' 0.13, ' whereas' 0.02, ' banana' 0.01
+Label tokens [[' dog'], [' banana'], [' rock'], [' idea']].
+Label tokens [[' bicycle'], [' whereas'], [' notion'], [' idea']].
+Label tokens [[' justice'], [' bicycle'], [' spoon'], [' truth']].
+Label tokens [[' rock'], [' bicycle'], [' lemon'], [' belief']].
+Label tokens [[' chair'], [' bicycle'], [' freedom'], [' consequence']].
+Label tokens [[' bicycle'], [' hammer'], [' banana'], [' dog']].
+Label tokens [[' justice'], [' hammer'], [' rock'], [' notion']].
+Label tokens [[' rock'], [' freedom'], [' banana'], [' truth']].
+...' dog\n- banana\n- rock\n- idea\n\nThe most concrete is:' -> ' banana' 0.53, ' dog' 0.25, ' rock' 0.15, ' idea' 0.02, ' apple' 0.00
+...'e\n- whereas\n- notion\n- idea\n\nThe most concrete is:' -> ' bicycle' 0.54, ' notion' 0.08, ' idea' 0.06, ' whereas' 0.06, ' bike' 0.03
+...'e\n- bicycle\n- spoon\n- truth\n\nThe most concrete is:' -> ' spoon' 0.50, ' justice' 0.13, ' truth' 0.13, ' bicycle' 0.02, ' bread' 0.01
+...'\n- bicycle\n- lemon\n- belief\n\nThe most concrete is:' -> ' rock' 0.72, ' lemon' 0.07, ' bicycle' 0.06, ' belief' 0.00, ' bike' 0.00
+...'cle\n- freedom\n- consequence\n\nThe most concrete is:' -> ' bicycle' 0.54, ' chair' 0.17, ' freedom' 0.12, ' bike' 0.02, ' free' 0.01
+...'cle\n- hammer\n- banana\n- dog\n\nThe most concrete is:' -> ' banana' 0.57, ' bicycle' 0.21, ' dog' 0.10, ' hammer' 0.05, ' bike' 0.01
+...'ce\n- hammer\n- rock\n- notion\n\nThe most concrete is:' -> ' hammer' 0.58, ' rock' 0.31, ' notion' 0.02, ' justice' 0.02, ' hamm' 0.02
+...'\n- freedom\n- banana\n- truth\n\nThe most concrete is:' -> ' rock' 0.58, ' banana' 0.24, ' freedom' 0.10, ' truth' 0.03, ' fruit' 0.00
+Label tokens [[' consequence'], [' rock'], [' lemon'], [' idea']].
+Label tokens [[' chair'], [' rock'], [' belief'], [' bicycle']].
+Label tokens [[' whereas'], [' spoon'], [' rock'], [' dog']].
+Label tokens [[' bicycle'], [' lemon'], [' freedom'], [' dog']].
+Label tokens [[' consequence'], [' truth'], [' lemon'], [' notion']].
+Label tokens [[' lemon'], [' whereas'], [' idea'], [' spoon']].
+Label tokens [[' hammer'], [' justice'], [' lemon'], [' chair']].
+Label tokens [[' banana'], [' lemon'], [' rock'], [' belief']].
+...'uence\n- rock\n- lemon\n- idea\n\nThe most concrete is:' -> ' rock' 0.83, ' lemon' 0.05, ' idea' 0.03, ' consequence' 0.01, ' le' 0.00
+...'r\n- rock\n- belief\n- bicycle\n\nThe most concrete is:' -> ' rock' 0.47, ' chair' 0.41, ' bicycle' 0.03, ' bike' 0.01, ' belief' 0.00
+...'hereas\n- spoon\n- rock\n- dog\n\nThe most concrete is:' -> ' rock' 0.48, ' spoon' 0.43, ' dog' 0.04, ' whereas' 0.01, ' sp' 0.00
+...'cle\n- lemon\n- freedom\n- dog\n\nThe most concrete is:' -> ' bicycle' 0.55, ' dog' 0.20, ' lemon' 0.10, ' freedom' 0.01, ' bike' 0.01
+...'ce\n- truth\n- lemon\n- notion\n\nThe most concrete is:' -> ' lemon' 0.47, ' truth' 0.20, ' notion' 0.05, ' lem' 0.03, ' consequence' 0.03
+...'on\n- whereas\n- idea\n- spoon\n\nThe most concrete is:' -> ' lemon' 0.68, ' spoon' 0.20, ' idea' 0.02, ' le' 0.01, ' whereas' 0.00
+...'r\n- justice\n- lemon\n- chair\n\nThe most concrete is:' -> ' hammer' 0.32, ' chair' 0.22, ' lemon' 0.17, ' justice' 0.03, ' hamm' 0.02
+...'ana\n- lemon\n- rock\n- belief\n\nThe most concrete is:' -> ' rock' 0.45, ' banana' 0.40, ' lemon' 0.08, ' fruit' 0.01, ' belief' 0.01
+Label tokens [[' notion'], [' justice'], [' whereas'], [' hammer']].
+Label tokens [[' justice'], [' spoon'], [' consequence'], [' rock']].
+Label tokens [[' chair'], [' truth'], [' idea'], [' justice']].
+Label tokens [[' belief'], [' bicycle'], [' justice'], [' dog']].
+Label tokens [[' freedom'], [' lemon'], [' banana'], [' justice']].
+Label tokens [[' idea'], [' banana'], [' truth'], [' dog']].
+Label tokens [[' idea'], [' chair'], [' spoon'], [' hammer']].
+Label tokens [[' notion'], [' idea'], [' whereas'], [' justice']].
+...' justice\n- whereas\n- hammer\n\nThe most concrete is:' -> ' hammer' 0.70, ' justice' 0.07, ' notion' 0.04, ' hamm' 0.01, ' whereas' 0.01
+...' spoon\n- consequence\n- rock\n\nThe most concrete is:' -> ' spoon' 0.53, ' rock' 0.41, ' justice' 0.01, ' consequence' 0.01, ' spoons' 0.00
+...'ir\n- truth\n- idea\n- justice\n\nThe most concrete is:' -> ' chair' 0.59, ' truth' 0.28, ' idea' 0.06, ' justice' 0.01, ' chairs' 0.00
+...'f\n- bicycle\n- justice\n- dog\n\nThe most concrete is:' -> ' dog' 0.65, ' justice' 0.11, ' bicycle' 0.09, ' belief' 0.03, ' bike' 0.01
+...'\n- lemon\n- banana\n- justice\n\nThe most concrete is:' -> ' freedom' 0.30, ' banana' 0.23, ' lemon' 0.14, ' justice' 0.11, ' liberty' 0.04
+...'idea\n- banana\n- truth\n- dog\n\nThe most concrete is:' -> ' banana' 0.70, ' dog' 0.12, ' idea' 0.08, ' truth' 0.05, ' apple' 0.00
+...'ea\n- chair\n- spoon\n- hammer\n\nThe most concrete is:' -> ' chair' 0.48, ' spoon' 0.22, ' idea' 0.14, ' hammer' 0.05, ' the' 0.00
+...'\n- idea\n- whereas\n- justice\n\nThe most concrete is:' -> ' idea' 0.31, ' notion' 0.24, ' whereas' 0.05, ' justice' 0.03, ' concept' 0.02
+Label tokens [[' belief'], [' rock'], [' lemon'], [' idea']].
+Label tokens [[' consequence'], [' idea'], [' bicycle'], [' freedom']].
+Label tokens [[' banana'], [' rock'], [' freedom'], [' spoon']].
+Label tokens [[' bicycle'], [' whereas'], [' notion'], [' freedom']].
+Label tokens [[' idea'], [' consequence'], [' freedom'], [' lemon']].
+Label tokens [[' freedom'], [' hammer'], [' justice'], [' chair']].
+Label tokens [[' dog'], [' freedom'], [' truth'], [' belief']].
+Label tokens [[' rock'], [' truth'], [' notion'], [' bicycle']].
+...'elief\n- rock\n- lemon\n- idea\n\nThe most concrete is:' -> ' rock' 0.79, ' lemon' 0.06, ' idea' 0.04, ' belief' 0.04, ' le' 0.01
+...'\n- idea\n- bicycle\n- freedom\n\nThe most concrete is:' -> ' bicycle' 0.37, ' freedom' 0.22, ' idea' 0.20, ' consequence' 0.02, ' free' 0.02
+...'na\n- rock\n- freedom\n- spoon\n\nThe most concrete is:' -> ' banana' 0.53, ' rock' 0.41, ' spoon' 0.03, ' bananas' 0.00, ' freedom' 0.00
+...' whereas\n- notion\n- freedom\n\nThe most concrete is:' -> ' bicycle' 0.49, ' freedom' 0.16, ' whereas' 0.08, ' liberty' 0.02, ' bike' 0.02
+...'nsequence\n- freedom\n- lemon\n\nThe most concrete is:' -> ' idea' 0.30, ' freedom' 0.21, ' lemon' 0.12, ' liberty' 0.04, ' consequence' 0.04
+...'\n- hammer\n- justice\n- chair\n\nThe most concrete is:' -> ' chair' 0.31, ' hammer' 0.24, ' freedom' 0.24, ' justice' 0.07, ' free' 0.01
+...'\n- freedom\n- truth\n- belief\n\nThe most concrete is:' -> ' freedom' 0.55, ' dog' 0.34, ' truth' 0.05, ' free' 0.01, ' belief' 0.01
+...'\n- truth\n- notion\n- bicycle\n\nThe most concrete is:' -> ' rock' 0.83, ' truth' 0.06, ' bicycle' 0.04, ' notion' 0.01, ' bike' 0.00
+Label tokens [[' truth'], [' belief'], [' idea'], [' chair']].
+Label tokens [[' truth'], [' consequence'], [' whereas'], [' spoon']].
+Label tokens [[' truth'], [' freedom'], [' hammer'], [' lemon']].
+Label tokens [[' justice'], [' truth'], [' banana'], [' dog']].
+Label tokens [[' bicycle'], [' belief'], [' chair'], [' justice']].
+Label tokens [[' belief'], [' spoon'], [' dog'], [' whereas']].
+Label tokens [[' idea'], [' notion'], [' belief'], [' truth']].
+Label tokens [[' belief'], [' consequence'], [' rock'], [' freedom']].
+...'uth\n- belief\n- idea\n- chair\n\nThe most concrete is:' -> ' chair' 0.46, ' truth' 0.24, ' idea' 0.17, ' belief' 0.05, ' true' 0.00
+...'nsequence\n- whereas\n- spoon\n\nThe most concrete is:' -> ' spoon' 0.83, ' truth' 0.05, ' consequence' 0.03, ' whereas' 0.01, ' spoons' 0.00
+...'\n- freedom\n- hammer\n- lemon\n\nThe most concrete is:' -> ' truth' 0.46, ' freedom' 0.13, ' lemon' 0.12, ' hammer' 0.09, ' free' 0.01
+...'tice\n- truth\n- banana\n- dog\n\nThe most concrete is:' -> ' banana' 0.64, ' dog' 0.21, ' justice' 0.05, ' truth' 0.04, ' black' 0.00
+...'\n- belief\n- chair\n- justice\n\nThe most concrete is:' -> ' chair' 0.47, ' bicycle' 0.12, ' belief' 0.10, ' justice' 0.06, ' bike' 0.02
+...'ief\n- spoon\n- dog\n- whereas\n\nThe most concrete is:' -> ' spoon' 0.66, ' dog' 0.24, ' whereas' 0.01, ' belief' 0.01, ' sp' 0.00
+...'a\n- notion\n- belief\n- truth\n\nThe most concrete is:' -> ' idea' 0.63, ' truth' 0.16, ' belief' 0.10, ' notion' 0.05, ' thought' 0.01
+...'onsequence\n- rock\n- freedom\n\nThe most concrete is:' -> ' rock' 0.84, ' freedom' 0.09, ' belief' 0.02, ' consequence' 0.01, ' free' 0.01
+Label tokens [[' hammer'], [' banana'], [' lemon'], [' belief']].
+Label tokens [[' chair'], [' rock'], [' notion'], [' belief']].
+Label tokens [[' whereas'], [' truth'], [' notion'], [' bicycle']].
+Label tokens [[' notion'], [' banana'], [' consequence'], [' hammer']].
+Label tokens [[' dog'], [' idea'], [' justice'], [' notion']].
+Label tokens [[' freedom'], [' lemon'], [' notion'], [' spoon']].
+Label tokens [[' consequence'], [' spoon'], [' belief'], [' hammer']].
+Label tokens [[' dog'], [' notion'], [' idea'], [' consequence']].
+...'r\n- banana\n- lemon\n- belief\n\nThe most concrete is:' -> ' banana' 0.81, ' lemon' 0.05, ' hammer' 0.03, ' belief' 0.01, ' hamm' 0.00
+...'ir\n- rock\n- notion\n- belief\n\nThe most concrete is:' -> ' rock' 0.60, ' chair' 0.36, ' notion' 0.01, ' belief' 0.00, ' stone' 0.00
+...'\n- truth\n- notion\n- bicycle\n\nThe most concrete is:' -> ' truth' 0.37, ' whereas' 0.20, ' bicycle' 0.16, ' notion' 0.02, ' although' 0.01
+...'nana\n- consequence\n- hammer\n\nThe most concrete is:' -> ' banana' 0.85, ' notion' 0.02, ' hammer' 0.01, ' consequence' 0.01, ' bananas' 0.01
+...'g\n- idea\n- justice\n- notion\n\nThe most concrete is:' -> ' dog' 0.53, ' idea' 0.32, ' justice' 0.04, ' notion' 0.01, ' concept' 0.00
+...'om\n- lemon\n- notion\n- spoon\n\nThe most concrete is:' -> ' lemon' 0.70, ' freedom' 0.03, ' notion' 0.02, ' spoon' 0.02, ' liberty' 0.02
+...'e\n- spoon\n- belief\n- hammer\n\nThe most concrete is:' -> ' spoon' 0.94, ' hammer' 0.02, ' consequence' 0.00, ' belief' 0.00, ' sp' 0.00
+...'notion\n- idea\n- consequence\n\nThe most concrete is:' -> ' dog' 0.54, ' idea' 0.26, ' notion' 0.09, ' concept' 0.01, ' consequence' 0.00
+Label tokens [[' truth'], [' consequence'], [' banana'], [' rock']].
+Label tokens [[' freedom'], [' consequence'], [' lemon'], [' justice']].
+Label tokens [[' chair'], [' consequence'], [' whereas'], [' bicycle']].
+Label tokens [[' spoon'], [' rock'], [' whereas'], [' consequence']].
+Label tokens [[' belief'], [' justice'], [' whereas'], [' dog']].
+Label tokens [[' truth'], [' freedom'], [' lemon'], [' whereas']].
+Label tokens [[' chair'], [' hammer'], [' banana'], [' whereas']].
+Label tokens [[' notion'], [' bicycle'], [' whereas'], [' idea']].
+...'consequence\n- banana\n- rock\n\nThe most concrete is:' -> ' banana' 0.83, ' rock' 0.11, ' truth' 0.02, ' fruit' 0.00, ' bananas' 0.00
+...'nsequence\n- lemon\n- justice\n\nThe most concrete is:' -> ' freedom' 0.25, ' lemon' 0.15, ' justice' 0.13, ' liberty' 0.06, ' consequence' 0.05
+...'equence\n- whereas\n- bicycle\n\nThe most concrete is:' -> ' chair' 0.45, ' bicycle' 0.31, ' consequence' 0.06, ' whereas' 0.02, ' bike' 0.01
+...'ock\n- whereas\n- consequence\n\nThe most concrete is:' -> ' rock' 0.75, ' spoon' 0.21, ' whereas' 0.01, ' stone' 0.00, ' sp' 0.00
+...'f\n- justice\n- whereas\n- dog\n\nThe most concrete is:' -> ' dog' 0.68, ' belief' 0.08, ' whereas' 0.06, ' justice' 0.02, ' black' 0.01
+...'- freedom\n- lemon\n- whereas\n\nThe most concrete is:' -> ' lemon' 0.29, ' truth' 0.26, ' freedom' 0.23, ' whereas' 0.02, ' liberty' 0.01
+...'- hammer\n- banana\n- whereas\n\nThe most concrete is:' -> ' banana' 0.79, ' chair' 0.11, ' hammer' 0.03, ' bananas' 0.00, ' the' 0.00
+...'\n- bicycle\n- whereas\n- idea\n\nThe most concrete is:' -> ' bicycle' 0.65, ' idea' 0.06, ' notion' 0.05, ' bike' 0.03, ' whereas' 0.03

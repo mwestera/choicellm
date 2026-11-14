@@ -6,7 +6,6 @@ Loading model on device: cpu
 WARNING: No CUDA GPU available to PyTorch, running on CPU (this can be very slow). If you do have an NVIDIA GPU, your installed PyTorch build likely does not match your driver: a torch built for a newer CUDA than your driver supports silently falls back to CPU. Install a matching build from https://pytorch.org/get-started/locally/ (check your driver's max CUDA version with `nvidia-smi`).
 HTTP Request: GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M-Instruct "HTTP/1.1 200 OK"
 HTTP Request: GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M-Instruct "HTTP/1.1 200 OK"
-[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
 -------
 [
   {
@@ -67,5 +66,20 @@ HTTP Request: GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M-I
   }
 ]
 -------
-WARNING: Choice label '1' is a token-prefix of label '10' for this tokenizer, so the probability of '1' will be overestimated. Consider labels that do not overlap (e.g. a 0-9 scale, or letters).
-Appending [] to the prompt; scoring label tokens [['1'], ['2'], ['3'], ['4'], ['5'], ['6'], ['7'], ['8'], ['9'], ['1', '0']]
+Label tokens [['1'], ['2'], ['3'], ['4'], ['5'], ['6'], ['7'], ['8'], ['9'], ['1', '0']].
+...'ase: hammer\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.85, '9' 0.04, '5' 0.03, '7' 0.02, '0' 0.02 | +'1' -> '0' 0.63, '<|im_end|>' 0.34, '1' 0.02, '2' 0.01, '5' 0.00
+...'ase: banana\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.85, '9' 0.04, '5' 0.03, '0' 0.02, '7' 0.02 | +'1' -> '0' 0.63, '<|im_end|>' 0.34, '1' 0.02, '2' 0.01, '5' 0.00
+...'rase: chair\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.86, '9' 0.04, '5' 0.03, '7' 0.02, '8' 0.01 | +'1' -> '0' 0.66, '<|im_end|>' 0.31, '1' 0.02, '2' 0.01, '5' 0.00
+...'rase: spoon\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.87, '9' 0.03, '5' 0.03, '0' 0.02, '7' 0.02 | +'1' -> '0' 0.58, '<|im_end|>' 0.40, '1' 0.01, '2' 0.01, '5' 0.00
+...'phrase: dog\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.84, '9' 0.05, '5' 0.03, '7' 0.02, '8' 0.01 | +'1' -> '0' 0.66, '<|im_end|>' 0.31, '1' 0.02, '2' 0.01, '5' 0.00
+...'se: bicycle\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.86, '9' 0.04, '5' 0.03, '7' 0.02, '8' 0.01 | +'1' -> '0' 0.68, '<|im_end|>' 0.28, '1' 0.02, '2' 0.01, '5' 0.00
+...'hrase: rock\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.88, '9' 0.03, '5' 0.03, '7' 0.02, '0' 0.01 | +'1' -> '0' 0.60, '<|im_end|>' 0.37, '1' 0.02, '2' 0.01, '5' 0.00
+...'rase: lemon\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.83, '9' 0.04, '5' 0.03, '0' 0.02, '7' 0.02 | +'1' -> '0' 0.57, '<|im_end|>' 0.40, '1' 0.02, '2' 0.01, '5' 0.00
+...'se: justice\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.87, '9' 0.04, '5' 0.03, '7' 0.02, '8' 0.01 | +'1' -> '0' 0.66, '<|im_end|>' 0.31, '1' 0.02, '2' 0.01, '5' 0.00
+...'hrase: idea\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.88, '5' 0.03, '9' 0.03, '7' 0.02, '2' 0.01 | +'1' -> '0' 0.63, '<|im_end|>' 0.34, '1' 0.02, '2' 0.01, '5' 0.00
+...'se: freedom\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.89, '9' 0.03, '5' 0.03, '7' 0.01, '8' 0.01 | +'1' -> '0' 0.60, '<|im_end|>' 0.37, '1' 0.02, '2' 0.01, '5' 0.00
+...'rase: truth\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.91, '9' 0.02, '5' 0.02, '7' 0.01, '2' 0.01 | +'1' -> '0' 0.63, '<|im_end|>' 0.34, '1' 0.02, '2' 0.01, '5' 0.00
+...'ase: belief\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.91, '5' 0.02, '9' 0.02, '7' 0.01, '2' 0.01 | +'1' -> '0' 0.60, '<|im_end|>' 0.37, '1' 0.02, '2' 0.01, '5' 0.00
+...'ase: notion\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.89, '5' 0.03, '9' 0.03, '7' 0.01, '2' 0.01 | +'1' -> '0' 0.61, '<|im_end|>' 0.37, '1' 0.01, '2' 0.01, '5' 0.00
+...'consequence\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.87, '9' 0.03, '5' 0.03, '7' 0.01, '8' 0.01 | +'1' -> '0' 0.61, '<|im_end|>' 0.37, '1' 0.02, '2' 0.01, '5' 0.00
+...'se: whereas\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.90, '5' 0.03, '9' 0.02, '0' 0.01, '7' 0.01 | +'1' -> '<|im_end|>' 0.49, '0' 0.49, '1' 0.01, '2' 0.01, '5' 0.00

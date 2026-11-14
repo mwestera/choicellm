@@ -7,7 +7,6 @@ Loading model on device: cpu
 WARNING: No CUDA GPU available to PyTorch, running on CPU (this can be very slow). If you do have an NVIDIA GPU, your installed PyTorch build likely does not match your driver: a torch built for a newer CUDA than your driver supports silently falls back to CPU. Install a matching build from https://pytorch.org/get-started/locally/ (check your driver's max CUDA version with `nvidia-smi`).
 HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 200 OK"
 HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 200 OK"
-[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
 -------
 [
   {
@@ -45,5 +44,85 @@ HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 20
 ]
 -------
 Will do 5 comparisons per input line.
-Appending [] to the prompt; scoring label tokens [['A'], ['B'], ['C'], ['D']]
+Label tokens [['A'], ['B'], ['C'], ['D']].
 Note: the cached prompt start is not an exact token-prefix of the prompt; using only the matching part of the cache.
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.54, 'A' 0.42, 'C' 0.03, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.81, 'A' 0.18, 'C' 0.01, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.66, 'A' 0.31, 'C' 0.02, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.90, 'B' 0.09, 'C' 0.01, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.54, 'B' 0.42, 'C' 0.03, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.71, 'B' 0.26, 'C' 0.02, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.62, 'A' 0.37, 'C' 0.01, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.83, 'A' 0.11, 'C' 0.04, 'D' 0.02, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.58, 'C' 0.27, 'A' 0.15, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.76, 'B' 0.22, 'C' 0.02, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.60, 'A' 0.36, 'C' 0.03, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.76, 'B' 0.22, 'C' 0.03, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.75, 'C' 0.15, 'A' 0.10, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.75, 'A' 0.22, 'C' 0.03, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.46, 'A' 0.36, 'C' 0.17, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.79, 'B' 0.18, 'C' 0.02, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.81, 'B' 0.18, 'C' 0.01, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.72, 'B' 0.27, 'C' 0.01, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.55, 'B' 0.43, 'C' 0.01, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.50, 'A' 0.39, 'C' 0.10, 'D' 0.02, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.50, 'A' 0.39, 'C' 0.10, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.55, 'A' 0.43, 'C' 0.01, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.61, 'A' 0.29, 'C' 0.09, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.66, 'B' 0.31, 'C' 0.03, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.54, 'B' 0.42, 'C' 0.03, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.47, 'A' 0.29, 'C' 0.22, 'D' 0.02, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.75, 'A' 0.19, 'C' 0.05, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.47, 'B' 0.47, 'C' 0.05, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.83, 'B' 0.14, 'C' 0.02, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.85, 'B' 0.11, 'C' 0.04, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.71, 'A' 0.26, 'C' 0.02, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.54, 'B' 0.42, 'C' 0.03, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.58, 'A' 0.35, 'C' 0.05, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.89, 'B' 0.09, 'C' 0.01, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.71, 'A' 0.26, 'C' 0.02, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.71, 'B' 0.26, 'C' 0.02, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.49, 'A' 0.38, 'C' 0.11, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.47, 'B' 0.47, 'C' 0.05, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.47, 'A' 0.47, 'C' 0.06, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.72, 'B' 0.26, 'C' 0.01, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.61, 'A' 0.37, 'C' 0.01, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.83, 'A' 0.11, 'C' 0.03, 'D' 0.03, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.71, 'B' 0.26, 'C' 0.03, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.76, 'A' 0.22, 'C' 0.02, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.72, 'A' 0.26, 'C' 0.02, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.48, 'B' 0.48, 'C' 0.03, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.48, 'A' 0.48, 'C' 0.03, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.67, 'A' 0.32, 'C' 0.01, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.64, 'A' 0.30, 'C' 0.05, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.51, 'A' 0.40, 'C' 0.08, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.77, 'B' 0.22, 'C' 0.01, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.54, 'A' 0.33, 'C' 0.12, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.55, 'B' 0.43, 'C' 0.01, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.61, 'A' 0.37, 'C' 0.01, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.48, 'A' 0.48, 'C' 0.03, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.58, 'A' 0.35, 'C' 0.06, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.46, 'B' 0.46, 'C' 0.07, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.66, 'A' 0.31, 'C' 0.01, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.55, 'B' 0.43, 'C' 0.02, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.45, 'C' 0.35, 'A' 0.19, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.55, 'B' 0.43, 'C' 0.03, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.72, 'A' 0.26, 'C' 0.01, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.49, 'A' 0.49, 'C' 0.02, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.73, 'A' 0.21, 'C' 0.06, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.67, 'A' 0.32, 'C' 0.01, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.73, 'B' 0.21, 'C' 0.06, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.63, 'A' 0.30, 'C' 0.06, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.71, 'A' 0.26, 'C' 0.02, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.55, 'A' 0.43, 'C' 0.02, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.67, 'A' 0.25, 'C' 0.07, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.67, 'A' 0.32, 'C' 0.01, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.55, 'A' 0.23, 'C' 0.20, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.43, 'C' 0.33, 'A' 0.23, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.67, 'A' 0.19, 'C' 0.13, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.67, 'B' 0.32, 'C' 0.01, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.54, 'A' 0.42, 'C' 0.03, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.66, 'A' 0.31, 'C' 0.02, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.49, 'A' 0.38, 'C' 0.12, 'D' 0.01, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'A' 0.80, 'B' 0.18, 'C' 0.02, 'D' 0.00, '**' 0.00
+...' these is the most concrete (choose from A/B/C/D)?' -> 'B' 0.60, 'A' 0.37, 'C' 0.02, 'D' 0.01, '**' 0.00

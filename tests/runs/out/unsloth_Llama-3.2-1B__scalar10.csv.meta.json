@@ -1,0 +1,44 @@
+{
+  "choicellm_version": "0.4.0",
+  "started": "2026-11-14T13:21:49",
+  "settings": {
+    "model": "unsloth/Llama-3.2-1B",
+    "base_url": null,
+    "openai": false,
+    "tokenizer": null,
+    "dtype": "bfloat16",
+    "batch_size": null,
+    "prompt": "/workspace/tests/runs/prompts/scalar10.json",
+    "prompt_sha256": "246a6f0a86a86927ca0e21940b211c1843153bacfee47304111f34db397be428",
+    "input": "/workspace/tests/runs/items.txt",
+    "input_bytes": 110,
+    "csv": false,
+    "newlines": false,
+    "compare_to": null,
+    "n_comparisons": 100,
+    "all_positions": false,
+    "compare_deterministic": false,
+    "seed": 1
+  },
+  "mode": "scalar",
+  "labels": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10"
+  ],
+  "backend": {
+    "class": "TransformersBackend",
+    "batch_size": 8,
+    "dtype": "torch.bfloat16",
+    "device": "cpu"
+  },
+  "n_items_done": 16,
+  "last_written": "2026-11-14T13:21:58"
+}

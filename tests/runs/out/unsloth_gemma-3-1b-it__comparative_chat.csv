@@ -40,7 +40,7 @@ target_id,comparison_id,position,target,choices,pred,prob,probs
 7,3,2,lemon,hammer;justice;lemon;chair,hammer,0.000909,0.997057;0.001925;0.000909;0.000109
 7,4,1,lemon,banana;lemon;rock;belief,banana,0.000552,0.998204;0.000552;0.001169;7.5e-05
 8,0,1,justice,notion;justice;whereas;hammer,notion,0.001499,0.997154;0.001499;0.001168;0.000179
-8,1,0,justice,justice;spoon;consequence;rock,justice,0.997618,0.997618;0.001168;0.001168;4.5e-05
+8,1,0,justice,justice;spoon;consequence;rock,justice,0.997619,0.997619;0.001168;0.001168;4.5e-05
 8,2,3,justice,chair;truth;idea;justice,chair,0.0002,0.985201;0.000545;0.014053;0.0002
 8,3,2,justice,belief;bicycle;justice;dog,belief,0.002467,0.995183;0.001921;0.002467;0.000429
 8,4,3,justice,freedom;lemon;banana;justice,freedom,0.000229,0.994011;0.003585;0.002174;0.000229

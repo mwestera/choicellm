@@ -8,7 +8,6 @@ Loading model on device: cpu
 WARNING: No CUDA GPU available to PyTorch, running on CPU (this can be very slow). If you do have an NVIDIA GPU, your installed PyTorch build likely does not match your driver: a torch built for a newer CUDA than your driver supports silently falls back to CPU. Install a matching build from https://pytorch.org/get-started/locally/ (check your driver's max CUDA version with `nvidia-smi`).
 HTTP Request: GET https://huggingface.co/api/models/unsloth/Llama-3.2-1B "HTTP/1.1 200 OK"
 HTTP Request: GET https://huggingface.co/api/models/unsloth/Llama-3.2-1B "HTTP/1.1 200 OK"
-[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
 -------
 # Concrete vs. abstract
 
@@ -56,4 +55,20 @@ Word/phrase: {}
 
 Concreteness rating (on scale 1-10):
 -------
-Appending ['Ġ'] to the prompt; scoring label tokens [['1'], ['2'], ['3'], ['4'], ['5'], ['6'], ['7'], ['8'], ['9'], ['10']]
+Label tokens [['1'], ['2'], ['3'], ['4'], ['5'], ['6'], ['7'], ['8'], ['9'], ['10']], after appending ' ' to the prompt.
+...'rase: hammer\n\nConcreteness rating (on scale 1-10):' +' ' -> '10' 0.41, '1' 0.17, '2' 0.09, '3' 0.08, '8' 0.06
+...'rase: banana\n\nConcreteness rating (on scale 1-10):' +' ' -> '10' 0.43, '1' 0.14, '2' 0.08, '3' 0.07, '8' 0.06
+...'hrase: chair\n\nConcreteness rating (on scale 1-10):' +' ' -> '10' 0.39, '1' 0.14, '2' 0.10, '3' 0.09, '8' 0.06
+...'hrase: spoon\n\nConcreteness rating (on scale 1-10):' +' ' -> '10' 0.37, '1' 0.17, '2' 0.11, '3' 0.08, '8' 0.06
+...'/phrase: dog\n\nConcreteness rating (on scale 1-10):' +' ' -> '10' 0.53, '1' 0.15, '2' 0.07, '3' 0.06, '8' 0.04
+...'ase: bicycle\n\nConcreteness rating (on scale 1-10):' +' ' -> '10' 0.40, '1' 0.10, '8' 0.08, '3' 0.08, '2' 0.08
+...'phrase: rock\n\nConcreteness rating (on scale 1-10):' +' ' -> '10' 0.46, '1' 0.13, '2' 0.07, '8' 0.06, '3' 0.06
+...'hrase: lemon\n\nConcreteness rating (on scale 1-10):' +' ' -> '10' 0.43, '1' 0.14, '2' 0.08, '3' 0.07, '8' 0.06
+...'ase: justice\n\nConcreteness rating (on scale 1-10):' +' ' -> '10' 0.28, '1' 0.17, '2' 0.12, '3' 0.10, '8' 0.07
+...'phrase: idea\n\nConcreteness rating (on scale 1-10):' +' ' -> '10' 0.27, '1' 0.18, '2' 0.13, '3' 0.11, '4' 0.07
+...'ase: freedom\n\nConcreteness rating (on scale 1-10):' +' ' -> '10' 0.36, '1' 0.17, '2' 0.09, '3' 0.08, '8' 0.07
+...'hrase: truth\n\nConcreteness rating (on scale 1-10):' +' ' -> '10' 0.36, '1' 0.19, '2' 0.09, '3' 0.08, '8' 0.06
+...'rase: belief\n\nConcreteness rating (on scale 1-10):' +' ' -> '10' 0.24, '1' 0.21, '2' 0.15, '3' 0.10, '4' 0.07
+...'rase: notion\n\nConcreteness rating (on scale 1-10):' +' ' -> '10' 0.24, '1' 0.19, '2' 0.13, '3' 0.12, '4' 0.07
+...' consequence\n\nConcreteness rating (on scale 1-10):' +' ' -> '10' 0.24, '1' 0.18, '2' 0.13, '3' 0.11, '4' 0.08
+...'ase: whereas\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.41, '2' 0.19, '10' 0.13, '3' 0.09, '4' 0.05

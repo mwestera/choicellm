@@ -1,0 +1,41 @@
+{
+  "choicellm_version": "0.4.0",
+  "started": "2026-11-14T13:13:26",
+  "settings": {
+    "model": "qwen3-30b-a3b-base-q8-llamacpp",
+    "base_url": "http://172.18.0.1:8080/v1",
+    "openai": false,
+    "tokenizer": null,
+    "dtype": null,
+    "batch_size": 16,
+    "prompt": "/workspace/tests/runs/prompts/comparative.json",
+    "prompt_sha256": "ec652d9ed9e2ea739c9a30c07f9d2fd97132fa9ebd65dd2b1d4888c544ddceba",
+    "input": "/workspace/tests/runs/items.txt",
+    "input_bytes": 110,
+    "csv": false,
+    "newlines": false,
+    "compare_to": null,
+    "n_comparisons": 5,
+    "all_positions": false,
+    "compare_deterministic": false,
+    "seed": 1
+  },
+  "mode": "comparative",
+  "labels": [
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "backend": {
+    "class": "OpenAICompatibleBackend",
+    "batch_size": 16,
+    "server": {
+      "build_info": "b10766-9400c8946",
+      "total_slots": 16,
+      "model_path": "/home/matthijs/.cache/huggingface/hub/models--mradermacher--Qwen3-30B-A3B-Base-GGUF/snapshots/c8063198732762d149f728f1e05021eeb3df95d1/Qwen3-30B-A3B-Base.Q8_0.gguf"
+    }
+  },
+  "n_items_done": 80,
+  "last_written": "2026-11-14T13:13:37"
+}

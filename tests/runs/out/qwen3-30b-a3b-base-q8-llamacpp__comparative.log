@@ -44,197 +44,199 @@ The most concrete is (choose from A/B/C/D):
 Will do 5 comparisons per input line.
 Label tokens [[' A'], [' B'], [' C'], [' D']].
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.64, ' A' 0.35, ' B' 0.00, ' C' 0.00, ' ?\n\n' 0.00
+...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.63, ' A' 0.36, ' B' 0.00, ' C' 0.00, ' ?\n\n' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.67, ' D' 0.32, ' A' 0.00, ' C' 0.00, ' ?\n\n' 0.00
+...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.64, ' D' 0.35, ' A' 0.00, ' C' 0.00, ' ?\n\n' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'stice\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.47, ' A' 0.46, ' D' 0.05, ' B' 0.01, ' ?\n\n' 0.00
+...'stice\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.47, ' C' 0.47, ' D' 0.04, ' B' 0.01, ' ?\n\n' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.55, ' C' 0.24, ' A' 0.11, ' B' 0.08, ' None' 0.00
+...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.53, ' C' 0.25, ' A' 0.10, ' B' 0.10, ' ?\n\n' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'chair\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.97, ' D' 0.02, ' A' 0.00, ' B' 0.00, ' ' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'anana\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.56, ' A' 0.29, ' C' 0.10, ' B' 0.03, ' ?\n\n' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'anana\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.62, ' A' 0.36, ' B' 0.00, ' C' 0.00, ' ?\n\n' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.63, ' D' 0.36, ' C' 0.00, ' A' 0.00, ' ?\n\n' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' rock\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.90, ' D' 0.09, ' A' 0.00, ' B' 0.00, ' ?\n\n' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.60, ' D' 0.30, ' A' 0.05, ' C' 0.03, ' ?\n\n' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'ereas\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.50, ' A' 0.49, ' D' 0.00, ' C' 0.00, ' ?\n\n' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' rock\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.68, ' A' 0.18, ' B' 0.11, ' C' 0.02, ' None' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'cycle\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.83, ' D' 0.12, ' C' 0.04, ' A' 0.01, ' ?\n\n' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'chair\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.99, ' C' 0.00, ' A' 0.00, ' B' 0.00, ' ' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'chair\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.85, ' D' 0.14, ' A' 0.00, ' B' 0.00, ' ' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.54, ' A' 0.27, ' B' 0.10, ' C' 0.07, ' ?\n\n' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.63, ' A' 0.36, ' B' 0.00, ' C' 0.00, ' ?\n\n' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.69, ' D' 0.30, ' C' 0.00, ' A' 0.00, ' ?\n\n' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 ...'chair\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.97, ' D' 0.02, ' A' 0.01, ' B' 0.00, ' ' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'anana\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.55, ' A' 0.31, ' C' 0.10, ' B' 0.04, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'anana\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.64, ' A' 0.35, ' B' 0.00, ' C' 0.00, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.67, ' D' 0.32, ' C' 0.00, ' A' 0.00, ' \n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.64, ' A' 0.35, ' B' 0.00, ' C' 0.00, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'stice\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.48, ' C' 0.44, ' D' 0.06, ' B' 0.01, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.63, ' D' 0.36, ' A' 0.00, ' C' 0.00, ' ?\n\n' 0.00
-...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.55, ' C' 0.22, ' B' 0.11, ' A' 0.10, ' None' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'chair\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.97, ' D' 0.02, ' A' 0.01, ' B' 0.00, ' ' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'anana\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.63, ' A' 0.36, ' B' 0.00, ' C' 0.00, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'anana\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.53, ' A' 0.35, ' C' 0.08, ' B' 0.04, ' \n\n' 0.00
-...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.65, ' D' 0.34, ' C' 0.00, ' A' 0.00, ' ?\n\n' 0.00
-Concurrent requests give the same results as sequential ones (max difference 0.0451); continuing with 8 concurrent requests, spot-checked.
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' rock\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.86, ' D' 0.13, ' A' 0.00, ' B' 0.00, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.65, ' D' 0.25, ' A' 0.06, ' C' 0.04, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' rock\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.62, ' A' 0.23, ' B' 0.11, ' C' 0.02, ' None' 0.00
-...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.48, ' A' 0.30, ' B' 0.12, ' C' 0.09, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'chair\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.85, ' D' 0.14, ' A' 0.01, ' B' 0.00, ' ' 0.00
+...'stice\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.50, ' A' 0.44, ' D' 0.05, ' B' 0.01, ' ?\n\n' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'chair\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.99, ' C' 0.00, ' B' 0.00, ' A' 0.00, ' ' 0.00
-...'cycle\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.80, ' D' 0.15, ' C' 0.04, ' A' 0.01, ' ?\n\n' 0.00
-...'ereas\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.56, ' A' 0.43, ' D' 0.00, ' C' 0.00, ' ?\n\n' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.50, ' C' 0.27, ' B' 0.11, ' A' 0.09, ' None' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'anana\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.52, ' A' 0.35, ' C' 0.10, ' B' 0.03, ' ?\n\n' 0.00
+...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.61, ' D' 0.29, ' A' 0.05, ' C' 0.03, ' ?\n\n' 0.00
 ...'chair\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.84, ' D' 0.15, ' A' 0.00, ' B' 0.00, ' ' 0.00
+...'ereas\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.54, ' B' 0.45, ' D' 0.00, ' C' 0.00, ' ?\n\n' 0.00
+...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.65, ' D' 0.35, ' C' 0.00, ' A' 0.00, ' ?\n\n' 0.00
+...' rock\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.71, ' A' 0.17, ' B' 0.10, ' C' 0.02, ' None' 0.00
+...'chair\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.99, ' C' 0.00, ' A' 0.00, ' B' 0.00, ' ' 0.00
+...' rock\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.91, ' D' 0.08, ' A' 0.00, ' B' 0.00, ' ?\n\n' 0.00
+...'cycle\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.81, ' D' 0.13, ' C' 0.05, ' A' 0.01, ' ?\n\n' 0.00
+...'anana\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.65, ' A' 0.34, ' B' 0.00, ' C' 0.00, ' ?\n\n' 0.00
+...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.57, ' A' 0.24, ' B' 0.10, ' C' 0.07, ' ?\n\n' 0.00
+Concurrent requests give the same results as sequential ones (max difference 0.0536); continuing with 16 concurrent requests, spot-checked.
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.50, ' D' 0.49, ' A' 0.00, ' B' 0.00, ' ?\n\n' 0.00
+...'eedom\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.63, ' C' 0.35, ' D' 0.01, ' B' 0.00, ' ?\n\n' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' idea\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.99, ' A' 0.00, ' D' 0.00, ' B' 0.00, ' ' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.41, ' D' 0.29, ' C' 0.28, ' B' 0.02, ' None' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.59, ' A' 0.26, ' C' 0.14, ' B' 0.01, ' ?\n\n' 0.00
-...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.58, ' B' 0.41, ' C' 0.00, ' A' 0.00, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'eedom\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.59, ' C' 0.38, ' D' 0.01, ' B' 0.00, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'truth\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.53, ' A' 0.41, ' D' 0.05, ' C' 0.01, ' ?\n\n' 0.00
-...'chair\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.81, ' A' 0.12, ' D' 0.04, ' C' 0.01, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'truth\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.53, ' A' 0.39, ' D' 0.06, ' C' 0.01, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' idea\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.51, ' C' 0.23, ' B' 0.16, ' A' 0.09, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' idea\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.99, ' C' 0.00, ' D' 0.00, ' B' 0.00, ' \n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'uence\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.60, ' A' 0.35, ' D' 0.03, ' C' 0.01, ' ?\n\n' 0.00
+...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.56, ' B' 0.43, ' C' 0.00, ' A' 0.00, ' ?\n\n' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'truth\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.68, ' B' 0.28, ' D' 0.04, ' A' 0.00, ' ?\n\n' 0.00
-...'elief\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.46, ' A' 0.22, ' B' 0.16, ' C' 0.15, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.71, ' B' 0.13, ' C' 0.08, ' A' 0.06, ' None' 0.00
+...'truth\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.48, ' A' 0.44, ' D' 0.07, ' C' 0.01, ' ?\n\n' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'truth\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.76, ' A' 0.20, ' D' 0.03, ' B' 0.01, ' ?\n\n' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.55, ' C' 0.45, ' A' 0.00, ' B' 0.00, ' ?\n\n' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.36, ' C' 0.34, ' D' 0.26, ' B' 0.02, ' None' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.59, ' A' 0.27, ' C' 0.12, ' B' 0.01, ' ?\n\n' 0.00
+...'elief\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.42, ' A' 0.23, ' C' 0.20, ' B' 0.14, ' ?\n\n' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'chair\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.77, ' A' 0.17, ' D' 0.04, ' C' 0.01, ' ?\n\n' 0.00
 ...'otion\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.55, ' C' 0.44, ' A' 0.00, ' D' 0.00, ' ?\n\n' 0.00
+...'truth\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.76, ' A' 0.19, ' D' 0.03, ' B' 0.01, ' ?\n\n' 0.00
+...'uence\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.50, ' A' 0.45, ' D' 0.03, ' C' 0.01, ' ?\n\n' 0.00
+...' idea\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.99, ' D' 0.00, ' C' 0.00, ' B' 0.00, ' \n\n' 0.00
+...' idea\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.38, ' C' 0.27, ' B' 0.23, ' A' 0.10, ' ?\n\n' 0.00
+...' idea\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.99, ' A' 0.00, ' D' 0.00, ' B' 0.00, ' ' 0.00
+...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.70, ' B' 0.13, ' C' 0.10, ' A' 0.06, ' None' 0.00
+...' idea\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.58, ' C' 0.36, ' D' 0.05, ' A' 0.01, ' ?\n\n' 0.00
+...'truth\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.68, ' B' 0.26, ' D' 0.05, ' A' 0.00, ' ?\n\n' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' idea\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.51, ' C' 0.23, ' B' 0.16, ' A' 0.09, ' ?\n\n' 0.00
+...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.58, ' B' 0.23, ' C' 0.19, ' A' 0.01, ' ?\n\n' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' idea\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.66, ' C' 0.29, ' D' 0.04, ' A' 0.01, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.61, ' D' 0.25, ' A' 0.08, ' C' 0.05, ' ?\n\n' 0.00
-...'cycle\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.81, ' D' 0.09, ' A' 0.07, ' C' 0.01, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'otion\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.99, ' D' 0.00, ' A' 0.00, ' B' 0.00, ' ' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'chair\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.67, ' C' 0.19, ' D' 0.12, ' B' 0.01, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.66, ' D' 0.33, ' C' 0.00, ' B' 0.00, ' ?\n\n' 0.00
+...'elief\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.73, ' D' 0.19, ' A' 0.06, ' B' 0.02, ' ?\n\n' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'elief\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.73, ' D' 0.17, ' A' 0.06, ' B' 0.02, ' ?\n\n' 0.00
-...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.60, ' B' 0.24, ' C' 0.15, ' A' 0.01, ' ?\n\n' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'otion\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.99, ' D' 0.00, ' A' 0.00, ' B' 0.00, ' ' 0.00
+...'chair\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.65, ' C' 0.22, ' D' 0.10, ' B' 0.01, ' ?\n\n' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'stice\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.81, ' B' 0.04, ' A' 0.03, ' none' 0.03, ' C' 0.03
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'stice\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.56, ' B' 0.39, ' D' 0.03, ' A' 0.01, ' ?\n\n' 0.00
+...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.41, ' D' 0.36, ' C' 0.20, ' A' 0.02, ' None' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.75, ' D' 0.24, ' C' 0.00, ' A' 0.00, ' ?\n\n' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.41, ' D' 0.36, ' C' 0.20, ' A' 0.02, ' ?\n\n' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' rock\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.50, ' D' 0.48, ' C' 0.00, ' A' 0.00, ' ?\n\n' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.59, ' D' 0.26, ' A' 0.09, ' C' 0.05, ' ?\n\n' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' rock\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.54, ' D' 0.45, ' C' 0.00, ' A' 0.00, ' ?\n\n' 0.00
+...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.58, ' D' 0.41, ' C' 0.01, ' A' 0.00, ' ?\n\n' 0.00
+...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.63, ' D' 0.36, ' C' 0.00, ' B' 0.00, ' ?\n\n' 0.00
+...'cycle\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.83, ' D' 0.09, ' A' 0.06, ' C' 0.01, ' ?\n\n' 0.00
+...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.77, ' D' 0.22, ' C' 0.01, ' A' 0.00, ' ?\n\n' 0.00
+...'stice\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.58, ' B' 0.37, ' D' 0.04, ' A' 0.01, ' ?\n\n' 0.00
 ...'stice\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.99, ' D' 0.00, ' C' 0.00, ' B' 0.00, 'A' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.54, ' D' 0.45, ' C' 0.00, ' A' 0.00, ' ?\n\n' 0.00
-...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.99, ' A' 0.00, ' C' 0.00, ' B' 0.00, ' ' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'stice\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.80, ' B' 0.05, ' none' 0.03, ' A' 0.03, ' None' 0.03
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'eedom\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.99, ' D' 0.01, ' A' 0.00, ' B' 0.00, ' ' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.63, ' D' 0.21, ' A' 0.13, ' C' 0.02, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'eedom\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.99, ' C' 0.00, ' D' 0.00, ' B' 0.00, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' idea\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.58, ' C' 0.38, ' D' 0.04, ' A' 0.00, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'elief\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.99, ' D' 0.00, ' B' 0.00, ' C' 0.00, 'A' 0.00
-...'lemon\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.99, ' B' 0.00, ' C' 0.00, ' A' 0.00, ' ' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'chair\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.86, ' D' 0.13, ' C' 0.00, ' A' 0.00, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'cycle\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.78, ' D' 0.21, ' B' 0.00, ' C' 0.00, ' ?\n\n' 0.00
+...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.99, ' A' 0.00, ' B' 0.00, ' C' 0.00, ' ' 0.00
+...'stice\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.79, ' B' 0.05, ' none' 0.04, ' None' 0.03, ' C' 0.03
+...' idea\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.53, ' C' 0.42, ' D' 0.04, ' A' 0.00, ' ?\n\n' 0.00
+...'otion\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.99, ' D' 0.00, ' A' 0.00, ' B' 0.00, ' ' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 ...'elief\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.99, ' D' 0.00, ' B' 0.00, ' C' 0.00, 'A' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'lemon\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.65, ' D' 0.34, ' A' 0.00, ' B' 0.00, ' ' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'eedom\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.99, ' D' 0.00, ' B' 0.00, ' A' 0.00, ' ?\n\n' 0.00
+...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.57, ' D' 0.27, ' A' 0.13, ' C' 0.02, ' ?\n\n' 0.00
+...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.99, ' A' 0.00, ' B' 0.00, ' C' 0.00, ' ' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'stice\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.64, ' C' 0.32, ' D' 0.03, ' B' 0.00, ' ?\n\n' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'truth\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.98, ' A' 0.01, ' C' 0.01, ' B' 0.00, ' None' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.72, ' D' 0.28, ' A' 0.00, ' B' 0.00, ' ?\n\n' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'eedom\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.99, ' C' 0.00, ' D' 0.00, ' B' 0.00, ' \n\n' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 ...'chair\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.99, ' A' 0.00, ' C' 0.00, ' B' 0.00, ' ' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'ereas\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.60, ' B' 0.38, ' A' 0.00, ' D' 0.00, ' ?\n\n' 0.00
+...'cycle\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.81, ' D' 0.18, ' C' 0.00, ' B' 0.00, ' ?\n\n' 0.00
+...'truth\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.97, ' A' 0.01, ' C' 0.01, ' B' 0.00, ' None' 0.00
+...'lemon\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.99, ' B' 0.00, ' A' 0.00, ' C' 0.00, ' ' 0.00
+...'elief\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.50, ' B' 0.27, ' D' 0.21, ' C' 0.02, ' ?\n\n' 0.00
+...'chair\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.84, ' D' 0.15, ' C' 0.00, ' A' 0.00, ' ?\n\n' 0.00
+...'eedom\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.99, ' D' 0.00, ' B' 0.00, ' A' 0.00, ' ?\n\n' 0.00
+...'stice\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.63, ' C' 0.33, ' D' 0.03, ' B' 0.00, ' ?\n\n' 0.00
+...'eedom\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.99, ' D' 0.00, ' A' 0.00, ' B' 0.00, ' ' 0.00
+...'lemon\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.73, ' D' 0.27, ' A' 0.00, ' B' 0.00, ' ' 0.00
+...'ereas\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.58, ' B' 0.41, ' A' 0.00, ' D' 0.00, ' ?\n\n' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.71, ' D' 0.28, ' B' 0.00, ' A' 0.00, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.99, ' B' 0.00, ' A' 0.00, ' C' 0.00, ' ' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'stice\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.65, ' C' 0.31, ' D' 0.02, ' B' 0.00, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'elief\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.48, ' B' 0.27, ' D' 0.21, ' C' 0.02, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'elief\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.87, ' A' 0.10, ' D' 0.02, ' C' 0.00, ' ?\n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'cycle\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.99, ' B' 0.00, ' A' 0.00, ' C' 0.00, ' ' 0.00
-...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.60, ' D' 0.40, ' A' 0.00, ' C' 0.00, ' \n\n' 0.00
-...'otion\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.99, ' D' 0.00, ' B' 0.00, ' C' 0.00, ' \n\n' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.67, ' D' 0.32, ' C' 0.00, ' A' 0.00, ' ?\n\n' 0.00
+...'cycle\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.99, ' C' 0.00, ' B' 0.00, ' A' 0.00, ' ' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.63, ' D' 0.36, ' A' 0.00, ' C' 0.00, ' ?\n\n' 0.00
-...'uence\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.98, ' D' 0.01, ' B' 0.00, ' C' 0.00, ' ' 0.00
+...'otion\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.99, ' D' 0.00, ' B' 0.00, ' C' 0.00, ' ' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'uence\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.98, ' D' 0.01, ' B' 0.00, ' C' 0.00, ' ' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.99, ' A' 0.00, ' C' 0.00, ' B' 0.00, ' ' 0.00
+...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.63, ' D' 0.36, ' C' 0.00, ' A' 0.00, ' ?\n\n' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'uence\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.80, ' A' 0.14, ' D' 0.04, ' C' 0.00, ' ?\n\n' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'cycle\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.69, ' D' 0.29, ' B' 0.00, ' C' 0.00, ' ?\n\n' 0.00
-...'stice\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.99, ' D' 0.01, ' B' 0.00, ' A' 0.00, ' ' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'elief\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.89, ' A' 0.09, ' D' 0.01, ' C' 0.00, ' ?\n\n' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'cycle\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.69, ' D' 0.30, ' B' 0.00, ' C' 0.00, ' ?\n\n' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 ...' rock\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.72, ' D' 0.27, ' A' 0.00, ' B' 0.00, ' ' 0.00
+...'uence\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.82, ' A' 0.14, ' D' 0.04, ' C' 0.00, ' ?\n\n' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'ereas\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.99, ' A' 0.00, ' B' 0.00, ' D' 0.00, ' ' 0.00
-...'ereas\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.73, ' B' 0.12, ' A' 0.10, ' D' 0.03, ' ?\n\n' 0.00
-...' idea\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.99, ' D' 0.00, ' A' 0.00, ' C' 0.00, ' ' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'ereas\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.99, ' A' 0.00, ' B' 0.00, ' D' 0.00, ' ' 0.00
+...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.63, ' D' 0.36, ' C' 0.00, ' A' 0.00, ' ?\n\n' 0.00
+...'uence\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.98, ' D' 0.01, ' B' 0.00, ' C' 0.00, 'A' 0.00
+...'ereas\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.99, ' A' 0.00, ' D' 0.00, ' B' 0.00, ' ' 0.00
+...'ereas\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.74, ' B' 0.12, ' A' 0.10, ' D' 0.03, ' ?\n\n' 0.00
+...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.67, ' D' 0.32, ' A' 0.00, ' C' 0.00, ' \n\n' 0.00
+...'stice\n\nThe most concrete is (choose from A/B/C/D):' -> ' C' 0.99, ' D' 0.00, ' B' 0.00, ' A' 0.00, ' ' 0.00
+...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.99, ' A' 0.00, ' C' 0.00, ' B' 0.00, ' ' 0.00
+...' idea\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.99, ' A' 0.00, ' D' 0.00, ' C' 0.00, ' ' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'elief\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.88, ' A' 0.10, ' D' 0.01, ' C' 0.00, ' ?\n\n' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.60, ' D' 0.39, ' A' 0.00, ' C' 0.00, ' ?\n\n' 0.00

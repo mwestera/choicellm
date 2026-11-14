@@ -1,0 +1,205 @@
+seed = 1
+HTTP Request: GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M-Instruct "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M-Instruct/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+HTTP Request: GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M-Instruct/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+Loading model on device: cpu
+WARNING: No CUDA GPU available to PyTorch, running on CPU (this can be very slow). If you do have an NVIDIA GPU, your installed PyTorch build likely does not match your driver: a torch built for a newer CUDA than your driver supports silently falls back to CPU. Install a matching build from https://pytorch.org/get-started/locally/ (check your driver's max CUDA version with `nvidia-smi`).
+HTTP Request: GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M-Instruct "HTTP/1.1 200 OK"
+HTTP Request: GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M-Instruct "HTTP/1.1 200 OK"
+-------
+[
+  {
+    "role": "system",
+    "content": "Some words and phrases are more concrete, some are more abstract. You are a helpful assistant, who is an expert on deciding which of several words or phrases is the _most concrete_."
+  },
+  {
+    "role": "user",
+    "content": "## Question 1.\n\n- essentialness\n- simulation\n- bat\n- living\n\nWhich of these is the most concrete?"
+  },
+  {
+    "role": "assistant",
+    "content": "bat"
+  },
+  {
+    "role": "user",
+    "content": "## Question 2.\n\n- blackbird\n- high\n- cause\n- although\n\nWhich of these is the most concrete?"
+  },
+  {
+    "role": "assistant",
+    "content": "blackbird"
+  },
+  {
+    "role": "user",
+    "content": "## Question 3.\n\n- signature\n- frangipane\n- hope\n- simulation\n\nWhich of these is the most concrete?"
+  },
+  {
+    "role": "assistant",
+    "content": "frangipane"
+  },
+  {
+    "role": "user",
+    "content": "## Question 4.\n\n- {}\n- {}\n- {}\n- {}\n\nWhich of these is the most concrete?"
+  }
+]
+-------
+Will do 5 comparisons per input line.
+Label tokens [['dog'], ['idea'], ['not', 'ion'], ['ham', 'mer']].
+Label tokens [['belief'], ['ban', 'ana'], ['where', 'as'], ['ham', 'mer']].
+Label tokens [['ham', 'mer'], ['truth'], ['le', 'mon'], ['justice']].
+Label tokens [['sp', 'oon'], ['b', 'icycle'], ['rock'], ['ham', 'mer']].
+Label tokens [['con', 'sequence'], ['freedom'], ['ham', 'mer'], ['chair']].
+Label tokens [['le', 'mon'], ['idea'], ['b', 'icycle'], ['ban', 'ana']].
+Label tokens [['ham', 'mer'], ['truth'], ['freedom'], ['ban', 'ana']].
+Label tokens [['justice'], ['ban', 'ana'], ['con', 'sequence'], ['sp', 'oon']].
+...'ion\n- hammer\n\nWhich of these is the most concrete?' -> 'ham' 0.76, 'dog' 0.09, 'idea' 0.09, 'h' 0.01, 'concept' 0.00 | +'not' -> 'ion' 1.00, 'ation' 0.00, 'ice' 0.00, 'able' 0.00, 'ions' 0.00 | +'ham' -> 'mer' 1.00, 'per' 0.00, 'ster' 0.00, 'MER' 0.00, 'ber' 0.00
+...'eas\n- hammer\n\nWhich of these is the most concrete?' -> 'ham' 0.53, 'ban' 0.37, 'h' 0.01, 'belief' 0.00, 'ball' 0.00 | +'where' -> 'by' 0.45, 'ver' 0.35, 'as' 0.13, 'in' 0.03, 'where' 0.02 | +'ban' -> 'ana' 1.00, 'anas' 0.00, 'an' 0.00, 'anna' 0.00, 'anan' 0.00 | +'ham' -> 'mer' 1.00, 'per' 0.00, 'ster' 0.00, 'let' 0.00, 'ber' 0.00
+...'on\n- justice\n\nWhich of these is the most concrete?' -> 'le' 0.51, 'justice' 0.16, 'lem' 0.09, 'truth' 0.04, 'j' 0.02 | +'le' -> 'mon' 1.00, 'man' 0.00, 'ver' 0.00, 'mn' 0.00, 'mond' 0.00 | +'ham' -> 'mer' 1.00, 'per' 0.00, 'let' 0.00, 'ster' 0.00, 'pton' 0.00
+...'ock\n- hammer\n\nWhich of these is the most concrete?' -> 'ham' 0.35, 'b' 0.29, 'sp' 0.16, 'rock' 0.07, 'c' 0.01 | +'b' -> 'icycle' 1.00, 'ike' 0.00, 'icy' 0.00, 'asket' 0.00, 'ic' 0.00 | +'sp' -> 'oon' 1.00, 'oons' 0.00, 'onge' 0.00, 'herical' 0.00, 'ark' 0.00 | +'ham' -> 'mer' 1.00, 'per' 0.00, 'MER' 0.00, 'ber' 0.00, 'ster' 0.00
+...'mmer\n- chair\n\nWhich of these is the most concrete?' -> 'chair' 0.66, 'ham' 0.13, 'freedom' 0.03, 'ch' 0.03, 'free' 0.02 | +'con' -> 'sequence' 0.99, 'clusion' 0.00, 'sequences' 0.00, 'verse' 0.00, 'cession' 0.00 | +'ham' -> 'mer' 1.00, 'per' 0.00, 'ster' 0.00, 'MER' 0.00, 'let' 0.00
+...'cle\n- banana\n\nWhich of these is the most concrete?' -> 'ban' 0.83, 'le' 0.06, 'l' 0.06, 'b' 0.02, 'lem' 0.01 | +'b' -> 'icycle' 1.00, 'ike' 0.00, 'asket' 0.00, 'icy' 0.00, 'attery' 0.00 | +'le' -> 'mon' 1.00, 'mond' 0.00, 'ban' 0.00, 'ver' 0.00, 'opard' 0.00 | +'ban' -> 'ana' 1.00, 'anas' 0.00, 'an' 0.00, 'anna' 0.00, 'anan' 0.00
+...'dom\n- banana\n\nWhich of these is the most concrete?' -> 'ban' 0.79, 'ham' 0.09, 'freedom' 0.03, 'truth' 0.01, 'h' 0.01 | +'ban' -> 'ana' 1.00, 'an' 0.00, 'anas' 0.00, 'anna' 0.00, 'anan' 0.00 | +'ham' -> 'mer' 1.00, 'per' 0.00, 'let' 0.00, 'ster' 0.00, 'string' 0.00
+...'ence\n- spoon\n\nWhich of these is the most concrete?' -> 'ban' 0.83, 'sp' 0.06, 'con' 0.02, 'soup' 0.00, 'justice' 0.00 | +'con' -> 'sequence' 0.99, 'sequences' 0.00, 'clusion' 0.00, 'verse' 0.00, 'ception' 0.00 | +'sp' -> 'oon' 1.00, 'oons' 0.00, 'o' 0.00, 'onge' 0.00, 'herical' 0.00 | +'ban' -> 'ana' 1.00, 'anas' 0.00, 'an' 0.00, 'anna' 0.00, 'ane' 0.00
+Label tokens [['belief'], ['not', 'ion'], ['ban', 'ana'], ['rock']].
+Label tokens [['chair'], ['ban', 'ana'], ['where', 'as'], ['dog']].
+Label tokens [['le', 'mon'], ['chair'], ['belief'], ['where', 'as']].
+Label tokens [['dog'], ['ham', 'mer'], ['chair'], ['rock']].
+Label tokens [['justice'], ['ban', 'ana'], ['chair'], ['b', 'icycle']].
+Label tokens [['freedom'], ['not', 'ion'], ['truth'], ['chair']].
+Label tokens [['con', 'sequence'], ['idea'], ['sp', 'oon'], ['chair']].
+Label tokens [['ban', 'ana'], ['le', 'mon'], ['truth'], ['sp', 'oon']].
+...'anana\n- rock\n\nWhich of these is the most concrete?' -> 'ban' 0.78, 'rock' 0.13, 'fruit' 0.01, 'belief' 0.01, 'band' 0.00 | +'not' -> 'ion' 1.00, 'ice' 0.00, 'ation' 0.00, 'ions' 0.00, 'able' 0.00 | +'ban' -> 'ana' 1.00, 'anas' 0.00, 'an' 0.00, 'anna' 0.00, 'ner' 0.00
+...'hereas\n- dog\n\nWhich of these is the most concrete?' -> 'ban' 0.45, 'dog' 0.35, 'chair' 0.14, 'ch' 0.02, 'cat' 0.00 | +'where' -> 'as' 0.52, 'ver' 0.32, 'by' 0.08, 'soever' 0.04, 'in' 0.03 | +'ban' -> 'ana' 1.00, 'anas' 0.00, 'an' 0.00, 'anna' 0.00, 'anan' 0.00
+...'ef\n- whereas\n\nWhich of these is the most concrete?' -> 'le' 0.66, 'chair' 0.17, 'l' 0.04, 'che' 0.02, 'belief' 0.02 | +'le' -> 'mon' 1.00, 'ver' 0.00, 'mond' 0.00, 'me' 0.00, 'Mon' 0.00 | +'where' -> 'ver' 0.55, 'as' 0.26, 'by' 0.14, 'in' 0.03, 'where' 0.02
+...'chair\n- rock\n\nWhich of these is the most concrete?' -> 'chair' 0.34, 'dog' 0.29, 'rock' 0.20, 'ham' 0.07, 'sh' 0.00 | +'ham' -> 'mer' 1.00, 'per' 0.00, 'ster' 0.00, 'MER' 0.00, 'r' 0.00
+...'ir\n- bicycle\n\nWhich of these is the most concrete?' -> 'ban' 0.71, 'b' 0.14, 'chair' 0.09, 'ch' 0.00, 'l' 0.00 | +'b' -> 'icycle' 1.00, 'ike' 0.00, 'asket' 0.00, 'icy' 0.00, 'attery' 0.00 | +'ban' -> 'ana' 1.00, 'anas' 0.00, 'an' 0.00, 'anna' 0.00, 'ane' 0.00
+...'ruth\n- chair\n\nWhich of these is the most concrete?' -> 'chair' 0.97, 'truth' 0.01, 'freedom' 0.01, 'chairs' 0.00, 'ch' 0.00 | +'not' -> 'ion' 1.00, 'ation' 0.00, 'ice' 0.00, 'on' 0.00, 'ions' 0.00
+...'poon\n- chair\n\nWhich of these is the most concrete?' -> 'chair' 0.81, 'sp' 0.05, 'soup' 0.01, 'chairs' 0.01, 'idea' 0.01 | +'con' -> 'sequence' 0.97, 'ception' 0.01, 'clusion' 0.01, 'verse' 0.00, 'sequences' 0.00 | +'sp' -> 'oon' 1.00, 'oons' 0.00, 'o' 0.00, 'onge' 0.00, 'herical' 0.00
+...'ruth\n- spoon\n\nWhich of these is the most concrete?' -> 'ban' 0.71, 'sp' 0.12, 'le' 0.06, 'l' 0.01, 'pe' 0.01 | +'le' -> 'mon' 1.00, 'ver' 0.00, 'mond' 0.00, 'mn' 0.00, 'ek' 0.00 | +'sp' -> 'oon' 1.00, 'oons' 0.00, 'o' 0.00, 'onge' 0.00, 'ork' 0.00 | +'ban' -> 'ana' 1.00, 'anas' 0.00, 'an' 0.00, 'ner' 0.00, 'anna' 0.00
+Label tokens [['sp', 'oon'], ['rock'], ['belief'], ['chair']].
+Label tokens [['b', 'icycle'], ['justice'], ['ham', 'mer'], ['sp', 'oon']].
+Label tokens [['sp', 'oon'], ['not', 'ion'], ['dog'], ['freedom']].
+Label tokens [['con', 'sequence'], ['where', 'as'], ['sp', 'oon'], ['idea']].
+Label tokens [['belief'], ['freedom'], ['chair'], ['dog']].
+Label tokens [['not', 'ion'], ['dog'], ['justice'], ['sp', 'oon']].
+Label tokens [['ham', 'mer'], ['dog'], ['con', 'sequence'], ['truth']].
+Label tokens [['le', 'mon'], ['where', 'as'], ['b', 'icycle'], ['dog']].
+...'lief\n- chair\n\nWhich of these is the most concrete?' -> 'chair' 0.74, 'rock' 0.16, 'sp' 0.03, 'chairs' 0.00, 'che' 0.00 | +'sp' -> 'oon' 1.00, 'oons' 0.00, 'onge' 0.00, 'herical' 0.00, 'ark' 0.00
+...'mmer\n- spoon\n\nWhich of these is the most concrete?' -> 'b' 0.48, 'ham' 0.20, 'sp' 0.16, 'sh' 0.02, 'c' 0.01 | +'b' -> 'icycle' 1.00, 'ike' 0.00, 'icy' 0.00, 'ic' 0.00, 'asket' 0.00 | +'sp' -> 'oon' 1.00, 'oons' 0.00, 'o' 0.00, 'onge' 0.00, 'ork' 0.00 | +'ham' -> 'mer' 0.99, 'per' 0.01, 'ster' 0.00, 'MER' 0.00, 'pen' 0.00
+...'og\n- freedom\n\nWhich of these is the most concrete?' -> 'dog' 0.80, 'freedom' 0.10, 'sp' 0.01, 'un' 0.00, 'n' 0.00 | +'not' -> 'ion' 1.00, 'ation' 0.00, 'ice' 0.00, 'ions' 0.00, 'on' 0.00 | +'sp' -> 'oon' 1.00, 'oons' 0.00, 'o' 0.00, 'onge' 0.00, 'ool' 0.00
+...'spoon\n- idea\n\nWhich of these is the most concrete?' -> 'sp' 0.32, 'idea' 0.32, 'con' 0.10, 'soup' 0.02, 'although' 0.02 | +'con' -> 'sequence' 0.98, 'ception' 0.01, 'clusion' 0.01, 'verse' 0.00, 'sequences' 0.00 | +'sp' -> 'oon' 1.00, 'oons' 0.00, 'o' 0.00, 'herical' 0.00, 'ork' 0.00 | +'where' -> 'as' 0.85, 'ver' 0.07, 'by' 0.05, 'soever' 0.01, 'in' 0.00
+...' chair\n- dog\n\nWhich of these is the most concrete?' -> 'dog' 0.88, 'chair' 0.08, 'freedom' 0.01, 'belief' 0.00, 'ch' 0.00
+...'tice\n- spoon\n\nWhich of these is the most concrete?' -> 'dog' 0.84, 'sp' 0.04, 'soup' 0.01, 'dogs' 0.00, 'not' 0.00 | +'not' -> 'ion' 1.00, 'ation' 0.00, 'ice' 0.00, 'able' 0.00, 'ions' 0.00 | +'sp' -> 'oon' 1.00, 'oons' 0.00, 'o' 0.00, 'ork' 0.00, 'onge' 0.00
+...'ence\n- truth\n\nWhich of these is the most concrete?' -> 'dog' 0.43, 'ham' 0.20, 'truth' 0.15, 'con' 0.02, 'h' 0.01 | +'con' -> 'sequence' 0.99, 'clusion' 0.01, 'sequences' 0.00, 'verse' 0.00, 'ception' 0.00 | +'ham' -> 'mer' 1.00, 'per' 0.00, 'ster' 0.00, 'let' 0.00, 'MER' 0.00
+...'icycle\n- dog\n\nWhich of these is the most concrete?' -> 'dog' 0.79, 'le' 0.13, 'l' 0.03, 'b' 0.02, 'lem' 0.00 | +'b' -> 'icycle' 1.00, 'ike' 0.00, 'icy' 0.00, 'ic' 0.00, 'attery' 0.00 | +'le' -> 'mon' 1.00, 'mond' 0.00, 'ver' 0.00, 'opard' 0.00, 'me' 0.00 | +'where' -> 'as' 0.41, 'ver' 0.25, 'by' 0.22, 'in' 0.12, 'soever' 0.00
+Label tokens [['dog'], ['ban', 'ana'], ['rock'], ['idea']].
+Label tokens [['b', 'icycle'], ['where', 'as'], ['not', 'ion'], ['idea']].
+Label tokens [['justice'], ['b', 'icycle'], ['sp', 'oon'], ['truth']].
+Label tokens [['rock'], ['b', 'icycle'], ['le', 'mon'], ['belief']].
+Label tokens [['chair'], ['b', 'icycle'], ['freedom'], ['con', 'sequence']].
+Label tokens [['b', 'icycle'], ['ham', 'mer'], ['ban', 'ana'], ['dog']].
+Label tokens [['justice'], ['ham', 'mer'], ['rock'], ['not', 'ion']].
+Label tokens [['rock'], ['freedom'], ['ban', 'ana'], ['truth']].
+...' rock\n- idea\n\nWhich of these is the most concrete?' -> 'dog' 0.61, 'rock' 0.16, 'ban' 0.09, 'idea' 0.08, 'apple' 0.00 | +'ban' -> 'ana' 1.00, 'anas' 0.00, 'an' 0.00, 'anna' 0.00, 'ner' 0.00
+...'otion\n- idea\n\nWhich of these is the most concrete?' -> 'b' 0.69, 'cycle' 0.06, 'idea' 0.04, 'not' 0.03, 'un' 0.02 | +'b' -> 'icycle' 1.00, 'ike' 0.00, 'icy' 0.00, 'ic' 0.00, 'attery' 0.00 | +'not' -> 'ion' 1.00, 'ice' 0.00, 'ation' 0.00, 'withstanding' 0.00, 'on' 0.00 | +'where' -> 'as' 0.66, 'in' 0.21, 'ver' 0.06, 'by' 0.05, 'where' 0.01
+...'poon\n- truth\n\nWhich of these is the most concrete?' -> 'truth' 0.40, 'b' 0.23, 'sp' 0.08, 'justice' 0.06, 'bread' 0.02 | +'b' -> 'icycle' 0.99, 'ike' 0.00, 'icy' 0.00, 'ic' 0.00, 'asket' 0.00 | +'sp' -> 'oon' 1.00, 'oons' 0.00, 'ork' 0.00, 'ray' 0.00, 'aghetti' 0.00
+...'mon\n- belief\n\nWhich of these is the most concrete?' -> 'rock' 0.56, 'b' 0.16, 'le' 0.10, 'l' 0.03, 'belief' 0.02 | +'b' -> 'icycle' 0.99, 'ike' 0.01, 'icy' 0.00, 'ic' 0.00, 'attery' 0.00 | +'le' -> 'mon' 1.00, 'mond' 0.00, 'ver' 0.00, 'me' 0.00, 'emon' 0.00
+...' consequence\n\nWhich of these is the most concrete?' -> 'freedom' 0.52, 'chair' 0.26, 'b' 0.13, 'ch' 0.01, 'free' 0.01 | +'b' -> 'icycle' 1.00, 'icy' 0.00, 'ike' 0.00, 'ic' 0.00, 'asket' 0.00 | +'con' -> 'sequence' 0.98, 'sequences' 0.00, 'cession' 0.00, 'clusion' 0.00, 'verse' 0.00
+...'banana\n- dog\n\nWhich of these is the most concrete?' -> 'ban' 0.43, 'ham' 0.20, 'dog' 0.18, 'b' 0.11, 'h' 0.01 | +'b' -> 'icycle' 0.98, 'ike' 0.02, 'asket' 0.00, 'icy' 0.00, 'attery' 0.00 | +'ban' -> 'ana' 1.00, 'anas' 0.00, 'an' 0.00, 'anan' 0.00, 'anna' 0.00 | +'ham' -> 'mer' 0.99, 'per' 0.01, 'ster' 0.00, 'let' 0.00, 'ber' 0.00
+...'ock\n- notion\n\nWhich of these is the most concrete?' -> 'ham' 0.43, 'rock' 0.06, 'not' 0.03, 'h' 0.02, 'un' 0.02 | +'not' -> 'ion' 1.00, 'ation' 0.00, 'ice' 0.00, 'ions' 0.00, 'on' 0.00 | +'ham' -> 'mer' 1.00, 'on' 0.00, 'let' 0.00, 'per' 0.00, 'ster' 0.00
+...'nana\n- truth\n\nWhich of these is the most concrete?' -> 'ban' 0.32, 'rock' 0.25, 'freedom' 0.20, 'truth' 0.10, 'tree' 0.01 | +'ban' -> 'ana' 1.00, 'an' 0.00, 'anas' 0.00, 'anna' 0.00, 'ner' 0.00
+Label tokens [['con', 'sequence'], ['rock'], ['le', 'mon'], ['idea']].
+Label tokens [['chair'], ['rock'], ['belief'], ['b', 'icycle']].
+Label tokens [['where', 'as'], ['sp', 'oon'], ['rock'], ['dog']].
+Label tokens [['b', 'icycle'], ['le', 'mon'], ['freedom'], ['dog']].
+Label tokens [['con', 'sequence'], ['truth'], ['le', 'mon'], ['not', 'ion']].
+Label tokens [['le', 'mon'], ['where', 'as'], ['idea'], ['sp', 'oon']].
+Label tokens [['ham', 'mer'], ['justice'], ['le', 'mon'], ['chair']].
+Label tokens [['ban', 'ana'], ['le', 'mon'], ['rock'], ['belief']].
+...'lemon\n- idea\n\nWhich of these is the most concrete?' -> 'rock' 0.54, 'idea' 0.13, 'le' 0.10, 'lem' 0.05, 'l' 0.03 | +'le' -> 'mon' 1.00, 'mond' 0.00, 'man' 0.00, 'on' 0.00, 'opard' 0.00 | +'con' -> 'sequence' 0.97, 'ception' 0.03, 'clusion' 0.01, 'sequences' 0.00, 'verse' 0.00
+...'ef\n- bicycle\n\nWhich of these is the most concrete?' -> 'chair' 0.58, 'rock' 0.18, 'b' 0.17, 'ch' 0.01, 'chairs' 0.00 | +'b' -> 'icycle' 1.00, 'ike' 0.00, 'icy' 0.00, 'ic' 0.00, 'asket' 0.00
+...'- rock\n- dog\n\nWhich of these is the most concrete?' -> 'dog' 0.48, 'rock' 0.43, 'sp' 0.04, 'ro' 0.00, 'p' 0.00 | +'sp' -> 'oon' 1.00, 'oons' 0.00, 'ark' 0.00, 'ork' 0.00, 'herical' 0.00 | +'where' -> 'as' 0.74, 'ver' 0.17, 'by' 0.05, 'soever' 0.03, 'in' 0.00
+...'reedom\n- dog\n\nWhich of these is the most concrete?' -> 'dog' 0.87, 'le' 0.04, 'b' 0.03, 'l' 0.01, 'cat' 0.00 | +'b' -> 'icycle' 1.00, 'ike' 0.00, 'icy' 0.00, 'ic' 0.00, 'attery' 0.00 | +'le' -> 'mon' 1.00, 'mond' 0.00, 'opard' 0.00, 'Mon' 0.00, 'amon' 0.00
+...'mon\n- notion\n\nWhich of these is the most concrete?' -> 'le' 0.46, 'lem' 0.13, 'con' 0.08, 'l' 0.05, 'truth' 0.03 | +'le' -> 'mon' 1.00, 'mond' 0.00, 'on' 0.00, 'man' 0.00, 'mn' 0.00 | +'con' -> 'sequence' 0.95, 'clusion' 0.03, 'verse' 0.01, 'ception' 0.01, 'sequences' 0.00 | +'not' -> 'ion' 1.00, 'ation' 0.00, 'ice' 0.00, 'able' 0.00, 'ions' 0.00
+...'idea\n- spoon\n\nWhich of these is the most concrete?' -> 'le' 0.70, 'sp' 0.20, 'l' 0.03, 'lem' 0.01, 'idea' 0.01 | +'le' -> 'mon' 1.00, 'mond' 0.00, 'ver' 0.00, 'ek' 0.00, 'me' 0.00 | +'sp' -> 'oon' 1.00, 'oons' 0.00, 'o' 0.00, 'ork' 0.00, 'herical' 0.00 | +'where' -> 'as' 0.61, 'by' 0.15, 'ver' 0.11, 'in' 0.11, 'soever' 0.01
+...'emon\n- chair\n\nWhich of these is the most concrete?' -> 'chair' 0.40, 'le' 0.29, 'ham' 0.08, 'lem' 0.07, 'l' 0.03 | +'le' -> 'mon' 1.00, 'ver' 0.00, 'mond' 0.00, 'opard' 0.00, 'mn' 0.00 | +'ham' -> 'mer' 0.99, 'per' 0.01, 'let' 0.00, 'ster' 0.00, 'ber' 0.00
+...'ock\n- belief\n\nWhich of these is the most concrete?' -> 'ban' 0.39, 'rock' 0.32, 'le' 0.07, 'l' 0.02, 'fruit' 0.02 | +'le' -> 'mon' 1.00, 'mond' 0.00, 'opard' 0.00, 'ver' 0.00, 'on' 0.00 | +'ban' -> 'ana' 1.00, 'anas' 0.00, 'an' 0.00, 'ner' 0.00, 'anna' 0.00
+Label tokens [['not', 'ion'], ['justice'], ['where', 'as'], ['ham', 'mer']].
+Label tokens [['justice'], ['sp', 'oon'], ['con', 'sequence'], ['rock']].
+Label tokens [['chair'], ['truth'], ['idea'], ['justice']].
+Label tokens [['belief'], ['b', 'icycle'], ['justice'], ['dog']].
+Label tokens [['freedom'], ['le', 'mon'], ['ban', 'ana'], ['justice']].
+Label tokens [['idea'], ['ban', 'ana'], ['truth'], ['dog']].
+Label tokens [['idea'], ['chair'], ['sp', 'oon'], ['ham', 'mer']].
+Label tokens [['not', 'ion'], ['idea'], ['where', 'as'], ['justice']].
+...'eas\n- hammer\n\nWhich of these is the most concrete?' -> 'ham' 0.44, 'justice' 0.04, 'not' 0.04, 'h' 0.04, 'jud' 0.04 | +'not' -> 'ion' 1.00, 'ation' 0.00, 'ice' 0.00, 'ions' 0.00, 'able' 0.00 | +'where' -> 'ver' 0.40, 'in' 0.19, 'by' 0.19, 'as' 0.15, 'where' 0.05 | +'ham' -> 'mer' 1.00, 'per' 0.00, 'let' 0.00, 'MER' 0.00, 'ster' 0.00
+...'uence\n- rock\n\nWhich of these is the most concrete?' -> 'rock' 0.92, 'sp' 0.02, 'con' 0.01, 'justice' 0.00, 'ro' 0.00 | +'con' -> 'sequence' 0.99, 'sequences' 0.01, 'clusion' 0.00, 'ception' 0.00, 'verse' 0.00 | +'sp' -> 'oon' 1.00, 'oons' 0.00, 'herical' 0.00, 'onge' 0.00, 'ong' 0.00
+...'ea\n- justice\n\nWhich of these is the most concrete?' -> 'chair' 0.65, 'truth' 0.19, 'justice' 0.07, 'chairs' 0.02, 'ch' 0.01
+...'ustice\n- dog\n\nWhich of these is the most concrete?' -> 'dog' 0.93, 'b' 0.02, 'justice' 0.01, 'belief' 0.00, 'black' 0.00 | +'b' -> 'icycle' 0.99, 'icy' 0.00, 'ike' 0.00, 'ic' 0.00, 'attery' 0.00
+...'na\n- justice\n\nWhich of these is the most concrete?' -> 'justice' 0.35, 'ban' 0.25, 'freedom' 0.11, 'le' 0.11, 'j' 0.03 | +'le' -> 'mon' 1.00, 'man' 0.00, 'mond' 0.00, 'ban' 0.00, 'on' 0.00 | +'ban' -> 'ana' 1.00, 'an' 0.00, 'anas' 0.00, 'anna' 0.00, 'ane' 0.00
+...' truth\n- dog\n\nWhich of these is the most concrete?' -> 'dog' 0.53, 'ban' 0.34, 'idea' 0.04, 'truth' 0.01, 'apple' 0.01 | +'ban' -> 'ana' 1.00, 'anas' 0.00, 'an' 0.00, 'anna' 0.00, 'anan' 0.00
+...'oon\n- hammer\n\nWhich of these is the most concrete?' -> 'chair' 0.41, 'sp' 0.17, 'ham' 0.14, 'sh' 0.04, 'idea' 0.01 | +'sp' -> 'oon' 1.00, 'oons' 0.00, 'onge' 0.00, 'ork' 0.00, 'o' 0.00 | +'ham' -> 'mer' 1.00, 'per' 0.00, 'MER' 0.00, 'on' 0.00, 'ster' 0.00
+...'as\n- justice\n\nWhich of these is the most concrete?' -> 'not' 0.14, 'idea' 0.11, 'justice' 0.09, 'n' 0.03, 'concept' 0.03 | +'not' -> 'ion' 1.00, 'ation' 0.00, 'ice' 0.00, 'ions' 0.00, 'withstanding' 0.00 | +'where' -> 'in' 0.40, 'as' 0.40, 'by' 0.08, 'ver' 0.05, 'where' 0.02
+Label tokens [['belief'], ['rock'], ['le', 'mon'], ['idea']].
+Label tokens [['con', 'sequence'], ['idea'], ['b', 'icycle'], ['freedom']].
+Label tokens [['ban', 'ana'], ['rock'], ['freedom'], ['sp', 'oon']].
+Label tokens [['b', 'icycle'], ['where', 'as'], ['not', 'ion'], ['freedom']].
+Label tokens [['idea'], ['con', 'sequence'], ['freedom'], ['le', 'mon']].
+Label tokens [['freedom'], ['ham', 'mer'], ['justice'], ['chair']].
+Label tokens [['dog'], ['freedom'], ['truth'], ['belief']].
+Label tokens [['rock'], ['truth'], ['not', 'ion'], ['b', 'icycle']].
+...'lemon\n- idea\n\nWhich of these is the most concrete?' -> 'rock' 0.56, 'le' 0.18, 'idea' 0.09, 'lem' 0.03, 'l' 0.02 | +'le' -> 'mon' 1.00, 'mond' 0.00, 'ver' 0.00, 'opard' 0.00, 'on' 0.00
+...'le\n- freedom\n\nWhich of these is the most concrete?' -> 'freedom' 0.75, 'b' 0.19, 'free' 0.01, 'f' 0.01, 'concept' 0.00 | +'b' -> 'icycle' 1.00, 'icy' 0.00, 'ike' 0.00, 'ic' 0.00, 'attery' 0.00 | +'con' -> 'sequence' 0.95, 'ception' 0.03, 'clusion' 0.01, 'verse' 0.00, 'sequences' 0.00
+...'edom\n- spoon\n\nWhich of these is the most concrete?' -> 'ban' 0.62, 'rock' 0.21, 'sp' 0.08, 'bow' 0.01, 'pe' 0.01 | +'sp' -> 'oon' 1.00, 'oons' 0.00, 'o' 0.00, 'onge' 0.00, 'ork' 0.00 | +'ban' -> 'ana' 1.00, 'anas' 0.00, 'anna' 0.00, 'an' 0.00, 'ner' 0.00
+...'on\n- freedom\n\nWhich of these is the most concrete?' -> 'freedom' 0.63, 'b' 0.28, 'un' 0.01, 'cycle' 0.01, 'not' 0.01 | +'b' -> 'icycle' 1.00, 'icy' 0.00, 'ike' 0.00, 'ic' 0.00, 'attery' 0.00 | +'not' -> 'ion' 1.00, 'ation' 0.00, 'ice' 0.00, 'on' 0.00, 'ions' 0.00 | +'where' -> 'as' 0.49, 'in' 0.30, 'ver' 0.16, 'by' 0.04, 'where' 0.01
+...'edom\n- lemon\n\nWhich of these is the most concrete?' -> 'le' 0.31, 'freedom' 0.24, 'lem' 0.10, 'l' 0.08, 'free' 0.04 | +'le' -> 'mon' 1.00, 'mond' 0.00, 'me' 0.00, 'man' 0.00, 'Mon' 0.00 | +'con' -> 'sequence' 0.95, 'ception' 0.04, 'cession' 0.00, 'clusion' 0.00, 'sequences' 0.00
+...'tice\n- chair\n\nWhich of these is the most concrete?' -> 'chair' 0.75, 'freedom' 0.07, 'ch' 0.02, 'ham' 0.02, 'justice' 0.01 | +'ham' -> 'mer' 1.00, 'per' 0.00, 'ster' 0.00, 'let' 0.00, 'MER' 0.00
+...'uth\n- belief\n\nWhich of these is the most concrete?' -> 'freedom' 0.48, 'dog' 0.37, 'truth' 0.06, 'belief' 0.03, 'faith' 0.00
+...'on\n- bicycle\n\nWhich of these is the most concrete?' -> 'rock' 0.56, 'b' 0.34, 'cycle' 0.04, 'truth' 0.01, 'c' 0.01 | +'b' -> 'icycle' 1.00, 'ike' 0.00, 'icy' 0.00, 'ic' 0.00, 'rick' 0.00 | +'not' -> 'ion' 1.00, 'ation' 0.00, 'ice' 0.00, 'able' 0.00, 'ions' 0.00
+Label tokens [['truth'], ['belief'], ['idea'], ['chair']].
+Label tokens [['truth'], ['con', 'sequence'], ['where', 'as'], ['sp', 'oon']].
+Label tokens [['truth'], ['freedom'], ['ham', 'mer'], ['le', 'mon']].
+Label tokens [['justice'], ['truth'], ['ban', 'ana'], ['dog']].
+Label tokens [['b', 'icycle'], ['belief'], ['chair'], ['justice']].
+Label tokens [['belief'], ['sp', 'oon'], ['dog'], ['where', 'as']].
+Label tokens [['idea'], ['not', 'ion'], ['belief'], ['truth']].
+Label tokens [['belief'], ['con', 'sequence'], ['rock'], ['freedom']].
+...'idea\n- chair\n\nWhich of these is the most concrete?' -> 'chair' 0.97, 'chairs' 0.01, 'idea' 0.01, 'truth' 0.00, 'belief' 0.00
+...'reas\n- spoon\n\nWhich of these is the most concrete?' -> 'sp' 0.39, 'con' 0.09, 'although' 0.04, 'truth' 0.03, 'soup' 0.02 | +'con' -> 'sequence' 0.99, 'verse' 0.01, 'clusion' 0.00, 'sequences' 0.00, 'sequently' 0.00 | +'sp' -> 'oon' 1.00, 'oons' 0.00, 'o' 0.00, 'ork' 0.00, 'onge' 0.00 | +'where' -> 'ver' 0.43, 'as' 0.33, 'by' 0.11, 'soever' 0.08, 'fore' 0.02
+...'mmer\n- lemon\n\nWhich of these is the most concrete?' -> 'ham' 0.30, 'le' 0.28, 'l' 0.10, 'lem' 0.07, 'truth' 0.06 | +'le' -> 'mon' 1.00, 'mond' 0.00, 'ver' 0.00, 'amon' 0.00, 'mm' 0.00 | +'ham' -> 'mer' 1.00, 'let' 0.00, 'per' 0.00, 'el' 0.00, 'self' 0.00
+...'banana\n- dog\n\nWhich of these is the most concrete?' -> 'dog' 0.55, 'ban' 0.38, 'justice' 0.02, 'black' 0.00, 'jack' 0.00 | +'ban' -> 'ana' 1.00, 'an' 0.00, 'anas' 0.00, 'anna' 0.00, 'anan' 0.00
+...'ir\n- justice\n\nWhich of these is the most concrete?' -> 'chair' 0.75, 'b' 0.12, 'justice' 0.01, 'chairs' 0.01, 'belief' 0.01 | +'b' -> 'icycle' 0.99, 'icy' 0.01, 'ike' 0.00, 'ic' 0.00, 'asket' 0.00
+...'og\n- whereas\n\nWhich of these is the most concrete?' -> 'dog' 0.79, 'sp' 0.11, 'belief' 0.01, 'although' 0.01, 'p' 0.00 | +'sp' -> 'oon' 1.00, 'oons' 0.00, 'ong' 0.00, 'o' 0.00, 'ork' 0.00 | +'where' -> 'ver' 0.43, 'as' 0.29, 'by' 0.20, 'soever' 0.04, 'where' 0.02
+...'lief\n- truth\n\nWhich of these is the most concrete?' -> 'truth' 0.62, 'idea' 0.17, 'belief' 0.05, 'concept' 0.01, 'thought' 0.01 | +'not' -> 'ion' 1.00, 'ation' 0.00, 'ice' 0.00, 'able' 0.00, 'ions' 0.00
+...'ck\n- freedom\n\nWhich of these is the most concrete?' -> 'rock' 0.64, 'freedom' 0.28, 'free' 0.01, 'fre' 0.01, 'belief' 0.01 | +'con' -> 'sequence' 0.97, 'cession' 0.01, 'ception' 0.01, 'verse' 0.00, 'clusion' 0.00
+Label tokens [['ham', 'mer'], ['ban', 'ana'], ['le', 'mon'], ['belief']].
+Label tokens [['chair'], ['rock'], ['not', 'ion'], ['belief']].
+Label tokens [['where', 'as'], ['truth'], ['not', 'ion'], ['b', 'icycle']].
+Label tokens [['not', 'ion'], ['ban', 'ana'], ['con', 'sequence'], ['ham', 'mer']].
+Label tokens [['dog'], ['idea'], ['justice'], ['not', 'ion']].
+Label tokens [['freedom'], ['le', 'mon'], ['not', 'ion'], ['sp', 'oon']].
+Label tokens [['con', 'sequence'], ['sp', 'oon'], ['belief'], ['ham', 'mer']].
+Label tokens [['dog'], ['not', 'ion'], ['idea'], ['con', 'sequence']].
+...'mon\n- belief\n\nWhich of these is the most concrete?' -> 'ban' 0.45, 'ham' 0.26, 'le' 0.11, 'belief' 0.03, 'bel' 0.02 | +'le' -> 'mon' 1.00, 'mond' 0.00, 'ban' 0.00, 'ver' 0.00, 'man' 0.00 | +'ban' -> 'ana' 1.00, 'anas' 0.00, 'an' 0.00, 'ner' 0.00, 'anan' 0.00 | +'ham' -> 'mer' 0.97, 'per' 0.03, 'let' 0.00, 'ster' 0.00, 'ber' 0.00
+...'ion\n- belief\n\nWhich of these is the most concrete?' -> 'chair' 0.80, 'rock' 0.10, 'belief' 0.01, 'chairs' 0.01, 'seat' 0.00 | +'not' -> 'ion' 1.00, 'ation' 0.00, 'ice' 0.00, 'ions' 0.00, 'able' 0.00
+...'on\n- bicycle\n\nWhich of these is the most concrete?' -> 'b' 0.71, 'cycle' 0.10, 'truth' 0.03, 'not' 0.03, ' bicycle' 0.01 | +'b' -> 'icycle' 1.00, 'ike' 0.00, 'icy' 0.00, 'ic' 0.00, 'attery' 0.00 | +'not' -> 'ion' 1.00, 'ation' 0.00, 'able' 0.00, 'ice' 0.00, 'ions' 0.00 | +'where' -> 'as' 0.88, 'by' 0.04, 'in' 0.04, 'ver' 0.02, 'where' 0.00
+...'nce\n- hammer\n\nWhich of these is the most concrete?' -> 'ban' 0.66, 'ham' 0.28, 'con' 0.01, 'h' 0.00, 'ball' 0.00 | +'con' -> 'sequence' 0.90, 'ception' 0.05, 'clusion' 0.03, 'verse' 0.01, 'vention' 0.00 | +'not' -> 'ion' 1.00, 'ation' 0.00, 'ice' 0.00, 'ions' 0.00, 'able' 0.00 | +'ban' -> 'ana' 1.00, 'anas' 0.00, 'an' 0.00, 'anna' 0.00, 'ner' 0.00 | +'ham' -> 'mer' 1.00, 'per' 0.00, 'let' 0.00, 'ster' 0.00, 'ber' 0.00
+...'ice\n- notion\n\nWhich of these is the most concrete?' -> 'dog' 0.58, 'justice' 0.12, 'idea' 0.10, 'concept' 0.02, 'jud' 0.01 | +'not' -> 'ion' 1.00, 'ice' 0.00, 'ation' 0.00, 'able' 0.00, 'ime' 0.00
+...'tion\n- spoon\n\nWhich of these is the most concrete?' -> 'le' 0.63, 'l' 0.11, 'sp' 0.07, 'lem' 0.02, 'freedom' 0.01 | +'le' -> 'mon' 1.00, 'mond' 0.00, 'me' 0.00, 'mn' 0.00, 'on' 0.00 | +'not' -> 'ion' 1.00, 'ation' 0.00, 'ice' 0.00, 'on' 0.00, 'ions' 0.00 | +'sp' -> 'oon' 1.00, 'oons' 0.00, 'o' 0.00, 'onge' 0.00, 'ork' 0.00
+...'ief\n- hammer\n\nWhich of these is the most concrete?' -> 'ham' 0.50, 'sp' 0.37, 'con' 0.01, 'sh' 0.01, 'h' 0.01 | +'con' -> 'sequence' 0.98, 'ception' 0.01, 'clusion' 0.01, 'verse' 0.00, 'sequences' 0.00 | +'sp' -> 'oon' 1.00, 'oons' 0.00, 'onge' 0.00, 'o' 0.00, 'herical' 0.00 | +'ham' -> 'mer' 1.00, 'per' 0.00, 'MER' 0.00, 'on' 0.00, 'ber' 0.00
+...' consequence\n\nWhich of these is the most concrete?' -> 'dog' 0.24, 'con' 0.23, 'idea' 0.19, 'concept' 0.07, 'not' 0.01 | +'con' -> 'sequence' 0.51, 'ception' 0.45, 'clusion' 0.02, 'cession' 0.00, 'verse' 0.00 | +'not' -> 'ion' 1.00, 'ation' 0.00, 'ice' 0.00, 'able' 0.00, 'on' 0.00
+Label tokens [['truth'], ['con', 'sequence'], ['ban', 'ana'], ['rock']].
+Label tokens [['freedom'], ['con', 'sequence'], ['le', 'mon'], ['justice']].
+Label tokens [['chair'], ['con', 'sequence'], ['where', 'as'], ['b', 'icycle']].
+Label tokens [['sp', 'oon'], ['rock'], ['where', 'as'], ['con', 'sequence']].
+Label tokens [['belief'], ['justice'], ['where', 'as'], ['dog']].
+Label tokens [['truth'], ['freedom'], ['le', 'mon'], ['where', 'as']].
+Label tokens [['chair'], ['ham', 'mer'], ['ban', 'ana'], ['where', 'as']].
+Label tokens [['not', 'ion'], ['b', 'icycle'], ['where', 'as'], ['idea']].
+...'anana\n- rock\n\nWhich of these is the most concrete?' -> 'ban' 0.67, 'rock' 0.28, 'tree' 0.00, 'fruit' 0.00, ' banana' 0.00 | +'con' -> 'sequence' 0.99, 'verse' 0.01, 'clusion' 0.00, 'sequences' 0.00, 'ception' 0.00 | +'ban' -> 'ana' 1.00, 'anas' 0.00, 'an' 0.00, 'anna' 0.00, 'ner' 0.00
+...'on\n- justice\n\nWhich of these is the most concrete?' -> 'le' 0.43, 'justice' 0.20, 'freedom' 0.09, 'lem' 0.05, 'l' 0.03 | +'le' -> 'mon' 1.00, 'man' 0.00, 'me' 0.00, 'mond' 0.00, 'mm' 0.00 | +'con' -> 'sequence' 0.98, 'sequences' 0.01, 'cession' 0.00, 'clusion' 0.00, 'verse' 0.00
+...'as\n- bicycle\n\nWhich of these is the most concrete?' -> 'chair' 0.80, 'b' 0.16, 'ch' 0.01, 'cycle' 0.00, 'chairs' 0.00 | +'b' -> 'icycle' 1.00, 'ike' 0.00, 'icy' 0.00, 'ic' 0.00, 'asket' 0.00 | +'con' -> 'sequence' 0.99, 'verse' 0.00, 'clusion' 0.00, 'sequences' 0.00, ' Sequence' 0.00 | +'where' -> 'ver' 0.48, 'as' 0.48, 'by' 0.02, 'in' 0.01, 'where' 0.00
+...' consequence\n\nWhich of these is the most concrete?' -> 'rock' 0.69, 'sp' 0.19, 'con' 0.01, 'ro' 0.01, 'pot' 0.00 | +'con' -> 'sequence' 0.99, 'sequences' 0.00, 'verse' 0.00, 'clusion' 0.00, 'cession' 0.00 | +'sp' -> 'oon' 1.00, 'oons' 0.00, 'herical' 0.00, 'onge' 0.00, 'ork' 0.00 | +'where' -> 'ver' 0.55, 'as' 0.43, 'by' 0.01, 'soever' 0.00, 'in' 0.00
+...'hereas\n- dog\n\nWhich of these is the most concrete?' -> 'dog' 0.88, 'belief' 0.03, 'bel' 0.01, 'justice' 0.01, 'although' 0.00 | +'where' -> 'by' 0.45, 'as' 0.35, 'ver' 0.08, 'where' 0.06, 'soever' 0.03
+...'on\n- whereas\n\nWhich of these is the most concrete?' -> 'le' 0.47, 'freedom' 0.18, 'truth' 0.13, 'l' 0.05, 'free' 0.01 | +'le' -> 'mon' 1.00, 'mond' 0.00, 'me' 0.00, 'ver' 0.00, 'Mon' 0.00 | +'where' -> 'as' 0.47, 'ver' 0.32, 'in' 0.10, 'by' 0.09, 'where' 0.01
+...'na\n- whereas\n\nWhich of these is the most concrete?' -> 'ban' 0.67, 'chair' 0.16, 'ham' 0.05, 'ch' 0.03, 'sh' 0.01 | +'where' -> 'as' 0.57, 'ver' 0.39, 'by' 0.02, 'in' 0.02, 'where' 0.00 | +'ban' -> 'ana' 1.00, 'an' 0.00, 'anas' 0.00, 'anna' 0.00, 'anan' 0.00 | +'ham' -> 'mer' 0.98, 'per' 0.02, 'let' 0.00, 'pton' 0.00, 'an' 0.00
+...'ereas\n- idea\n\nWhich of these is the most concrete?' -> 'b' 0.71, 'cycle' 0.06, 'idea' 0.06, 'un' 0.02, ' bicycle' 0.02 | +'b' -> 'icycle' 1.00, 'ike' 0.00, 'icy' 0.00, 'ic' 0.00, 'attery' 0.00 | +'not' -> 'ion' 1.00, 'ation' 0.00, 'ice' 0.00, 'ions' 0.00, 'able' 0.00 | +'where' -> 'as' 0.53, 'by' 0.15, 'in' 0.15, 'ver' 0.09, 'where' 0.06

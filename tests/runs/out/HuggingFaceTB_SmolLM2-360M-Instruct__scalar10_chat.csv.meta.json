@@ -1,0 +1,44 @@
+{
+  "choicellm_version": "0.4.0",
+  "started": "2026-11-14T13:32:25",
+  "settings": {
+    "model": "HuggingFaceTB/SmolLM2-360M-Instruct",
+    "base_url": null,
+    "openai": false,
+    "tokenizer": null,
+    "dtype": "bfloat16",
+    "batch_size": null,
+    "prompt": "/workspace/tests/runs/prompts/scalar10_chat.json",
+    "prompt_sha256": "d26676e99d7a1f880a72980250e227a060b50c298ec0fdeb0082b871d9d450aa",
+    "input": "/workspace/tests/runs/items.txt",
+    "input_bytes": 110,
+    "csv": false,
+    "newlines": false,
+    "compare_to": null,
+    "n_comparisons": 100,
+    "all_positions": false,
+    "compare_deterministic": false,
+    "seed": 1
+  },
+  "mode": "scalar",
+  "labels": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10"
+  ],
+  "backend": {
+    "class": "TransformersBackend",
+    "batch_size": 8,
+    "dtype": "torch.bfloat16",
+    "device": "cpu"
+  },
+  "n_items_done": 16,
+  "last_written": "2026-11-14T13:32:38"
+}

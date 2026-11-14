@@ -7,7 +7,6 @@ Loading model on device: cpu
 WARNING: No CUDA GPU available to PyTorch, running on CPU (this can be very slow). If you do have an NVIDIA GPU, your installed PyTorch build likely does not match your driver: a torch built for a newer CUDA than your driver supports silently falls back to CPU. Install a matching build from https://pytorch.org/get-started/locally/ (check your driver's max CUDA version with `nvidia-smi`).
 HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 200 OK"
 HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 200 OK"
-[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
 -------
 [
   {
@@ -68,5 +67,21 @@ HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 20
   }
 ]
 -------
-Appending [] to the prompt; scoring label tokens [['1'], ['2'], ['3'], ['4'], ['5']]
+Label tokens [['1'], ['2'], ['3'], ['4'], ['5']].
 Note: the cached prompt start is not an exact token-prefix of the prompt; using only the matching part of the cache.
+...'rase: hammer\n\nHow concrete is this (on scale 1-5)?' -> '1' 0.96, '5' 0.04, '4' 0.00, '2' 0.00, '3' 0.00
+...'rase: banana\n\nHow concrete is this (on scale 1-5)?' -> '5' 0.62, '1' 0.38, '4' 0.00, '2' 0.00, '3' 0.00
+...'hrase: chair\n\nHow concrete is this (on scale 1-5)?' -> '1' 0.82, '5' 0.18, '4' 0.00, '2' 0.00, '3' 0.00
+...'hrase: spoon\n\nHow concrete is this (on scale 1-5)?' -> '1' 0.93, '5' 0.07, '4' 0.00, '2' 0.00, '3' 0.00
+...'/phrase: dog\n\nHow concrete is this (on scale 1-5)?' -> '1' 0.96, '5' 0.04, '2' 0.00, '4' 0.00, '3' 0.00
+...'ase: bicycle\n\nHow concrete is this (on scale 1-5)?' -> '1' 0.59, '5' 0.41, '4' 0.00, '3' 0.00, '2' 0.00
+...'phrase: rock\n\nHow concrete is this (on scale 1-5)?' -> '1' 0.96, '5' 0.04, '4' 0.00, '2' 0.00, '3' 0.00
+...'hrase: lemon\n\nHow concrete is this (on scale 1-5)?' -> '1' 0.92, '5' 0.08, '4' 0.00, '2' 0.00, '3' 0.00
+...'ase: justice\n\nHow concrete is this (on scale 1-5)?' -> '1' 0.99, '5' 0.01, '2' 0.00, '4' 0.00, '3' 0.00
+...'phrase: idea\n\nHow concrete is this (on scale 1-5)?' -> '1' 1.00, '5' 0.00, '2' 0.00, '4' 0.00, '3' 0.00
+...'ase: freedom\n\nHow concrete is this (on scale 1-5)?' -> '1' 0.99, '5' 0.01, '2' 0.00, '4' 0.00, '3' 0.00
+...'hrase: truth\n\nHow concrete is this (on scale 1-5)?' -> '1' 1.00, '5' 0.00, '2' 0.00, '4' 0.00, '3' 0.00
+...'rase: belief\n\nHow concrete is this (on scale 1-5)?' -> '1' 1.00, '5' 0.00, '2' 0.00, '4' 0.00, '3' 0.00
+...'rase: notion\n\nHow concrete is this (on scale 1-5)?' -> '1' 1.00, '5' 0.00, '2' 0.00, '4' 0.00, '3' 0.00
+...' consequence\n\nHow concrete is this (on scale 1-5)?' -> '1' 0.99, '5' 0.01, '2' 0.00, '4' 0.00, '3' 0.00
+...'ase: whereas\n\nHow concrete is this (on scale 1-5)?' -> '1' 1.00, '2' 0.00, '5' 0.00, '3' 0.00, '4' 0.00

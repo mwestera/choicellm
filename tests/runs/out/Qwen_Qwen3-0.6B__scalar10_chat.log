@@ -7,7 +7,6 @@ Loading model on device: cpu
 WARNING: No CUDA GPU available to PyTorch, running on CPU (this can be very slow). If you do have an NVIDIA GPU, your installed PyTorch build likely does not match your driver: a torch built for a newer CUDA than your driver supports silently falls back to CPU. Install a matching build from https://pytorch.org/get-started/locally/ (check your driver's max CUDA version with `nvidia-smi`).
 HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 200 OK"
 HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 200 OK"
-[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
 -------
 [
   {
@@ -68,6 +67,21 @@ HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 20
   }
 ]
 -------
-WARNING: Choice label '1' is a token-prefix of label '10' for this tokenizer, so the probability of '1' will be overestimated. Consider labels that do not overlap (e.g. a 0-9 scale, or letters).
-Appending [] to the prompt; scoring label tokens [['1'], ['2'], ['3'], ['4'], ['5'], ['6'], ['7'], ['8'], ['9'], ['1', '0']]
+Label tokens [['1'], ['2'], ['3'], ['4'], ['5'], ['6'], ['7'], ['8'], ['9'], ['1', '0']].
 Note: the cached prompt start is not an exact token-prefix of the prompt; using only the matching part of the cache.
+...'ase: hammer\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.76, '5' 0.22, '7' 0.01, '6' 0.01, '4' 0.00 | +'1' -> '0' 0.91, '<|im_end|>' 0.09, 'ï¸ı' 0.00, 'âĤĢ' 0.00, '5' 0.00
+...'ase: banana\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.90, '5' 0.10, '7' 0.00, '6' 0.00, '8' 0.00 | +'1' -> '0' 1.00, '<|im_end|>' 0.00, 'âĤĢ' 0.00, 'ï¸ı' 0.00, 'ï¼Ĳ' 0.00
+...'rase: chair\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.83, '5' 0.16, '7' 0.00, '6' 0.00, '4' 0.00 | +'1' -> '0' 0.98, '<|im_end|>' 0.02, 'ï¸ı' 0.00, 'âĤĢ' 0.00, '5' 0.00
+...'rase: spoon\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.85, '5' 0.15, '7' 0.00, '6' 0.00, '4' 0.00 | +'1' -> '0' 0.95, '<|im_end|>' 0.05, 'ï¸ı' 0.00, 'âĤĢ' 0.00, '.' 0.00
+...'phrase: dog\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.95, '5' 0.05, '7' 0.00, '6' 0.00, '4' 0.00 | +'1' -> '0' 0.87, '<|im_end|>' 0.13, 'ï¸ı' 0.00, 'âĤĢ' 0.00, '.' 0.00
+...'se: bicycle\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.81, '5' 0.18, '7' 0.01, '6' 0.00, '9' 0.00 | +'1' -> '0' 1.00, '<|im_end|>' 0.00, 'ï¸ı' 0.00, 'âĤĢ' 0.00, '5' 0.00
+...'hrase: rock\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.79, '5' 0.20, '7' 0.01, '6' 0.00, '9' 0.00 | +'1' -> '0' 0.95, '<|im_end|>' 0.05, 'ï¸ı' 0.00, 'âĤĢ' 0.00, '.' 0.00
+...'rase: lemon\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.88, '5' 0.12, '7' 0.00, '6' 0.00, '9' 0.00 | +'1' -> '0' 0.99, '<|im_end|>' 0.01, 'ï¸ı' 0.00, 'âĤĢ' 0.00, '5' 0.00
+...'se: justice\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.52, '5' 0.40, '7' 0.04, '6' 0.02, '9' 0.01 | +'1' -> '0' 0.91, '<|im_end|>' 0.09, 'ï¸ı' 0.00, 'âĤĢ' 0.00, '.' 0.00
+...'hrase: idea\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.67, '5' 0.32, '6' 0.01, '7' 0.00, '4' 0.00 | +'1' -> '<|im_end|>' 0.73, '0' 0.27, 'ï¸ı' 0.00, '.' 0.00, 'âĤĢ' 0.00
+...'se: freedom\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.62, '5' 0.33, '7' 0.03, '6' 0.02, '9' 0.00 | +'1' -> '0' 0.95, '<|im_end|>' 0.05, 'ï¸ı' 0.00, 'âĤĢ' 0.00, '.' 0.00
+...'rase: truth\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.76, '5' 0.22, '7' 0.01, '6' 0.01, '9' 0.00 | +'1' -> '0' 0.71, '<|im_end|>' 0.29, 'ï¸ı' 0.00, 'âĤĢ' 0.00, '.' 0.00
+...'ase: belief\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.73, '5' 0.24, '6' 0.01, '7' 0.01, '8' 0.00 | +'1' -> '0' 0.68, '<|im_end|>' 0.32, 'ï¸ı' 0.00, '.' 0.00, 'âĤĢ' 0.00
+...'ase: notion\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.58, '5' 0.35, '6' 0.03, '7' 0.02, '9' 0.00 | +'1' -> '0' 0.53, '<|im_end|>' 0.47, 'ï¸ı' 0.00, '.' 0.00, 'âĤĢ' 0.00
+...'consequence\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.51, '5' 0.40, '7' 0.05, '6' 0.04, '8' 0.00 | +'1' -> '0' 0.93, '<|im_end|>' 0.07, 'ï¸ı' 0.00, 'âĤĢ' 0.00, '.' 0.00
+...'se: whereas\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.86, '5' 0.12, '6' 0.01, '7' 0.01, '4' 0.00 | +'1' -> '<|im_end|>' 0.96, '0' 0.04, 'ï¸ı' 0.00, '.' 0.00, '\n\n' 0.00

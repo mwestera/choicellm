@@ -53,53 +53,67 @@ This word/phrase fits best in category (choose from concrete/neutral/abstract):
 -------
 Label tokens [[' concrete'], [' neutral'], [' abstract']].
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.95, ' neutral' 0.03, ' abstract' 0.02, ' con' 0.00, ' ' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.95, ' neutral' 0.04, ' abstract' 0.02, ' con' 0.00, ' ' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 ...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.98, ' neutral' 0.02, ' abstract' 0.00, ' con' 0.00, ' Concrete' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.94, ' neutral' 0.04, ' abstract' 0.01, ' con' 0.00, ' ' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.95, ' neutral' 0.04, ' abstract' 0.01, ' con' 0.00, ' ' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 ...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.96, ' neutral' 0.03, ' abstract' 0.01, ' con' 0.00, ' Concrete' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 ...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.99, ' neutral' 0.01, ' abstract' 0.00, ' con' 0.00, ' Concrete' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 ...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.98, ' neutral' 0.02, ' abstract' 0.00, ' con' 0.00, ' Concrete' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.85, ' neutral' 0.10, ' abstract' 0.05, ' both' 0.00, ' ' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.95, ' neutral' 0.04, ' abstract' 0.01, ' con' 0.00, ' neut' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.96, ' neutral' 0.02, ' concrete' 0.01, ' abstraction' 0.00, ' ab' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.97, ' neutral' 0.02, ' concrete' 0.01, ' abstraction' 0.00, ' ab' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.99, ' neutral' 0.01, ' concrete' 0.00, ' abstraction' 0.00, 'abstract' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.94, ' neutral' 0.05, ' concrete' 0.01, ' abstraction' 0.00, ' conceptual' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.98, ' neutral' 0.01, ' concrete' 0.00, ' abstraction' 0.00, 'abstract' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.92, ' neutral' 0.06, ' concrete' 0.01, ' abstraction' 0.00, ' ab' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.84, ' neutral' 0.12, ' concrete' 0.04, ' abstraction' 0.00, ' (' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.93, ' neutral' 0.06, ' concrete' 0.01, 'abstract' 0.00, ' abstraction' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.95, ' neutral' 0.04, ' abstract' 0.02, ' con' 0.00, ' ' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.96, ' neutral' 0.03, ' abstract' 0.01, ' con' 0.00, ' Concrete' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.98, ' neutral' 0.01, ' abstract' 0.00, ' con' 0.00, ' neut' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.96, ' neutral' 0.03, ' abstract' 0.01, ' con' 0.00, ' Concrete' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 ...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.79, ' neutral' 0.15, ' abstract' 0.06, ' both' 0.00, ' ' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.94, ' neutral' 0.04, ' abstract' 0.02, ' con' 0.00, ' ' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.95, ' neutral' 0.03, ' abstract' 0.02, ' con' 0.00, ' ' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.98, ' neutral' 0.02, ' abstract' 0.00, ' Concrete' 0.00, ' con' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 ...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.99, ' neutral' 0.01, ' abstract' 0.00, ' con' 0.00, ' Concrete' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.95, ' neutral' 0.03, ' abstract' 0.01, ' con' 0.00, ' ' 0.00
-...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.98, ' neutral' 0.02, ' abstract' 0.00, ' con' 0.00, ' neut' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.95, ' neutral' 0.04, ' abstract' 0.01, ' con' 0.00, ' neut' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.98, ' neutral' 0.02, ' abstract' 0.00, ' con' 0.00, ' Concrete' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.97, ' neutral' 0.02, ' concrete' 0.01, ' abstraction' 0.00, ' conceptual' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.96, ' neutral' 0.03, ' abstract' 0.01, ' con' 0.00, ' Concrete' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.97, ' neutral' 0.02, ' concrete' 0.01, ' abstraction' 0.00, ' ab' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.96, ' neutral' 0.03, ' abstract' 0.01, ' con' 0.00, ' ' 0.00
-...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.82, ' neutral' 0.12, ' abstract' 0.05, ' both' 0.00, ' ' 0.00
-Concurrent requests give the same results as sequential ones (max difference 0.0294); continuing with 8 concurrent requests, spot-checked.
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.95, ' neutral' 0.04, ' concrete' 0.01, ' abstraction' 0.00, ' conceptual' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.99, ' neutral' 0.01, ' concrete' 0.00, ' abstraction' 0.00, ' Abstract' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.94, ' neutral' 0.04, ' concrete' 0.01, ' abstraction' 0.00, ' conceptual' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.98, ' neutral' 0.02, ' concrete' 0.01, ' abstraction' 0.00, 'abstract' 0.00
-...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.95, ' neutral' 0.04, ' concrete' 0.01, 'abstract' 0.00, ' abstraction' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 ...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.99, ' neutral' 0.01, ' concrete' 0.00, ' abstraction' 0.00, 'abstract' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 ...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.86, ' neutral' 0.11, ' concrete' 0.03, ' abstraction' 0.00, ' conceptual' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.91, ' neutral' 0.07, ' concrete' 0.01, ' abstraction' 0.00, ' conceptual' 0.00
-...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.99, ' neutral' 0.01, ' concrete' 0.00, ' abstraction' 0.00, 'abstract' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.96, ' neutral' 0.03, ' concrete' 0.01, ' abstraction' 0.00, ' conceptual' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.86, ' neutral' 0.10, ' concrete' 0.03, ' abstraction' 0.00, ' ' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.92, ' neutral' 0.07, ' concrete' 0.01, ' abstraction' 0.00, ' conceptual' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.93, ' neutral' 0.06, ' concrete' 0.01, 'abstract' 0.00, ' abstraction' 0.00
+Concurrent requests give the same results as sequential ones (max difference 0.0514); continuing with 16 concurrent requests, spot-checked.

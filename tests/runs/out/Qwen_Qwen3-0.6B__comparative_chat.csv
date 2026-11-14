@@ -21,7 +21,7 @@ target_id,comparison_id,position,target,choices,pred,prob,probs
 3,4,2,spoon,consequence;whereas;spoon;idea,whereas,0.097969,0.387476;0.49753;0.097969;0.017025
 4,0,3,dog,belief;freedom;chair;dog,freedom,0.004938,0.392241;0.503647;0.099174;0.004938
 4,1,1,dog,notion;dog;justice;spoon,dog,0.553034,0.430703;0.553034;0.011478;0.004785
-4,2,1,dog,hammer;dog;consequence;truth,dog,0.608259,0.287321;0.608259;0.09328;0.011141
+4,2,1,dog,hammer;dog;consequence;truth,dog,0.608259,0.287321;0.608259;0.093279;0.011141
 4,3,3,dog,lemon;whereas;bicycle;dog,lemon,0.005693,0.657985;0.31081;0.025513;0.005693
 4,4,0,dog,dog;banana;rock;idea,dog,0.539422,0.539422;0.420102;0.034484;0.005992
 5,0,0,bicycle,bicycle;whereas;notion;idea,whereas,0.286414,0.286414;0.472217;0.223059;0.01831
@@ -38,7 +38,7 @@ target_id,comparison_id,position,target,choices,pred,prob,probs
 7,1,2,lemon,consequence;truth;lemon;notion,truth,0.110163,0.384508;0.493718;0.110163;0.011611
 7,2,0,lemon,lemon;whereas;idea;spoon,lemon,0.469033,0.469033;0.469033;0.049436;0.012499
 7,3,2,lemon,hammer;justice;lemon;chair,hammer,0.056194,0.470504;0.470504;0.056194;0.002798
-7,4,1,lemon,banana;lemon;rock;belief,banana,0.264316,0.718486;0.264316;0.014912;0.002287
+7,4,1,lemon,banana;lemon;rock;belief,banana,0.264316,0.718485;0.264316;0.014912;0.002287
 8,0,1,justice,notion;justice;whereas;hammer,justice,0.611515,0.370903;0.611515;0.009884;0.007698
 8,1,0,justice,justice;spoon;consequence;rock,spoon,0.112376,0.112376;0.830353;0.032196;0.025074
 8,2,3,justice,chair;truth;idea;justice,chair,0.002886,0.706263;0.25982;0.031031;0.002886

@@ -6,7 +6,6 @@ Loading model on device: cpu
 WARNING: No CUDA GPU available to PyTorch, running on CPU (this can be very slow). If you do have an NVIDIA GPU, your installed PyTorch build likely does not match your driver: a torch built for a newer CUDA than your driver supports silently falls back to CPU. Install a matching build from https://pytorch.org/get-started/locally/ (check your driver's max CUDA version with `nvidia-smi`).
 HTTP Request: GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M "HTTP/1.1 200 OK"
 HTTP Request: GET https://huggingface.co/api/models/HuggingFaceTB/SmolLM2-360M "HTTP/1.1 200 OK"
-[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
 -------
 # Concrete vs. abstract
 
@@ -54,5 +53,20 @@ Word/phrase: {}
 
 Concreteness rating (on scale 1-10):
 -------
-WARNING: Choice label '1' is a token-prefix of label '10' for this tokenizer, so the probability of '1' will be overestimated. Consider labels that do not overlap (e.g. a 0-9 scale, or letters).
-Appending ['Ġ'] to the prompt; scoring label tokens [['1'], ['2'], ['3'], ['4'], ['5'], ['6'], ['7'], ['8'], ['9'], ['1', '0']]
+Label tokens [['1'], ['2'], ['3'], ['4'], ['5'], ['6'], ['7'], ['8'], ['9'], ['1', '0']], after appending ' ' to the prompt.
+...'rase: hammer\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.66, '5' 0.07, '9' 0.05, '2' 0.04, '7' 0.04 | +' 1' -> '\n' 0.52, '0' 0.45, '1' 0.01, '<|endoftext|>' 0.01, '\n\n' 0.00
+...'rase: banana\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.59, '5' 0.08, '9' 0.07, '2' 0.05, '7' 0.04 | +' 1' -> '\n' 0.48, '0' 0.48, '<|endoftext|>' 0.01, '1' 0.01, '\n\n' 0.00
+...'hrase: chair\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.61, '9' 0.07, '5' 0.07, '7' 0.04, '2' 0.04 | +' 1' -> '\n' 0.48, '0' 0.48, '1' 0.01, '<|endoftext|>' 0.00, '\n\n' 0.00
+...'hrase: spoon\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.66, '5' 0.07, '9' 0.05, '2' 0.04, '7' 0.04 | +' 1' -> '\n' 0.48, '0' 0.48, '1' 0.01, '<|endoftext|>' 0.01, '\n\n' 0.00
+...'/phrase: dog\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.62, '5' 0.07, '9' 0.07, '2' 0.04, '7' 0.04 | +' 1' -> '0' 0.51, '\n' 0.45, '1' 0.01, '<|endoftext|>' 0.01, '\n\n' 0.00
+...'ase: bicycle\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.60, '5' 0.08, '9' 0.07, '7' 0.05, '8' 0.04 | +' 1' -> '0' 0.54, '\n' 0.42, '1' 0.01, '<|endoftext|>' 0.00, '5' 0.00
+...'phrase: rock\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.69, '5' 0.06, '9' 0.05, '2' 0.03, '7' 0.03 | +' 1' -> '\n' 0.51, '0' 0.45, '1' 0.01, '<|endoftext|>' 0.01, '\n\n' 0.00
+...'hrase: lemon\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.58, '5' 0.09, '9' 0.07, '2' 0.05, '7' 0.05 | +' 1' -> '\n' 0.48, '0' 0.48, '1' 0.01, '<|endoftext|>' 0.01, '\n\n' 0.00
+...'ase: justice\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.69, '5' 0.06, '9' 0.06, '2' 0.04, '7' 0.04 | +' 1' -> '\n' 0.63, '0' 0.34, '1' 0.01, '<|endoftext|>' 0.01, '\n\n' 0.00
+...'phrase: idea\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.66, '5' 0.07, '2' 0.05, '9' 0.05, '3' 0.04 | +' 1' -> '\n' 0.60, '0' 0.37, '1' 0.01, '<|endoftext|>' 0.01, '\n\n' 0.00
+...'ase: freedom\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.70, '5' 0.07, '9' 0.05, '2' 0.03, '7' 0.03 | +' 1' -> '\n' 0.60, '0' 0.37, '1' 0.01, '<|endoftext|>' 0.01, '\n\n' 0.00
+...'hrase: truth\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.73, '5' 0.06, '9' 0.05, '2' 0.04, '3' 0.03 | +' 1' -> '\n' 0.68, '0' 0.29, '<|endoftext|>' 0.01, '\n\n' 0.01, '1' 0.01
+...'rase: belief\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.69, '5' 0.06, '2' 0.04, '9' 0.04, '3' 0.04 | +' 1' -> '\n' 0.66, '0' 0.31, '1' 0.01, '<|endoftext|>' 0.01, '\n\n' 0.00
+...'rase: notion\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.66, '5' 0.07, '9' 0.05, '2' 0.04, '7' 0.04 | +' 1' -> '\n' 0.57, '0' 0.39, '1' 0.01, '<|endoftext|>' 0.00, '\n\n' 0.00
+...' consequence\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.65, '5' 0.08, '9' 0.07, '7' 0.04, '2' 0.04 | +' 1' -> '\n' 0.57, '0' 0.39, '1' 0.01, '<|endoftext|>' 0.00, '\n\n' 0.00
+...'ase: whereas\n\nConcreteness rating (on scale 1-10):' +' ' -> '1' 0.68, '5' 0.07, '9' 0.06, '2' 0.04, '7' 0.03 | +' 1' -> '\n' 0.57, '0' 0.39, '<|endoftext|>' 0.01, '1' 0.01, '\n\n' 0.01

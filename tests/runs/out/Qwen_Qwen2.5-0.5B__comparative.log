@@ -7,7 +7,6 @@ Loading model on device: cpu
 WARNING: No CUDA GPU available to PyTorch, running on CPU (this can be very slow). If you do have an NVIDIA GPU, your installed PyTorch build likely does not match your driver: a torch built for a newer CUDA than your driver supports silently falls back to CPU. Install a matching build from https://pytorch.org/get-started/locally/ (check your driver's max CUDA version with `nvidia-smi`).
 HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen2.5-0.5B "HTTP/1.1 200 OK"
 HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen2.5-0.5B "HTTP/1.1 200 OK"
-[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
 -------
 # Concrete vs. abstract
 
@@ -50,4 +49,84 @@ D. {}
 The most concrete is (choose from A/B/C/D):
 -------
 Will do 5 comparisons per input line.
-Appending [] to the prompt; scoring label tokens [['ĠA'], ['ĠB'], ['ĠC'], ['ĠD']]
+Label tokens [[' A'], [' B'], [' C'], [' D']].
+...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.29, ' D' 0.29, ' B' 0.22, ' C' 0.20, ' E' 0.00
+...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.28, ' D' 0.28, ' B' 0.25, ' C' 0.19, ' E' 0.00
+...'stice\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.28, ' A' 0.28, ' B' 0.25, ' C' 0.19, ' E' 0.00
+...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.31, ' B' 0.24, ' D' 0.24, ' C' 0.21, ' E' 0.00
+...'chair\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.32, ' B' 0.25, ' D' 0.25, ' C' 0.19, ' E' 0.00
+...'anana\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.30, ' D' 0.26, ' B' 0.23, ' C' 0.20, ' E' 0.00
+...'anana\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.30, ' D' 0.26, ' B' 0.26, ' C' 0.18, ' E' 0.00
+...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.30, ' D' 0.26, ' B' 0.23, ' C' 0.20, ' E' 0.00
+...' rock\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.28, ' A' 0.28, ' D' 0.25, ' C' 0.19, ' E' 0.00
+...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.29, ' A' 0.29, ' B' 0.22, ' C' 0.20, ' E' 0.00
+...'ereas\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.29, ' A' 0.25, ' B' 0.25, ' C' 0.20, ' E' 0.00
+...' rock\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.32, ' D' 0.25, ' C' 0.22, ' B' 0.22, ' E' 0.00
+...'cycle\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.34, ' B' 0.24, ' D' 0.24, ' C' 0.18, ' E' 0.00
+...'chair\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.30, ' D' 0.26, ' B' 0.23, ' C' 0.20, ' E' 0.00
+...'chair\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.30, ' D' 0.26, ' B' 0.23, ' C' 0.20, ' E' 0.00
+...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.27, ' A' 0.27, ' D' 0.24, ' C' 0.21, ' E' 0.00
+...'chair\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.31, ' B' 0.24, ' D' 0.24, ' C' 0.21, ' E' 0.00
+...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.32, ' D' 0.25, ' B' 0.22, ' C' 0.20, ' E' 0.00
+...'eedom\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.29, ' D' 0.29, ' B' 0.22, ' C' 0.20, ' E' 0.00
+...' idea\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.30, ' A' 0.26, ' B' 0.23, ' C' 0.20, ' E' 0.00
+...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.31, ' D' 0.27, ' B' 0.24, ' C' 0.19, ' E' 0.00
+...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.31, ' D' 0.27, ' B' 0.24, ' C' 0.19, ' E' 0.00
+...'truth\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.28, ' D' 0.28, ' B' 0.22, ' C' 0.22, ' E' 0.00
+...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.27, ' D' 0.27, ' B' 0.24, ' C' 0.21, ' E' 0.00
+...' idea\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.30, ' D' 0.26, ' B' 0.23, ' C' 0.20, ' E' 0.00
+...' idea\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.29, ' A' 0.29, ' B' 0.23, ' C' 0.18, ' E' 0.00
+...'truth\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.32, ' D' 0.28, ' B' 0.22, ' C' 0.17, ' E' 0.00
+...'elief\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.29, ' B' 0.26, ' D' 0.26, ' C' 0.20, ' E' 0.00
+...'uence\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.26, ' B' 0.26, ' D' 0.26, ' C' 0.21, ' E' 0.00
+...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.33, ' D' 0.26, ' B' 0.23, ' C' 0.18, ' E' 0.00
+...'otion\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.30, ' D' 0.26, ' B' 0.23, ' C' 0.20, ' E' 0.00
+...'truth\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.31, ' D' 0.27, ' B' 0.24, ' C' 0.19, ' E' 0.00
+...' idea\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.29, ' A' 0.29, ' B' 0.23, ' C' 0.18, ' E' 0.00
+...'cycle\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.29, ' D' 0.26, ' B' 0.23, ' C' 0.23, ' E' 0.00
+...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.30, ' A' 0.26, ' B' 0.23, ' C' 0.20, ' E' 0.00
+...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.31, ' D' 0.27, ' C' 0.21, ' B' 0.21, ' E' 0.00
+...'otion\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.30, ' D' 0.26, ' B' 0.23, ' C' 0.20, ' E' 0.00
+...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.30, ' A' 0.26, ' B' 0.23, ' C' 0.20, ' E' 0.00
+...'chair\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.29, ' D' 0.25, ' B' 0.25, ' C' 0.20, ' E' 0.00
+...'elief\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.29, ' B' 0.25, ' D' 0.25, ' C' 0.20, ' E' 0.00
+...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.30, ' A' 0.26, ' B' 0.26, ' C' 0.18, ' E' 0.00
+...' rock\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.30, ' D' 0.26, ' B' 0.23, ' C' 0.20, ' E' 0.00
+...'stice\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.29, ' D' 0.29, ' B' 0.25, ' C' 0.17, ' E' 0.00
+...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.28, ' D' 0.28, ' B' 0.25, ' C' 0.19, ' E' 0.00
+...'stice\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.32, ' D' 0.28, ' B' 0.22, ' C' 0.17, ' E' 0.00
+...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.28, ' D' 0.28, ' B' 0.25, ' C' 0.19, ' E' 0.00
+...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.32, ' D' 0.25, ' B' 0.22, ' C' 0.20, ' E' 0.00
+...'stice\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.28, ' D' 0.28, ' A' 0.25, ' C' 0.19, ' E' 0.00
+...' idea\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.28, ' D' 0.28, ' B' 0.25, ' C' 0.19, ' E' 0.00
+...'eedom\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.31, ' D' 0.27, ' B' 0.24, ' C' 0.19, ' E' 0.00
+...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.30, ' D' 0.26, ' B' 0.23, ' C' 0.20, ' E' 0.00
+...'eedom\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.31, ' A' 0.27, ' B' 0.24, ' C' 0.19, ' E' 0.00
+...'lemon\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.28, ' D' 0.28, ' B' 0.25, ' C' 0.19, ' E' 0.00
+...'chair\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.29, ' D' 0.29, ' B' 0.22, ' C' 0.20, ' E' 0.00
+...'elief\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.30, ' A' 0.26, ' B' 0.23, ' C' 0.20, ' E' 0.00
+...'cycle\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.28, ' A' 0.28, ' B' 0.25, ' C' 0.19, ' E' 0.00
+...'chair\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.30, ' B' 0.26, ' D' 0.26, ' C' 0.18, ' E' 0.00
+...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' B' 0.28, ' D' 0.28, ' A' 0.25, ' C' 0.19, ' E' 0.00
+...'lemon\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.29, ' D' 0.25, ' B' 0.25, ' C' 0.20, ' E' 0.00
+...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.29, ' B' 0.29, ' D' 0.25, ' C' 0.17, ' E' 0.00
+...'stice\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.33, ' D' 0.26, ' B' 0.23, ' C' 0.18, ' E' 0.00
+...'ereas\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.33, ' A' 0.26, ' B' 0.23, ' C' 0.18, ' E' 0.00
+...'truth\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.32, ' A' 0.25, ' B' 0.25, ' C' 0.19, ' E' 0.00
+...'eedom\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.27, ' A' 0.27, ' B' 0.24, ' C' 0.21, ' E' 0.00
+...'elief\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.32, ' B' 0.25, ' D' 0.25, ' C' 0.19, ' E' 0.00
+...'elief\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.27, ' D' 0.27, ' B' 0.24, ' C' 0.21, ' E' 0.00
+...'cycle\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.32, ' B' 0.25, ' A' 0.25, ' C' 0.19, ' E' 0.00
+...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.30, ' D' 0.26, ' B' 0.23, ' C' 0.20, ' E' 0.00
+...'otion\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.31, ' A' 0.28, ' B' 0.22, ' C' 0.19, ' E' 0.00
+...'spoon\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.29, ' A' 0.29, ' B' 0.22, ' C' 0.20, ' E' 0.00
+...'ammer\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.31, ' D' 0.27, ' B' 0.24, ' C' 0.19, ' E' 0.00
+...'uence\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.29, ' A' 0.26, ' B' 0.23, ' C' 0.23, ' E' 0.00
+...' rock\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.30, ' B' 0.26, ' D' 0.26, ' C' 0.18, ' E' 0.00
+...'stice\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.29, ' A' 0.29, ' B' 0.22, ' C' 0.20, ' E' 0.00
+...'cycle\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.27, ' A' 0.27, ' B' 0.24, ' C' 0.21, ' E' 0.00
+...'uence\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.28, ' B' 0.25, ' A' 0.25, ' C' 0.22, ' E' 0.00
+...'. dog\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.29, ' A' 0.25, ' B' 0.25, ' C' 0.20, ' E' 0.00
+...'ereas\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.32, ' A' 0.25, ' B' 0.25, ' C' 0.19, ' E' 0.00
+...'ereas\n\nThe most concrete is (choose from A/B/C/D):' -> ' D' 0.30, ' A' 0.26, ' B' 0.26, ' C' 0.18, ' E' 0.00
+...' idea\n\nThe most concrete is (choose from A/B/C/D):' -> ' A' 0.28, ' D' 0.28, ' B' 0.25, ' C' 0.19, ' E' 0.00

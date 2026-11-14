@@ -7,14 +7,6 @@ Loading model on device: cpu
 WARNING: No CUDA GPU available to PyTorch, running on CPU (this can be very slow). If you do have an NVIDIA GPU, your installed PyTorch build likely does not match your driver: a torch built for a newer CUDA than your driver supports silently falls back to CPU. Install a matching build from https://pytorch.org/get-started/locally/ (check your driver's max CUDA version with `nvidia-smi`).
 HTTP Request: GET https://huggingface.co/api/models/unsloth/gemma-3-1b-it "HTTP/1.1 200 OK"
 HTTP Request: GET https://huggingface.co/api/models/unsloth/gemma-3-1b-it "HTTP/1.1 200 OK"
-[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
-HTTP Request: HEAD https://huggingface.co/unsloth/gemma-3-1b-it/resolve/5b11413a10db4e486ef16a20101fd028f8f2499c/model.safetensors "HTTP/1.1 302 Found"
-Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
-Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
-HTTP Request: GET https://huggingface.co/api/models/unsloth/gemma-3-1b-it/xet-read-token/5b11413a10db4e486ef16a20101fd028f8f2499c "HTTP/1.1 200 OK"
-HTTP Request: HEAD https://huggingface.co/unsloth/gemma-3-1b-it/resolve/5b11413a10db4e486ef16a20101fd028f8f2499c/generation_config.json "HTTP/1.1 307 Temporary Redirect"
-HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/unsloth/gemma-3-1b-it/5b11413a10db4e486ef16a20101fd028f8f2499c/generation_config.json?%2Funsloth%2Fgemma-3-1b-it%2Fresolve%2F5b11413a10db4e486ef16a20101fd028f8f2499c%2Fgeneration_config.json=&etag=%224eed614387b57c1766889d51e54d66f1a5868874%22 "HTTP/1.1 200 OK"
-HTTP Request: GET https://huggingface.co/api/resolve-cache/models/unsloth/gemma-3-1b-it/5b11413a10db4e486ef16a20101fd028f8f2499c/generation_config.json?%2Funsloth%2Fgemma-3-1b-it%2Fresolve%2F5b11413a10db4e486ef16a20101fd028f8f2499c%2Fgeneration_config.json=&etag=%224eed614387b57c1766889d51e54d66f1a5868874%22 "HTTP/1.1 200 OK"
 -------
 [
   {
@@ -75,4 +67,20 @@ HTTP Request: GET https://huggingface.co/api/resolve-cache/models/unsloth/gemma-
   }
 ]
 -------
-Appending [] to the prompt; scoring label tokens [['1'], ['2'], ['3'], ['4'], ['5']]
+Label tokens [['1'], ['2'], ['3'], ['4'], ['5']].
+...'rase: hammer\n\nHow concrete is this (on scale 1-5)?' -> '5' 1.00, '3' 0.00, '4' 0.00, '2' 0.00, '6' 0.00
+...'rase: banana\n\nHow concrete is this (on scale 1-5)?' -> '4' 0.93, '5' 0.05, '3' 0.01, '2' 0.00, '1' 0.00
+...'hrase: chair\n\nHow concrete is this (on scale 1-5)?' -> '4' 0.99, '3' 0.01, '2' 0.00, '5' 0.00, '1' 0.00
+...'hrase: spoon\n\nHow concrete is this (on scale 1-5)?' -> '5' 0.82, '3' 0.14, '2' 0.02, '4' 0.01, '1' 0.00
+...'/phrase: dog\n\nHow concrete is this (on scale 1-5)?' -> '5' 1.00, '4' 0.00, '3' 0.00, '2' 0.00, '1' 0.00
+...'ase: bicycle\n\nHow concrete is this (on scale 1-5)?' -> '5' 0.98, '4' 0.01, '3' 0.01, '2' 0.00, '1' 0.00
+...'phrase: rock\n\nHow concrete is this (on scale 1-5)?' -> '3' 0.99, '2' 0.00, '4' 0.00, '5' 0.00, '1' 0.00
+...'hrase: lemon\n\nHow concrete is this (on scale 1-5)?' -> '5' 0.99, '4' 0.01, '3' 0.00, '2' 0.00, '1' 0.00
+...'ase: justice\n\nHow concrete is this (on scale 1-5)?' -> '5' 1.00, '4' 0.00, '3' 0.00, '2' 0.00, '1' 0.00
+...'phrase: idea\n\nHow concrete is this (on scale 1-5)?' -> '4' 0.99, '3' 0.01, '5' 0.00, '2' 0.00, '6' 0.00
+...'ase: freedom\n\nHow concrete is this (on scale 1-5)?' -> '4' 0.88, '5' 0.07, '3' 0.04, '2' 0.00, 'Let' 0.00
+...'hrase: truth\n\nHow concrete is this (on scale 1-5)?' -> '5' 1.00, '3' 0.00, '4' 0.00, '1' 0.00, '2' 0.00
+...'rase: belief\n\nHow concrete is this (on scale 1-5)?' -> '3' 0.76, '5' 0.22, '2' 0.01, '4' 0.01, '1' 0.00
+...'rase: notion\n\nHow concrete is this (on scale 1-5)?' -> '5' 0.98, '3' 0.02, '4' 0.01, '2' 0.00, '1' 0.00
+...' consequence\n\nHow concrete is this (on scale 1-5)?' -> '5' 0.97, '3' 0.03, '2' 0.00, '1' 0.00, '4' 0.00
+...'ase: whereas\n\nHow concrete is this (on scale 1-5)?' -> '1' 0.85, '2' 0.15, '3' 0.01, '0' 0.00, '4' 0.00

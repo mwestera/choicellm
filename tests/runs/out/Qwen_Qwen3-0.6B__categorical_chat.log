@@ -7,7 +7,6 @@ Loading model on device: cpu
 WARNING: No CUDA GPU available to PyTorch, running on CPU (this can be very slow). If you do have an NVIDIA GPU, your installed PyTorch build likely does not match your driver: a torch built for a newer CUDA than your driver supports silently falls back to CPU. Install a matching build from https://pytorch.org/get-started/locally/ (check your driver's max CUDA version with `nvidia-smi`).
 HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 200 OK"
 HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 200 OK"
-[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
 -------
 [
   {
@@ -68,5 +67,21 @@ HTTP Request: GET https://huggingface.co/api/models/Qwen/Qwen3-0.6B "HTTP/1.1 20
   }
 ]
 -------
-Appending [] to the prompt; scoring label tokens [['A'], ['B'], ['C']]
+Label tokens [['A'], ['B'], ['C']].
 Note: the cached prompt start is not an exact token-prefix of the prompt; using only the matching part of the cache.
+...'oes this word/phrase fit best (choose from A/B/C)?' -> 'C' 0.78, 'A' 0.22, 'B' 0.00, '**' 0.00, 'Answer' 0.00
+...'oes this word/phrase fit best (choose from A/B/C)?' -> 'A' 0.99, 'C' 0.01, 'B' 0.00, '**' 0.00, 'Answer' 0.00
+...'oes this word/phrase fit best (choose from A/B/C)?' -> 'A' 0.92, 'C' 0.08, 'B' 0.00, '**' 0.00, 'Answer' 0.00
+...'oes this word/phrase fit best (choose from A/B/C)?' -> 'A' 0.73, 'C' 0.27, 'B' 0.00, '**' 0.00, 'Answer' 0.00
+...'oes this word/phrase fit best (choose from A/B/C)?' -> 'A' 0.73, 'C' 0.27, 'B' 0.00, '**' 0.00, 'Answer' 0.00
+...'oes this word/phrase fit best (choose from A/B/C)?' -> 'A' 0.92, 'C' 0.08, 'B' 0.00, '**' 0.00, 'D' 0.00
+...'oes this word/phrase fit best (choose from A/B/C)?' -> 'A' 0.56, 'C' 0.44, 'B' 0.00, '**' 0.00, 'Answer' 0.00
+...'oes this word/phrase fit best (choose from A/B/C)?' -> 'A' 0.68, 'C' 0.32, 'B' 0.00, '**' 0.00, 'Answer' 0.00
+...'oes this word/phrase fit best (choose from A/B/C)?' -> 'C' 0.99, 'A' 0.01, 'B' 0.00, '**' 0.00, 'Answer' 0.00
+...'oes this word/phrase fit best (choose from A/B/C)?' -> 'C' 0.96, 'A' 0.04, 'B' 0.00, '**' 0.00, 'Answer' 0.00
+...'oes this word/phrase fit best (choose from A/B/C)?' -> 'C' 0.99, 'A' 0.01, 'B' 0.00, 'Answer' 0.00, '**' 0.00
+...'oes this word/phrase fit best (choose from A/B/C)?' -> 'C' 1.00, 'A' 0.00, 'B' 0.00, '**' 0.00, 'Answer' 0.00
+...'oes this word/phrase fit best (choose from A/B/C)?' -> 'C' 1.00, 'A' 0.00, 'B' 0.00, 'Answer' 0.00, '**' 0.00
+...'oes this word/phrase fit best (choose from A/B/C)?' -> 'C' 0.99, 'A' 0.01, 'B' 0.00, '**' 0.00, 'Answer' 0.00
+...'oes this word/phrase fit best (choose from A/B/C)?' -> 'C' 0.99, 'A' 0.01, 'B' 0.00, '**' 0.00, 'Answer' 0.00
+...'oes this word/phrase fit best (choose from A/B/C)?' -> 'C' 1.00, 'A' 0.00, 'B' 0.00, '**' 0.00, 'Answer' 0.00

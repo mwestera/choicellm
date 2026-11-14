@@ -1,0 +1,339 @@
+seed = 1
+Using the tokenizer of the llama.cpp server at http://172.18.0.1:8080.
+-------
+# Concrete vs. abstract
+
+Some words and phrases are more concrete, some are more abstract. We can often tell which word or phrase, from a given set, is the _most concrete_ one.
+
+## Example 1.
+
+- essentialness
+- simulation
+- bat
+- living
+
+The most concrete is: bat
+
+## Example 2.
+
+- blackbird
+- high
+- cause
+- although
+
+The most concrete is: blackbird
+
+## Example 3.
+
+- signature
+- frangipane
+- hope
+- simulation
+
+The most concrete is: frangipane
+
+## Example 4.
+
+- {}
+- {}
+- {}
+- {}
+
+The most concrete is:
+-------
+Will do 5 comparisons per input line.
+Label tokens [[' dog'], [' idea'], [' notion'], [' hammer']].
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'og\n- idea\n- notion\n- hammer\n\nThe most concrete is:' -> ' dog' 0.71, ' hammer' 0.29, ' ham' 0.00, ' idea' 0.00, ' ' 0.00
+Label tokens [[' belief'], [' banana'], [' whereas'], [' hammer']].
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'- banana\n- whereas\n- hammer\n\nThe most concrete is:' -> ' hammer' 0.59, ' banana' 0.40, ' ham' 0.00, ' ban' 0.00, ' monkey' 0.00
+Label tokens [[' hammer'], [' truth'], [' lemon'], [' justice']].
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'r\n- truth\n- lemon\n- justice\n\nThe most concrete is:' -> ' hammer' 0.73, ' lemon' 0.26, ' ham' 0.00, ' lever' 0.00, ' le' 0.00
+Label tokens [[' spoon'], [' bicycle'], [' rock'], [' hammer']].
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'n\n- bicycle\n- rock\n- hammer\n\nThe most concrete is:' -> ' rock' 0.38, ' hammer' 0.34, ' spoon' 0.20, ' bicycle' 0.04, ' bike' 0.00
+Label tokens [[' consequence'], [' freedom'], [' hammer'], [' chair']].
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'\n- freedom\n- hammer\n- chair\n\nThe most concrete is:' -> ' hammer' 0.93, ' chair' 0.07, ' ham' 0.00, ' hammered' 0.00, ' hamm' 0.00
+Label tokens [[' lemon'], [' idea'], [' bicycle'], [' banana']].
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'n\n- idea\n- bicycle\n- banana\n\nThe most concrete is:' -> ' banana' 0.47, ' lemon' 0.39, ' bicycle' 0.13, ' le' 0.00, ' bike' 0.00
+Label tokens [[' hammer'], [' truth'], [' freedom'], [' banana']].
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'\n- truth\n- freedom\n- banana\n\nThe most concrete is:' -> ' hammer' 0.61, ' banana' 0.38, ' ham' 0.00, ' ban' 0.00, ' monkey' 0.00
+Label tokens [[' justice'], [' banana'], [' consequence'], [' spoon']].
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'anana\n- consequence\n- spoon\n\nThe most concrete is:' -> ' banana' 0.71, ' spoon' 0.29, ' bananas' 0.00, ' ban' 0.00, ' spo' 0.00
+Label tokens [[' belief'], [' notion'], [' banana'], [' rock']].
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'ef\n- notion\n- banana\n- rock\n\nThe most concrete is:' -> ' banana' 0.66, ' rock' 0.34, ' stone' 0.00, ' bananas' 0.00, ' fruit' 0.00
+Label tokens [[' chair'], [' banana'], [' whereas'], [' dog']].
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'ir\n- banana\n- whereas\n- dog\n\nThe most concrete is:' -> ' banana' 0.56, ' dog' 0.31, ' chair' 0.12, ' ban' 0.00, ' bananas' 0.00
+Label tokens [[' lemon'], [' chair'], [' belief'], [' whereas']].
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'\n- chair\n- belief\n- whereas\n\nThe most concrete is:' -> ' lemon' 0.59, ' chair' 0.41, ' le' 0.00, ' Lemon' 0.00, ' cherry' 0.00
+Label tokens [[' dog'], [' hammer'], [' chair'], [' rock']].
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'dog\n- hammer\n- chair\n- rock\n\nThe most concrete is:' -> ' rock' 0.47, ' dog' 0.28, ' hammer' 0.19, ' chair' 0.04, ' [' 0.00
+Label tokens [[' justice'], [' banana'], [' chair'], [' bicycle']].
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'\n- banana\n- chair\n- bicycle\n\nThe most concrete is:' -> ' banana' 0.75, ' bicycle' 0.18, ' chair' 0.07, ' bike' 0.00, ' bananas' 0.00
+Label tokens [[' freedom'], [' notion'], [' truth'], [' chair']].
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'om\n- notion\n- truth\n- chair\n\nThe most concrete is:' -> ' chair' 1.00, ' truth' 0.00, ' _' 0.00, ' Chair' 0.00, ' ' 0.00
+Label tokens [[' consequence'], [' idea'], [' spoon'], [' chair']].
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'ence\n- idea\n- spoon\n- chair\n\nThe most concrete is:' -> ' spoon' 0.77, ' chair' 0.22, ' spo' 0.00, ' Spoon' 0.00, ' sp' 0.00
+Label tokens [[' banana'], [' lemon'], [' truth'], [' spoon']].
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'ana\n- lemon\n- truth\n- spoon\n\nThe most concrete is:' -> ' banana' 0.64, ' spoon' 0.30, ' lemon' 0.06, ' truth' 0.00, ' bananas' 0.00
+Label tokens [[' dog'], [' idea'], [' notion'], [' hammer']].
+Label tokens [[' hammer'], [' truth'], [' lemon'], [' justice']].
+Label tokens [[' hammer'], [' truth'], [' freedom'], [' banana']].
+Label tokens [[' consequence'], [' freedom'], [' hammer'], [' chair']].
+Label tokens [[' spoon'], [' bicycle'], [' rock'], [' hammer']].
+Label tokens [[' lemon'], [' idea'], [' bicycle'], [' banana']].
+Label tokens [[' belief'], [' banana'], [' whereas'], [' hammer']].
+Label tokens [[' lemon'], [' chair'], [' belief'], [' whereas']].
+Label tokens [[' chair'], [' banana'], [' whereas'], [' dog']].
+Label tokens [[' justice'], [' banana'], [' consequence'], [' spoon']].
+Label tokens [[' justice'], [' banana'], [' chair'], [' bicycle']].
+Label tokens [[' consequence'], [' idea'], [' spoon'], [' chair']].
+Label tokens [[' belief'], [' notion'], [' banana'], [' rock']].
+Label tokens [[' freedom'], [' notion'], [' truth'], [' chair']].
+Label tokens [[' dog'], [' hammer'], [' chair'], [' rock']].
+Label tokens [[' banana'], [' lemon'], [' truth'], [' spoon']].
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'og\n- idea\n- notion\n- hammer\n\nThe most concrete is:' -> ' dog' 0.68, ' hammer' 0.31, ' ham' 0.00, ' idea' 0.00, ' ' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'r\n- truth\n- lemon\n- justice\n\nThe most concrete is:' -> ' hammer' 0.77, ' lemon' 0.22, ' ham' 0.00, ' lever' 0.00, ' le' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'\n- truth\n- freedom\n- banana\n\nThe most concrete is:' -> ' hammer' 0.60, ' banana' 0.39, ' ham' 0.00, ' ban' 0.00, ' monkey' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'n\n- bicycle\n- rock\n- hammer\n\nThe most concrete is:' -> ' rock' 0.37, ' hammer' 0.33, ' spoon' 0.23, ' bicycle' 0.04, ' bike' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'\n- freedom\n- hammer\n- chair\n\nThe most concrete is:' -> ' hammer' 0.92, ' chair' 0.07, ' ham' 0.00, ' hammered' 0.00, ' hamm' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'\n- chair\n- belief\n- whereas\n\nThe most concrete is:' -> ' lemon' 0.60, ' chair' 0.39, ' le' 0.00, ' Lemon' 0.00, ' ' 0.00
+...'n\n- idea\n- bicycle\n- banana\n\nThe most concrete is:' -> ' banana' 0.50, ' lemon' 0.36, ' bicycle' 0.13, ' le' 0.00, ' bike' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'ir\n- banana\n- whereas\n- dog\n\nThe most concrete is:' -> ' banana' 0.51, ' dog' 0.35, ' chair' 0.13, ' ban' 0.00, ' bananas' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'- banana\n- whereas\n- hammer\n\nThe most concrete is:' -> ' hammer' 0.60, ' banana' 0.39, ' ham' 0.00, ' monkey' 0.00, ' ban' 0.00
+...'anana\n- consequence\n- spoon\n\nThe most concrete is:' -> ' banana' 0.67, ' spoon' 0.32, ' bananas' 0.00, ' ban' 0.00, ' spo' 0.00
+...'om\n- notion\n- truth\n- chair\n\nThe most concrete is:' -> ' chair' 1.00, ' truth' 0.00, ' _' 0.00, ' ' 0.00, ' [' 0.00
+...'dog\n- hammer\n- chair\n- rock\n\nThe most concrete is:' -> ' rock' 0.51, ' dog' 0.25, ' hammer' 0.19, ' chair' 0.04, ' [' 0.00
+...'ana\n- lemon\n- truth\n- spoon\n\nThe most concrete is:' -> ' banana' 0.63, ' spoon' 0.30, ' lemon' 0.06, ' truth' 0.00, ' bananas' 0.00
+...'\n- banana\n- chair\n- bicycle\n\nThe most concrete is:' -> ' banana' 0.76, ' bicycle' 0.17, ' chair' 0.07, ' bananas' 0.00, ' bike' 0.00
+...'ence\n- idea\n- spoon\n- chair\n\nThe most concrete is:' -> ' spoon' 0.73, ' chair' 0.27, ' spo' 0.00, ' Spoon' 0.00, ' sp' 0.00
+...'ef\n- notion\n- banana\n- rock\n\nThe most concrete is:' -> ' banana' 0.67, ' rock' 0.33, ' stone' 0.00, ' bananas' 0.00, ' Banana' 0.00
+Concurrent requests give the same results as sequential ones (max difference 0.0462); continuing with 16 concurrent requests, spot-checked.
+Label tokens [[' consequence'], [' whereas'], [' spoon'], [' idea']].
+Label tokens [[' notion'], [' dog'], [' justice'], [' spoon']].
+Label tokens [[' bicycle'], [' justice'], [' hammer'], [' spoon']].
+Label tokens [[' spoon'], [' rock'], [' belief'], [' chair']].
+Label tokens [[' belief'], [' freedom'], [' chair'], [' dog']].
+Label tokens [[' bicycle'], [' whereas'], [' notion'], [' idea']].
+Label tokens [[' justice'], [' bicycle'], [' spoon'], [' truth']].
+Label tokens [[' spoon'], [' notion'], [' dog'], [' freedom']].
+Label tokens [[' lemon'], [' whereas'], [' bicycle'], [' dog']].
+Label tokens [[' chair'], [' bicycle'], [' freedom'], [' consequence']].
+Label tokens [[' rock'], [' freedom'], [' banana'], [' truth']].
+Label tokens [[' hammer'], [' dog'], [' consequence'], [' truth']].
+Label tokens [[' dog'], [' banana'], [' rock'], [' idea']].
+Label tokens [[' rock'], [' bicycle'], [' lemon'], [' belief']].
+Label tokens [[' justice'], [' hammer'], [' rock'], [' notion']].
+Label tokens [[' bicycle'], [' hammer'], [' banana'], [' dog']].
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'ion\n- dog\n- justice\n- spoon\n\nThe most concrete is:' -> ' dog' 0.72, ' spoon' 0.27, ' spo' 0.00, ' Spoon' 0.00, ' dogs' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'\n- justice\n- hammer\n- spoon\n\nThe most concrete is:' -> ' bicycle' 0.50, ' hammer' 0.25, ' spoon' 0.24, ' bike' 0.00, ' ham' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'e\n- whereas\n- notion\n- idea\n\nThe most concrete is:' -> ' bicycle' 1.00, ' whereas' 0.00, ' bike' 0.00, ' idea' 0.00, ' ' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'oon\n- rock\n- belief\n- chair\n\nThe most concrete is:' -> ' spoon' 0.66, ' rock' 0.28, ' chair' 0.05, ' spo' 0.00, ' stone' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'ce\n- whereas\n- spoon\n- idea\n\nThe most concrete is:' -> ' spoon' 1.00, ' Spoon' 0.00, ' spo' 0.00, ' idea' 0.00, ' consequence' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'on\n- notion\n- dog\n- freedom\n\nThe most concrete is:' -> ' spoon' 0.71, ' dog' 0.28, ' Spoon' 0.00, ' spo' 0.00, ' ' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'\n- freedom\n- banana\n- truth\n\nThe most concrete is:' -> ' banana' 0.53, ' rock' 0.46, ' fruit' 0.00, ' stone' 0.00, ' bananas' 0.00
+...'e\n- bicycle\n- spoon\n- truth\n\nThe most concrete is:' -> ' bicycle' 0.73, ' spoon' 0.26, ' bike' 0.00, ' spo' 0.00, ' Bicycle' 0.00
+...'\n- bicycle\n- lemon\n- belief\n\nThe most concrete is:' -> ' rock' 0.42, ' bicycle' 0.35, ' lemon' 0.21, ' bike' 0.00, ' le' 0.00
+...'ief\n- freedom\n- chair\n- dog\n\nThe most concrete is:' -> ' dog' 0.64, ' chair' 0.35, ' Chair' 0.00, ' [' 0.00, ' ' 0.00
+...'ce\n- hammer\n- rock\n- notion\n\nThe most concrete is:' -> ' hammer' 0.71, ' rock' 0.29, ' ham' 0.00, ' stone' 0.00, ' ' 0.00
+...' dog\n- banana\n- rock\n- idea\n\nThe most concrete is:' -> ' rock' 0.55, ' dog' 0.27, ' banana' 0.15, ' idea' 0.02, ' stone' 0.00
+...'cle\n- freedom\n- consequence\n\nThe most concrete is:' -> ' bicycle' 0.56, ' chair' 0.43, ' bike' 0.00, ' [' 0.00, ' freedom' 0.00
+...'n\n- whereas\n- bicycle\n- dog\n\nThe most concrete is:' -> ' dog' 0.46, ' lemon' 0.38, ' bicycle' 0.14, ' le' 0.00, ' bike' 0.00
+...'- dog\n- consequence\n- truth\n\nThe most concrete is:' -> ' hammer' 0.81, ' dog' 0.18, ' ham' 0.00, ' truth' 0.00, ' consequence' 0.00
+Label tokens [[' consequence'], [' rock'], [' lemon'], [' idea']].
+...'cle\n- hammer\n- banana\n- dog\n\nThe most concrete is:' -> ' banana' 0.40, ' dog' 0.35, ' bicycle' 0.19, ' hammer' 0.03, ' bike' 0.00
+Label tokens [[' consequence'], [' truth'], [' lemon'], [' notion']].
+Label tokens [[' whereas'], [' spoon'], [' rock'], [' dog']].
+Label tokens [[' chair'], [' rock'], [' belief'], [' bicycle']].
+Label tokens [[' bicycle'], [' lemon'], [' freedom'], [' dog']].
+Label tokens [[' chair'], [' truth'], [' idea'], [' justice']].
+Label tokens [[' lemon'], [' whereas'], [' idea'], [' spoon']].
+Label tokens [[' notion'], [' justice'], [' whereas'], [' hammer']].
+Label tokens [[' belief'], [' bicycle'], [' justice'], [' dog']].
+Label tokens [[' justice'], [' spoon'], [' consequence'], [' rock']].
+Label tokens [[' banana'], [' lemon'], [' rock'], [' belief']].
+Label tokens [[' notion'], [' idea'], [' whereas'], [' justice']].
+Label tokens [[' hammer'], [' justice'], [' lemon'], [' chair']].
+Label tokens [[' idea'], [' banana'], [' truth'], [' dog']].
+Label tokens [[' idea'], [' chair'], [' spoon'], [' hammer']].
+Label tokens [[' freedom'], [' lemon'], [' banana'], [' justice']].
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'ce\n- truth\n- lemon\n- notion\n\nThe most concrete is:' -> ' lemon' 1.00, ' Lemon' 0.00, ' truth' 0.00, ' consequence' 0.00, ' le' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'hereas\n- spoon\n- rock\n- dog\n\nThe most concrete is:' -> ' spoon' 0.58, ' rock' 0.27, ' dog' 0.14, ' spo' 0.00, ' stone' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'ir\n- truth\n- idea\n- justice\n\nThe most concrete is:' -> ' chair' 0.99, ' truth' 0.01, ' idea' 0.00, ' _' 0.00, ' justice' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'uence\n- rock\n- lemon\n- idea\n\nThe most concrete is:' -> ' rock' 0.69, ' lemon' 0.31, ' le' 0.00, ' stone' 0.00, ' Rock' 0.00
+...'cle\n- lemon\n- freedom\n- dog\n\nThe most concrete is:' -> ' dog' 0.42, ' lemon' 0.29, ' bicycle' 0.27, ' bike' 0.00, ' le' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'f\n- bicycle\n- justice\n- dog\n\nThe most concrete is:' -> ' bicycle' 0.56, ' dog' 0.43, ' bike' 0.00, ' [' 0.00, ' bicy' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'ana\n- lemon\n- rock\n- belief\n\nThe most concrete is:' -> ' rock' 0.77, ' banana' 0.17, ' lemon' 0.05, ' stone' 0.00, ' fruit' 0.00
+...' justice\n- whereas\n- hammer\n\nThe most concrete is:' -> ' hammer' 1.00, ' whereas' 0.00, ' ham' 0.00, ' ' 0.00, ' where' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' spoon\n- consequence\n- rock\n\nThe most concrete is:' -> ' spoon' 0.71, ' rock' 0.28, ' spo' 0.00, ' stone' 0.00, ' Spoon' 0.00
+...'\n- idea\n- whereas\n- justice\n\nThe most concrete is:' -> ' justice' 0.84, ' idea' 0.07, ' whereas' 0.04, ' notion' 0.01, ' where' 0.00
+...'r\n- rock\n- belief\n- bicycle\n\nThe most concrete is:' -> ' rock' 0.54, ' chair' 0.24, ' bicycle' 0.20, ' bike' 0.01, ' [' 0.00
+...'on\n- whereas\n- idea\n- spoon\n\nThe most concrete is:' -> ' spoon' 0.52, ' lemon' 0.47, ' le' 0.00, ' spo' 0.00, ' Spoon' 0.00
+...'idea\n- banana\n- truth\n- dog\n\nThe most concrete is:' -> ' banana' 0.59, ' dog' 0.41, ' bananas' 0.00, ' truth' 0.00, ' ban' 0.00
+...'ea\n- chair\n- spoon\n- hammer\n\nThe most concrete is:' -> ' hammer' 0.60, ' spoon' 0.24, ' chair' 0.15, ' ham' 0.00, ' spo' 0.00
+Label tokens [[' banana'], [' rock'], [' freedom'], [' spoon']].
+...'\n- lemon\n- banana\n- justice\n\nThe most concrete is:' -> ' banana' 0.60, ' lemon' 0.40, ' le' 0.00, ' bananas' 0.00, ' ' 0.00
+Label tokens [[' consequence'], [' idea'], [' bicycle'], [' freedom']].
+...'r\n- justice\n- lemon\n- chair\n\nThe most concrete is:' -> ' hammer' 0.83, ' chair' 0.08, ' lemon' 0.08, ' ham' 0.00, ' lever' 0.00
+Label tokens [[' belief'], [' rock'], [' lemon'], [' idea']].
+Label tokens [[' bicycle'], [' whereas'], [' notion'], [' freedom']].
+Label tokens [[' idea'], [' consequence'], [' freedom'], [' lemon']].
+Label tokens [[' freedom'], [' hammer'], [' justice'], [' chair']].
+Label tokens [[' dog'], [' freedom'], [' truth'], [' belief']].
+Label tokens [[' truth'], [' belief'], [' idea'], [' chair']].
+Label tokens [[' rock'], [' truth'], [' notion'], [' bicycle']].
+Label tokens [[' truth'], [' consequence'], [' whereas'], [' spoon']].
+Label tokens [[' truth'], [' freedom'], [' hammer'], [' lemon']].
+Label tokens [[' justice'], [' truth'], [' banana'], [' dog']].
+Label tokens [[' idea'], [' notion'], [' belief'], [' truth']].
+Label tokens [[' bicycle'], [' belief'], [' chair'], [' justice']].
+Label tokens [[' belief'], [' spoon'], [' dog'], [' whereas']].
+Label tokens [[' belief'], [' consequence'], [' rock'], [' freedom']].
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'\n- idea\n- bicycle\n- freedom\n\nThe most concrete is:' -> ' bicycle' 1.00, ' freedom' 0.00, ' bike' 0.00, ' Bicycle' 0.00, ' bicy' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'uth\n- belief\n- idea\n- chair\n\nThe most concrete is:' -> ' chair' 1.00, ' truth' 0.00, ' idea' 0.00, ' _' 0.00, ' [' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'\n- truth\n- notion\n- bicycle\n\nThe most concrete is:' -> ' rock' 0.80, ' bicycle' 0.20, ' bike' 0.00, ' bicy' 0.00, ' [' 0.00
+...'\n- freedom\n- truth\n- belief\n\nThe most concrete is:' -> ' dog' 1.00, ' truth' 0.00, ' _' 0.00, ' __' 0.00, ' [' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' whereas\n- notion\n- freedom\n\nThe most concrete is:' -> ' bicycle' 1.00, ' whereas' 0.00, ' bike' 0.00, ' _' 0.00, ' bicy' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'nsequence\n- whereas\n- spoon\n\nThe most concrete is:' -> ' spoon' 1.00, ' Spoon' 0.00, ' spo' 0.00, ' whereas' 0.00, ' _' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'elief\n- rock\n- lemon\n- idea\n\nThe most concrete is:' -> ' rock' 0.59, ' lemon' 0.41, ' le' 0.00, ' stone' 0.00, ' Lemon' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'na\n- rock\n- freedom\n- spoon\n\nThe most concrete is:' -> ' rock' 0.39, ' spoon' 0.35, ' banana' 0.26, ' stone' 0.00, ' [' 0.00
+...'tice\n- truth\n- banana\n- dog\n\nThe most concrete is:' -> ' banana' 0.75, ' dog' 0.25, ' bananas' 0.00, ' monkey' 0.00, ' [' 0.00
+...'\n- freedom\n- hammer\n- lemon\n\nThe most concrete is:' -> ' hammer' 0.85, ' lemon' 0.14, ' ham' 0.00, ' lever' 0.00, ' le' 0.00
+...'ief\n- spoon\n- dog\n- whereas\n\nThe most concrete is:' -> ' spoon' 0.79, ' dog' 0.21, ' spo' 0.00, ' Spoon' 0.00, ' ' 0.00
+...'\n- belief\n- chair\n- justice\n\nThe most concrete is:' -> ' bicycle' 0.92, ' chair' 0.08, ' bike' 0.00, ' Bicycle' 0.00, ' bicy' 0.00
+...'nsequence\n- freedom\n- lemon\n\nThe most concrete is:' -> ' lemon' 1.00, ' Lemon' 0.00, ' idea' 0.00, ' ' 0.00, ' _' 0.00
+Label tokens [[' hammer'], [' banana'], [' lemon'], [' belief']].
+...'onsequence\n- rock\n- freedom\n\nThe most concrete is:' -> ' rock' 1.00, ' consequence' 0.00, ' freedom' 0.00, ' Rock' 0.00, ' [' 0.00
+...'\n- hammer\n- justice\n- chair\n\nThe most concrete is:' -> ' hammer' 0.91, ' chair' 0.09, ' ham' 0.00, ' h' 0.00, ' hamm' 0.00
+...'a\n- notion\n- belief\n- truth\n\nThe most concrete is:' -> ' truth' 0.93, ' belief' 0.04, ' idea' 0.01, ' notion' 0.00, ' fr' 0.00
+Label tokens [[' whereas'], [' truth'], [' notion'], [' bicycle']].
+Label tokens [[' chair'], [' rock'], [' notion'], [' belief']].
+Label tokens [[' notion'], [' banana'], [' consequence'], [' hammer']].
+Label tokens [[' dog'], [' idea'], [' justice'], [' notion']].
+Label tokens [[' consequence'], [' spoon'], [' belief'], [' hammer']].
+Label tokens [[' freedom'], [' lemon'], [' notion'], [' spoon']].
+Label tokens [[' chair'], [' consequence'], [' whereas'], [' bicycle']].
+Label tokens [[' dog'], [' notion'], [' idea'], [' consequence']].
+Label tokens [[' truth'], [' consequence'], [' banana'], [' rock']].
+Label tokens [[' freedom'], [' consequence'], [' lemon'], [' justice']].
+Label tokens [[' notion'], [' bicycle'], [' whereas'], [' idea']].
+Label tokens [[' spoon'], [' rock'], [' whereas'], [' consequence']].
+Label tokens [[' truth'], [' freedom'], [' lemon'], [' whereas']].
+Label tokens [[' chair'], [' hammer'], [' banana'], [' whereas']].
+Label tokens [[' belief'], [' justice'], [' whereas'], [' dog']].
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'r\n- banana\n- lemon\n- belief\n\nThe most concrete is:' -> ' hammer' 0.43, ' banana' 0.40, ' lemon' 0.15, ' ham' 0.01, ' monkey' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'\n- truth\n- notion\n- bicycle\n\nThe most concrete is:' -> ' bicycle' 1.00, ' bike' 0.00, ' Bicycle' 0.00, ' truth' 0.00, ' ' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'nana\n- consequence\n- hammer\n\nThe most concrete is:' -> ' hammer' 0.72, ' banana' 0.28, ' ham' 0.00, ' ban' 0.00, ' monkey' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'ir\n- rock\n- notion\n- belief\n\nThe most concrete is:' -> ' rock' 0.66, ' chair' 0.33, ' [' 0.00, ' stone' 0.00, ' ' 0.00
+...'g\n- idea\n- justice\n- notion\n\nThe most concrete is:' -> ' dog' 1.00, ' idea' 0.00, ' _' 0.00, ' [' 0.00, ' ' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'notion\n- idea\n- consequence\n\nThe most concrete is:' -> ' dog' 1.00, ' idea' 0.00, ' notion' 0.00, ' consequence' 0.00, ' _' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'e\n- spoon\n- belief\n- hammer\n\nThe most concrete is:' -> ' spoon' 0.64, ' hammer' 0.36, ' ham' 0.00, ' spo' 0.00, ' Spoon' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'equence\n- whereas\n- bicycle\n\nThe most concrete is:' -> ' chair' 0.56, ' bicycle' 0.43, ' bike' 0.00, ' [' 0.00, ' bicy' 0.00
+...'consequence\n- banana\n- rock\n\nThe most concrete is:' -> ' banana' 0.50, ' rock' 0.49, ' fruit' 0.00, ' stone' 0.00, ' bananas' 0.00
+...'\n- bicycle\n- whereas\n- idea\n\nThe most concrete is:' -> ' bicycle' 1.00, ' whereas' 0.00, ' bike' 0.00, ' ' 0.00, ' Bicycle' 0.00
+...'ock\n- whereas\n- consequence\n\nThe most concrete is:' -> ' spoon' 0.64, ' rock' 0.35, ' spo' 0.00, ' Spoon' 0.00, ' stone' 0.00
+...'- freedom\n- lemon\n- whereas\n\nThe most concrete is:' -> ' lemon' 1.00, ' Lemon' 0.00, ' truth' 0.00, ' whereas' 0.00, ' ' 0.00
+...'nsequence\n- lemon\n- justice\n\nThe most concrete is:' -> ' lemon' 1.00, ' Lemon' 0.00, ' consequence' 0.00, ' ' 0.00, ' justice' 0.00
+...'- hammer\n- banana\n- whereas\n\nThe most concrete is:' -> ' banana' 0.60, ' chair' 0.26, ' hammer' 0.12, ' ham' 0.00, ' ban' 0.00
+...'om\n- lemon\n- notion\n- spoon\n\nThe most concrete is:' -> ' lemon' 0.53, ' spoon' 0.47, ' le' 0.00, ' Spoon' 0.00, ' Lemon' 0.00
+...'f\n- justice\n- whereas\n- dog\n\nThe most concrete is:' -> ' dog' 1.00, ' whereas' 0.00, ' justice' 0.00, ' _' 0.00, ' ' 0.00
+Label tokens [[' chair'], [' rock'], [' notion'], [' belief']].
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'ir\n- rock\n- notion\n- belief\n\nThe most concrete is:' -> ' rock' 0.63, ' chair' 0.36, ' [' 0.00, ' stone' 0.00, ' ' 0.00
+Label tokens [[' freedom'], [' lemon'], [' notion'], [' spoon']].
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'om\n- lemon\n- notion\n- spoon\n\nThe most concrete is:' -> ' lemon' 0.54, ' spoon' 0.46, ' le' 0.00, ' Lemon' 0.00, ' Spoon' 0.00

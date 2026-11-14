@@ -1,0 +1,38 @@
+{
+  "choicellm_version": "0.4.0",
+  "started": "2026-11-14T13:37:02",
+  "settings": {
+    "model": "unsloth/gemma-3-1b-pt",
+    "base_url": null,
+    "openai": false,
+    "tokenizer": null,
+    "dtype": "bfloat16",
+    "batch_size": null,
+    "prompt": "/workspace/tests/runs/prompts/comparative.json",
+    "prompt_sha256": "ec652d9ed9e2ea739c9a30c07f9d2fd97132fa9ebd65dd2b1d4888c544ddceba",
+    "input": "/workspace/tests/runs/items.txt",
+    "input_bytes": 110,
+    "csv": false,
+    "newlines": false,
+    "compare_to": null,
+    "n_comparisons": 5,
+    "all_positions": false,
+    "compare_deterministic": false,
+    "seed": 1
+  },
+  "mode": "comparative",
+  "labels": [
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "backend": {
+    "class": "TransformersBackend",
+    "batch_size": 8,
+    "dtype": "torch.bfloat16",
+    "device": "cpu"
+  },
+  "n_items_done": 80,
+  "last_written": "2026-11-14T13:37:48"
+}

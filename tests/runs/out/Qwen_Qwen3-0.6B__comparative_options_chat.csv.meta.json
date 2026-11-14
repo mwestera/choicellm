@@ -1,0 +1,33 @@
+{
+  "choicellm_version": "0.4.0",
+  "started": "2026-11-14T13:18:56",
+  "settings": {
+    "model": "Qwen/Qwen3-0.6B",
+    "base_url": null,
+    "openai": false,
+    "tokenizer": null,
+    "dtype": "bfloat16",
+    "batch_size": null,
+    "prompt": "/workspace/tests/runs/prompts/comparative_options_chat.json",
+    "prompt_sha256": "c26cbe21f96bedf302a4d0bf101b582206d867ac5c964a49572d3f0202270bfb",
+    "input": "/workspace/tests/runs/items.txt",
+    "input_bytes": 110,
+    "csv": false,
+    "newlines": false,
+    "compare_to": null,
+    "n_comparisons": 5,
+    "all_positions": false,
+    "compare_deterministic": false,
+    "seed": 1
+  },
+  "mode": "comparative",
+  "labels": "options",
+  "backend": {
+    "class": "TransformersBackend",
+    "batch_size": 8,
+    "dtype": "torch.bfloat16",
+    "device": "cpu"
+  },
+  "n_items_done": 80,
+  "last_written": "2026-11-14T13:21:14"
+}

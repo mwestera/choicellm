@@ -7,7 +7,6 @@ Loading model on device: cpu
 WARNING: No CUDA GPU available to PyTorch, running on CPU (this can be very slow). If you do have an NVIDIA GPU, your installed PyTorch build likely does not match your driver: a torch built for a newer CUDA than your driver supports silently falls back to CPU. Install a matching build from https://pytorch.org/get-started/locally/ (check your driver's max CUDA version with `nvidia-smi`).
 HTTP Request: GET https://huggingface.co/api/models/unsloth/gemma-3-1b-it "HTTP/1.1 200 OK"
 HTTP Request: GET https://huggingface.co/api/models/unsloth/gemma-3-1b-it "HTTP/1.1 200 OK"
-[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
 -------
 [
   {
@@ -68,5 +67,20 @@ HTTP Request: GET https://huggingface.co/api/models/unsloth/gemma-3-1b-it "HTTP/
   }
 ]
 -------
-WARNING: Choice label '1' is a token-prefix of label '10' for this tokenizer, so the probability of '1' will be overestimated. Consider labels that do not overlap (e.g. a 0-9 scale, or letters).
-Appending [] to the prompt; scoring label tokens [['1'], ['2'], ['3'], ['4'], ['5'], ['6'], ['7'], ['8'], ['9'], ['1', '0']]
+Label tokens [['1'], ['2'], ['3'], ['4'], ['5'], ['6'], ['7'], ['8'], ['9'], ['1', '0']].
+...'ase: hammer\n\nHow concrete is this (on scale 1-10)?' -> '8' 1.00, '9' 0.00, '7' 0.00, '1' 0.00, '6' 0.00 | +'1' -> '0' 1.00, '1' 0.00, '<end_of_turn>' 0.00, '2' 0.00, '3' 0.00
+...'ase: banana\n\nHow concrete is this (on scale 1-10)?' -> '7' 0.52, '8' 0.41, '9' 0.06, '5' 0.01, '6' 0.01 | +'1' -> '<end_of_turn>' 0.97, '0' 0.02, ' ' 0.00, '\n' 0.00, '  ' 0.00
+...'rase: chair\n\nHow concrete is this (on scale 1-10)?' -> '8' 1.00, '7' 0.00, '9' 0.00, '6' 0.00, '1' 0.00 | +'1' -> '<end_of_turn>' 0.73, '0' 0.27, ' ' 0.00, '\n' 0.00, '  ' 0.00
+...'rase: spoon\n\nHow concrete is this (on scale 1-10)?' -> '8' 0.97, '9' 0.02, '7' 0.01, '1' 0.00, '6' 0.00 | +'1' -> '0' 1.00, '<end_of_turn>' 0.00, ' ' 0.00, '\n' 0.00, '1' 0.00
+...'phrase: dog\n\nHow concrete is this (on scale 1-10)?' -> '9' 1.00, '8' 0.00, '1' 0.00, '7' 0.00, '6' 0.00 | +'1' -> '0' 1.00, '<end_of_turn>' 0.00, '1' 0.00, '2' 0.00, '3' 0.00
+...'se: bicycle\n\nHow concrete is this (on scale 1-10)?' -> '8' 0.99, '9' 0.01, '7' 0.00, '1' 0.00, '6' 0.00 | +'1' -> '0' 1.00, '<end_of_turn>' 0.00, '2' 0.00, '1' 0.00, '3' 0.00
+...'hrase: rock\n\nHow concrete is this (on scale 1-10)?' -> '6' 0.96, '8' 0.02, '7' 0.01, '4' 0.00, '5' 0.00 | +'1' -> '0' 1.00, '<end_of_turn>' 0.00, '\n' 0.00, '2' 0.00, '1' 0.00
+...'rase: lemon\n\nHow concrete is this (on scale 1-10)?' -> '7' 0.48, '8' 0.48, '9' 0.03, '6' 0.00, '1' 0.00 | +'1' -> '0' 1.00, '<end_of_turn>' 0.00, '\n' 0.00, ' ' 0.00, '1' 0.00
+...'se: justice\n\nHow concrete is this (on scale 1-10)?' -> '9' 1.00, '7' 0.00, '8' 0.00, '1' 0.00, '3' 0.00 | +'1' -> '0' 1.00, '1' 0.00, '2' 0.00, '3' 0.00, '\n' 0.00
+...'hrase: idea\n\nHow concrete is this (on scale 1-10)?' -> '8' 1.00, '7' 0.00, '9' 0.00, '3' 0.00, '6' 0.00 | +'1' -> '0' 1.00, '<end_of_turn>' 0.00, '1' 0.00, '2' 0.00, '\n' 0.00
+...'se: freedom\n\nHow concrete is this (on scale 1-10)?' -> '7' 0.90, '8' 0.10, '9' 0.00, '5' 0.00, '6' 0.00 | +'1' -> '0' 1.00, '<end_of_turn>' 0.00, '\n' 0.00, '1' 0.00, ' ' 0.00
+...'rase: truth\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.95, '9' 0.05, '7' 0.00, '8' 0.00, '3' 0.00 | +'1' -> '0' 1.00, '1' 0.00, '2' 0.00, '3' 0.00, '<end_of_turn>' 0.00
+...'ase: belief\n\nHow concrete is this (on scale 1-10)?' -> '8' 0.77, '7' 0.22, '9' 0.00, '6' 0.00, '1' 0.00 | +'1' -> '0' 1.00, '1' 0.00, '<end_of_turn>' 0.00, '2' 0.00, '3' 0.00
+...'ase: notion\n\nHow concrete is this (on scale 1-10)?' -> '8' 0.95, '7' 0.05, '6' 0.00, '9' 0.00, '5' 0.00 | +'1' -> '0' 1.00, '<end_of_turn>' 0.00, ' ' 0.00, '\n' 0.00, '1' 0.00
+...'consequence\n\nHow concrete is this (on scale 1-10)?' -> '8' 0.61, '7' 0.29, '9' 0.11, '1' 0.00, '6' 0.00 | +'1' -> '0' 1.00, '<end_of_turn>' 0.00, '1' 0.00, '2' 0.00, '\n' 0.00
+...'se: whereas\n\nHow concrete is this (on scale 1-10)?' -> '1' 0.52, '8' 0.17, '9' 0.09, '7' 0.09, '6' 0.07 | +'1' -> '<end_of_turn>' 0.99, '0' 0.00, '\n' 0.00, ' ' 0.00, '\n\n' 0.00

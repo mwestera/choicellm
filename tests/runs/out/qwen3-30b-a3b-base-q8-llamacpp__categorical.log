@@ -55,9 +55,9 @@ Label tokens [[' A'], [' B'], [' C']].
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 ...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.97, ' B' 0.02, ' C' 0.01, 'A' 0.00, ' (' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.99, ' B' 0.01, ' C' 0.00, 'A' 0.00, ' (' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.98, ' B' 0.01, ' C' 0.00, 'A' 0.00, ' (' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.97, ' B' 0.02, ' C' 0.01, 'A' 0.00, ' (' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.98, ' B' 0.01, ' C' 0.01, 'A' 0.00, ' (' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 ...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.97, ' B' 0.02, ' C' 0.01, 'A' 0.00, ' (' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
@@ -69,37 +69,51 @@ HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 ...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.96, ' B' 0.03, ' C' 0.01, ' ' 0.00, 'A' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.97, ' B' 0.02, ' C' 0.01, 'A' 0.00, ' (' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.98, ' B' 0.01, ' C' 0.00, 'A' 0.00, ' (' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.99, ' B' 0.01, ' C' 0.00, 'A' 0.00, ' (' 0.00
-...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.98, ' B' 0.02, ' C' 0.01, 'A' 0.00, ' (' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.97, ' B' 0.02, ' C' 0.01, 'A' 0.00, ' (' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.96, ' B' 0.03, ' C' 0.01, ' ' 0.00, 'A' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.93, ' B' 0.04, ' C' 0.03, ' (' 0.00, ' ' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.98, ' B' 0.01, ' C' 0.00, 'A' 0.00, ' (' 0.00
-Concurrent requests give the same results as sequential ones (max difference 0.0022); continuing with 8 concurrent requests, spot-checked.
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.96, ' B' 0.03, ' A' 0.01, 'C' 0.00, ' D' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.98, ' B' 0.01, ' A' 0.01, 'C' 0.00, ' (' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.96, ' B' 0.03, ' A' 0.01, 'C' 0.00, ' (' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 ...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.98, ' B' 0.02, ' A' 0.01, ' (' 0.00, 'C' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.95, ' B' 0.04, ' A' 0.01, ' (' 0.00, 'C' 0.00
-...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.94, ' B' 0.06, ' A' 0.01, ' D' 0.00, ' (' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.85, ' B' 0.12, ' A' 0.03, ' (' 0.00, 'C' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.98, ' B' 0.01, ' A' 0.00, 'C' 0.00, ' (' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 ...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.94, ' B' 0.05, ' A' 0.01, 'C' 0.00, ' (' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 ...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.98, ' B' 0.01, ' A' 0.01, ' (' 0.00, 'C' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.95, ' B' 0.04, ' A' 0.01, ' (' 0.00, 'C' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.85, ' B' 0.12, ' A' 0.04, ' (' 0.00, 'C' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.94, ' B' 0.05, ' A' 0.01, ' D' 0.00, ' (' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.98, ' B' 0.02, ' C' 0.01, 'A' 0.00, ' (' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.97, ' B' 0.02, ' C' 0.01, 'A' 0.00, ' (' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.99, ' B' 0.01, ' C' 0.00, 'A' 0.00, ' (' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.99, ' B' 0.01, ' C' 0.00, 'A' 0.00, ' (' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.98, ' B' 0.01, ' C' 0.00, 'A' 0.00, ' (' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.94, ' B' 0.03, ' C' 0.02, ' (' 0.00, ' ' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.96, ' B' 0.02, ' C' 0.01, ' ' 0.00, 'A' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.95, ' B' 0.04, ' A' 0.01, ' D' 0.00, ' (' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.98, ' B' 0.02, ' A' 0.01, ' (' 0.00, 'C' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.98, ' B' 0.02, ' A' 0.01, ' (' 0.00, 'C' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.98, ' B' 0.01, ' A' 0.01, ' (' 0.00, 'C' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.94, ' B' 0.05, ' A' 0.01, ' (' 0.00, 'C' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.95, ' B' 0.04, ' A' 0.01, 'C' 0.00, ' (' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.97, ' B' 0.02, ' C' 0.01, 'A' 0.00, ' (' 0.00
 ...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.87, ' B' 0.10, ' A' 0.03, ' (' 0.00, 'C' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.95, ' B' 0.04, ' A' 0.01, ' D' 0.00, ' (' 0.00
+Concurrent requests give the same results as sequential ones (max difference 0.0289); continuing with 16 concurrent requests, spot-checked.

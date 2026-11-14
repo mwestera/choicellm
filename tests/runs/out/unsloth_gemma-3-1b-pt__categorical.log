@@ -7,7 +7,6 @@ Loading model on device: cpu
 WARNING: No CUDA GPU available to PyTorch, running on CPU (this can be very slow). If you do have an NVIDIA GPU, your installed PyTorch build likely does not match your driver: a torch built for a newer CUDA than your driver supports silently falls back to CPU. Install a matching build from https://pytorch.org/get-started/locally/ (check your driver's max CUDA version with `nvidia-smi`).
 HTTP Request: GET https://huggingface.co/api/models/unsloth/gemma-3-1b-pt "HTTP/1.1 200 OK"
 HTTP Request: GET https://huggingface.co/api/models/unsloth/gemma-3-1b-pt "HTTP/1.1 200 OK"
-[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
 -------
 # Concrete vs. abstract
 
@@ -59,4 +58,20 @@ Word/phrase: {}
 
 This word/phrase fits best in category (choose from A/B/C):
 -------
-Appending [] to the prompt; scoring label tokens [['▁A'], ['▁B'], ['▁C']]
+Label tokens [[' A'], [' B'], [' C']].
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.46, ' C' 0.31, ' B' 0.22, ' D' 0.01, ' E' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.44, ' C' 0.34, ' B' 0.21, ' D' 0.01, ' E' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.44, ' C' 0.34, ' B' 0.21, ' D' 0.01, ' E' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.41, ' C' 0.36, ' B' 0.22, ' D' 0.01, ' E' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.44, ' C' 0.34, ' B' 0.21, ' D' 0.01, ' E' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.46, ' C' 0.31, ' B' 0.22, ' D' 0.01, ' E' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.46, ' C' 0.31, ' B' 0.22, ' D' 0.01, ' E' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.41, ' C' 0.36, ' B' 0.22, ' D' 0.01, ' E' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.45, ' A' 0.35, ' B' 0.19, ' D' 0.01, ' E' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.39, ' C' 0.39, ' B' 0.21, ' D' 0.01, ' E' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.44, ' A' 0.34, ' B' 0.21, ' D' 0.01, ' E' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.42, ' A' 0.37, ' B' 0.20, ' D' 0.01, ' E' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.44, ' A' 0.34, ' B' 0.21, ' D' 0.01, ' E' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.44, ' A' 0.34, ' B' 0.21, ' D' 0.01, ' E' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.44, ' A' 0.34, ' B' 0.21, ' D' 0.01, ' E' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.47, ' A' 0.29, ' B' 0.22, ' D' 0.01, ' E' 0.00
