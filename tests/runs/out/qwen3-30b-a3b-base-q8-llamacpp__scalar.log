@@ -49,34 +49,53 @@ Concreteness rating (on scale 1-5):
 -------
 Label tokens [['1'], ['2'], ['3'], ['4'], ['5']], after appending ' ' to the prompt.
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'hrase: hammer\n\nConcreteness rating (on scale 1-5):' +' ' -> '5' 0.84, '4' 0.12, '3' 0.03, '2' 0.01, '1' 0.00
+...'hrase: hammer\n\nConcreteness rating (on scale 1-5):' +' ' -> '5' 0.84, '4' 0.12, '3' 0.02, '2' 0.01, '1' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 ...'hrase: banana\n\nConcreteness rating (on scale 1-5):' +' ' -> '5' 0.91, '4' 0.07, '3' 0.01, '2' 0.00, '1' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'phrase: chair\n\nConcreteness rating (on scale 1-5):' +' ' -> '5' 0.74, '4' 0.20, '3' 0.05, '2' 0.01, '1' 0.00
+...'phrase: chair\n\nConcreteness rating (on scale 1-5):' +' ' -> '5' 0.74, '4' 0.21, '3' 0.04, '2' 0.01, '1' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'phrase: spoon\n\nConcreteness rating (on scale 1-5):' +' ' -> '5' 0.80, '4' 0.15, '3' 0.03, '2' 0.01, '1' 0.00
+...'phrase: spoon\n\nConcreteness rating (on scale 1-5):' +' ' -> '5' 0.84, '4' 0.13, '3' 0.03, '2' 0.01, '1' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 ...'d/phrase: dog\n\nConcreteness rating (on scale 1-5):' +' ' -> '5' 0.94, '4' 0.05, '3' 0.01, '2' 0.00, '1' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'rase: bicycle\n\nConcreteness rating (on scale 1-5):' +' ' -> '5' 0.83, '4' 0.13, '3' 0.03, '2' 0.01, '1' 0.00
+...'rase: bicycle\n\nConcreteness rating (on scale 1-5):' +' ' -> '5' 0.86, '4' 0.12, '3' 0.02, '2' 0.00, '1' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase: rock\n\nConcreteness rating (on scale 1-5):' +' ' -> '5' 0.78, '4' 0.14, '3' 0.05, '2' 0.02, '1' 0.01
+...'/phrase: rock\n\nConcreteness rating (on scale 1-5):' +' ' -> '5' 0.79, '4' 0.14, '3' 0.05, '2' 0.01, '1' 0.01
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'phrase: lemon\n\nConcreteness rating (on scale 1-5):' +' ' -> '5' 0.85, '4' 0.12, '3' 0.03, '2' 0.01, '1' 0.00
+...'phrase: lemon\n\nConcreteness rating (on scale 1-5):' +' ' -> '5' 0.87, '4' 0.10, '3' 0.02, '2' 0.01, '1' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'rase: justice\n\nConcreteness rating (on scale 1-5):' +' ' -> '1' 0.74, '2' 0.22, '3' 0.04, '4' 0.01, '5' 0.00
+...'hrase: hammer\n\nConcreteness rating (on scale 1-5):' +' ' -> '5' 0.84, '4' 0.12, '3' 0.02, '2' 0.01, '1' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase: idea\n\nConcreteness rating (on scale 1-5):' +' ' -> '1' 0.66, '2' 0.30, '3' 0.04, '4' 0.00, '5' 0.00
+...'/phrase: rock\n\nConcreteness rating (on scale 1-5):' +' ' -> '5' 0.79, '4' 0.14, '3' 0.05, '2' 0.01, '1' 0.01
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'rase: freedom\n\nConcreteness rating (on scale 1-5):' +' ' -> '1' 0.71, '2' 0.25, '3' 0.04, '4' 0.01, '5' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'phrase: truth\n\nConcreteness rating (on scale 1-5):' +' ' -> '1' 0.70, '2' 0.21, '3' 0.07, '4' 0.02, '5' 0.01
+...'d/phrase: dog\n\nConcreteness rating (on scale 1-5):' +' ' -> '5' 0.94, '4' 0.05, '3' 0.01, '2' 0.00, '1' 0.00
+...'hrase: banana\n\nConcreteness rating (on scale 1-5):' +' ' -> '5' 0.91, '4' 0.07, '3' 0.01, '2' 0.00, '1' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'hrase: belief\n\nConcreteness rating (on scale 1-5):' +' ' -> '1' 0.63, '2' 0.31, '3' 0.04, '4' 0.01, '5' 0.00
+...'phrase: chair\n\nConcreteness rating (on scale 1-5):' +' ' -> '5' 0.75, '4' 0.20, '3' 0.04, '2' 0.01, '1' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'hrase: notion\n\nConcreteness rating (on scale 1-5):' +' ' -> '1' 0.63, '2' 0.31, '3' 0.05, '4' 0.01, '5' 0.00
+...'phrase: lemon\n\nConcreteness rating (on scale 1-5):' +' ' -> '5' 0.87, '4' 0.10, '3' 0.02, '2' 0.00, '1' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...': consequence\n\nConcreteness rating (on scale 1-5):' +' ' -> '1' 0.49, '2' 0.37, '3' 0.11, '4' 0.02, '5' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'phrase: spoon\n\nConcreteness rating (on scale 1-5):' +' ' -> '5' 0.84, '4' 0.13, '3' 0.03, '2' 0.01, '1' 0.00
+...'rase: bicycle\n\nConcreteness rating (on scale 1-5):' +' ' -> '5' 0.86, '4' 0.11, '3' 0.02, '2' 0.00, '1' 0.00
+Concurrent requests give the same results as sequential ones (max difference 0.0162); continuing with 8 concurrent requests, spot-checked.
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'rase: justice\n\nConcreteness rating (on scale 1-5):' +' ' -> '1' 0.72, '2' 0.23, '3' 0.04, '4' 0.01, '5' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase: idea\n\nConcreteness rating (on scale 1-5):' +' ' -> '1' 0.64, '2' 0.31, '3' 0.04, '4' 0.00, '5' 0.00
+...': consequence\n\nConcreteness rating (on scale 1-5):' +' ' -> '1' 0.44, '2' 0.41, '3' 0.12, '4' 0.02, '5' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'hrase: notion\n\nConcreteness rating (on scale 1-5):' +' ' -> '1' 0.60, '2' 0.33, '3' 0.06, '4' 0.01, '5' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 ...'rase: whereas\n\nConcreteness rating (on scale 1-5):' +' ' -> '1' 0.94, '2' 0.05, '3' 0.01, '4' 0.00, '5' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'phrase: truth\n\nConcreteness rating (on scale 1-5):' +' ' -> '1' 0.67, '2' 0.23, '3' 0.07, '4' 0.02, '5' 0.01
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'rase: freedom\n\nConcreteness rating (on scale 1-5):' +' ' -> '1' 0.71, '2' 0.25, '3' 0.03, '4' 0.00, '5' 0.00
+...'hrase: belief\n\nConcreteness rating (on scale 1-5):' +' ' -> '1' 0.65, '2' 0.30, '3' 0.04, '4' 0.01, '5' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...': consequence\n\nConcreteness rating (on scale 1-5):' +' ' -> '1' 0.45, '2' 0.41, '3' 0.12, '4' 0.02, '5' 0.00

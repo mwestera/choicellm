@@ -24,7 +24,7 @@
 | Qwen_Qwen3-0.6B | scalar_chat | concrete−abstract (fraction of scale) | 0.18 | cache partially used |
 | qwen3-30b-a3b-base-q8-llamacpp | categorical | accuracy | 1.00 |  |
 | qwen3-30b-a3b-base-q8-llamacpp | categorical_names | accuracy | 1.00 |  |
-| qwen3-30b-a3b-base-q8-llamacpp | comparative | concrete−abstract (fraction of scale) | 0.58 |  |
+| qwen3-30b-a3b-base-q8-llamacpp | comparative | concrete−abstract (fraction of scale) | 0.57 |  |
 | qwen3-30b-a3b-base-q8-llamacpp | scalar | concrete−abstract (fraction of scale) | 0.85 |  |
 | qwen3-30b-a3b-base-q8-llamacpp | scalar10 | concrete−abstract (fraction of scale) | 0.90 |  |
 | qwen3-8b-q4km-llamacpp | categorical | accuracy | 1.00 |  |
