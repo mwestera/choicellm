@@ -8,9 +8,10 @@ import functools
 import json
 import logging
 import math
+import os
+import random
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
-import os
 from typing import Optional
 
 from openai import BadRequestError, OpenAI
@@ -51,14 +52,27 @@ class OpenAICompatibleBackend:
     CONTEXT_CHARS = 200
     SPACE_FOLLOWUP_MARGIN = math.log(100)   # (no tokenizer only) follow up on ' ' unless >100x less likely than the best label
 
-    CONCURRENCY_TOLERANCE = 0.05   # max difference in any label probability between sequential and concurrent results
+    # Max difference in any label probability between sequential and concurrent results. Batching on a GPU changes
+    # the rounding a bit (seen: up to ~0.05 with llama.cpp); the bug this guards against gave differences of ~0.8.
+    CONCURRENCY_TOLERANCE = 0.1
 
     def __init__(self, model_name, labels, base_url=None, api_key=None, tokenizer_name=None, batch_size=None):
         self.model_name = model_name
-        # Max concurrent requests (servers batch them). Self-hosted servers get one at a time unless asked otherwise:
-        # llama.cpp has been seen to give wrong results for concurrent requests (see probs_batch).
-        self.batch_size = batch_size or (1 if base_url else 8)
+        # Max concurrent requests (servers batch them). OpenAI: 8. Self-hosted servers: one at a time unless asked
+        # otherwise, and then checked (see probs_batch): llama.cpp has been seen to give wrong results for concurrent
+        # requests, intermittently.
+        if batch_size:
+            self.batch_size = batch_size
+        elif base_url:
+            self.batch_size = 1
+            if (slots := _llamacpp_slots(base_url, api_key)) > 1:
+                logging.info(f'The llama.cpp server has {slots} slots; for concurrent requests, pass e.g. --batch-size '
+                             f'{2 * slots} (choicellm then checks the results, since llama.cpp with several slots has '
+                             'been seen to give wrong results for concurrent requests).')
+        else:
+            self.batch_size = 8
         self._concurrency_checked = not base_url
+        self._rng = random.Random(0)   # for picking spot checks
         self.top_logprobs = self.TOP_LOGPROBS_SELF_HOSTED if base_url else self.TOP_LOGPROBS_FALLBACKS[0]
         self.labels = [l.strip() for l in labels]    # tokens are matched after stripping whitespace
 
@@ -80,27 +94,45 @@ class OpenAICompatibleBackend:
         self._last_plan = None
 
     def probs_batch(self, prompts) -> list[list[float]]:
-        """Results in input order. With batch_size > 1 the requests are sent concurrently (the server batches them);
-        on a self-hosted server, the first batch is also computed one at a time, to check that the server gives
-        the same results either way (a llama.cpp setup has been seen not to); if not, we continue one at a time."""
+        """
+        Results in input order. With batch_size > 1 the requests are sent concurrently (the server batches them).
+        On self-hosted servers this is checked, since llama.cpp with several slots has been seen to give wrong
+        results for concurrent requests, intermittently: the first batch is compared in full with sequential
+        results, and every later batch is spot-checked (one random item recomputed on its own). If the results
+        differ, we warn, redo the batch one request at a time, and continue that way. (A spot check only catches
+        errors that affect the item it picks; the llama.cpp bug tends to affect many items at once.)
+        """
         if self.batch_size <= 1 or len(prompts) <= 1:
             return [self.probs(p) for p in prompts]
-        if not self._concurrency_checked:
+        if not self.self_hosted:
+            return self._concurrent(prompts)
+
+        if not self._concurrency_checked:   # first batch: full comparison
             self._concurrency_checked = True
             sequential = [self.probs(p) for p in prompts]
             concurrent = self._concurrent(prompts)
-            difference = max(abs(a - b) for s, c in zip(sequential, concurrent) for a, b in zip(s, c))
+            difference = _max_difference(sequential, concurrent)
             if difference > self.CONCURRENCY_TOLERANCE:
-                logging.warning(f'WARNING: The server gives different results for concurrent requests than for the same '
-                                f'requests one at a time (label probabilities differ by up to {difference:.2f}). That is a '
-                                f'server problem (e.g. llama.cpp with several slots); continuing one request at a time. '
-                                f'Try starting the server with a single slot (llama.cpp: -np 1), or updating it.')
-                self.batch_size = 1
+                self._fall_back_to_sequential(difference)
             else:
                 logging.info(f'Concurrent requests give the same results as sequential ones (max difference '
-                             f'{difference:.4f}); continuing with {self.batch_size} concurrent requests.')
+                             f'{difference:.4f}); continuing with {self.batch_size} concurrent requests, spot-checked.')
             return sequential
-        return self._concurrent(prompts)
+
+        concurrent = self._concurrent(prompts)
+        i = self._rng.randrange(len(prompts))   # spot check, with no other requests in flight
+        difference = _max_difference([self.probs(prompts[i])], [concurrent[i]])
+        if difference > self.CONCURRENCY_TOLERANCE:
+            self._fall_back_to_sequential(difference)
+            return [self.probs(p) for p in prompts]
+        return concurrent
+
+    def _fall_back_to_sequential(self, difference):
+        logging.warning(f'WARNING: The server gives different results for concurrent requests than for the same '
+                        f'requests one at a time (label probabilities differ by up to {difference:.2f}). That is a '
+                        f'server problem (e.g. llama.cpp with several slots); continuing one request at a time. '
+                        f'Try a single slot (llama.cpp: -np 1), other server flags, or another server version.')
+        self.batch_size = 1
 
     def _concurrent(self, prompts) -> list[list[float]]:
         with ThreadPoolExecutor(max_workers=min(self.batch_size, len(prompts))) as pool:
@@ -379,6 +411,22 @@ def _server_tokenizer(base_url, model_name, api_key=None) -> Optional[_Tokenizer
         logging.info(f'Using the tokenizer of the {server} server at {root}.')
         return _Tokenizer(lambda text: list(encode(text)), lambda i: decode([i]), decode)
     return None
+
+
+def _max_difference(results_a, results_b) -> float:
+    return max(abs(a - b) for xs, ys in zip(results_a, results_b) for a, b in zip(xs, ys))
+
+
+def _llamacpp_slots(base_url, api_key=None) -> int:
+    """The number of parallel slots of a llama.cpp server (from its /props), or 1 if unknown."""
+    root = base_url.rstrip('/').removesuffix('/v1')
+    try:
+        headers = {'Authorization': f'Bearer {api_key}'} if api_key and api_key != 'no-key-required' else {}
+        with urllib.request.urlopen(urllib.request.Request(f'{root}/props', headers=headers), timeout=10) as response:
+            slots = int(json.loads(response.read()).get('total_slots') or 1)
+    except Exception:
+        return 1
+    return max(slots, 1)
 
 
 def _post_json(url, payload, api_key=None, timeout=10) -> dict:

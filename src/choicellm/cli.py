@@ -44,8 +44,9 @@ def build_parser() -> argparse.ArgumentParser:
     backend.add_argument('--batch-size', dest='batch_size', type=int, default=None,
                          help='Items per batch: for local models, sequences per forward pass (default 8; lower it if '
                               'memory runs out); for APIs, concurrent requests (default 8 for OpenAI, 1 for self-hosted '
-                              'servers, since llama.cpp has been seen to give wrong results for concurrent requests; '
-                              'if you ask for more, choicellm first checks that results are the same).')
+                              'servers). On self-hosted servers concurrent results are checked against sequential ones '
+                              '(the first batch fully, later batches by spot checks), since llama.cpp with several '
+                              'slots has been seen to give wrong results for concurrent requests.')
     backend.add_argument('--dtype', help='Torch dtype for local models, e.g. "float32", "bfloat16", "auto" (the model\'s own). '
                               'Default: transformers\' default ("auto" since transformers 5; float32 before).')
 
@@ -100,7 +101,7 @@ def main(argv=None):
     logging.info(f'-------\n{template}\n-------')
 
     writer = results.CsvWriter(args.output)
-    for batch in _chunks(items, args.batch_size or 8):
+    for batch in _chunks(items, getattr(backend, 'batch_size', None) or args.batch_size or 8):
         prompts = [template.format(*item.format_args) for item in batch]
         for item, probs in zip(batch, probs_batch(backend, prompts)):
             writer.writerow(template.result(item, probs))

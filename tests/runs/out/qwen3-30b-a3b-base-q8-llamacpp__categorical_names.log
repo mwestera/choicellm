@@ -53,60 +53,34 @@ This word/phrase fits best in category (choose from concrete/neutral/abstract):
 -------
 Label tokens [[' concrete'], [' neutral'], [' abstract']].
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.95, ' neutral' 0.03, ' abstract' 0.02, ' con' 0.00, ' ' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.99, ' neutral' 0.01, ' abstract' 0.00, ' con' 0.00, ' ' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.31, ' concrete' 0.27, ' category' 0.07, ' choose' 0.03, ' ' 0.02
-...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.97, ' neutral' 0.02, ' abstract' 0.01, ' con' 0.00, ' Concrete' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.95, ' neutral' 0.03, ' abstract' 0.01, ' con' 0.00, ' ' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.97, ' neutral' 0.02, ' abstract' 0.01, ' con' 0.00, ' Concrete' 0.00
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.94, ' neutral' 0.04, ' abstract' 0.01, ' con' 0.00, ' Concrete' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.48, ' abstract' 0.27, ' neutral' 0.12, ' ' 0.06, ' Concrete' 0.01
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.42, ' abstract' 0.17, ' category' 0.06, ' choose' 0.04, ' ' 0.02
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...' category (choose from concrete/neutral/abstract):' -> '/B' 0.35, ' word' 0.14, ' B' 0.07, '\n\n' 0.04, ' (' 0.02
 ...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.99, ' neutral' 0.01, ' abstract' 0.00, ' con' 0.00, ' Concrete' 0.00
-Traceback (most recent call last):
-  File "<frozen runpy>", line 198, in _run_module_as_main
-  File "<frozen runpy>", line 88, in _run_code
-  File "/workspace/src/choicellm/cli.py", line 155, in <module>
-    main()
-  File "/workspace/src/choicellm/cli.py", line 103, in main
-    for item, probs in zip(batch, probs_batch(backend, prompts)):
-                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/workspace/src/choicellm/backends/base.py", line 26, in probs_batch
-    return backend.probs_batch(prompts)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/workspace/src/choicellm/backends/openai.py", line 82, in probs_batch
-    return list(pool.map(self.probs, prompts))
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 619, in result_iterator
-    yield _result_or_cancel(fs.pop())
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 317, in _result_or_cancel
-    return fut.result(timeout)
-           ^^^^^^^^^^^^^^^^^^^
-  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 449, in result
-    return self.__get_result()
-           ^^^^^^^^^^^^^^^^^^^
-  File "/usr/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
-    raise self._exception
-  File "/usr/lib/python3.12/concurrent/futures/thread.py", line 58, in run
-    result = self.fn(*self.args, **self.kwargs)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/workspace/src/choicellm/backends/openai.py", line 87, in probs
-    logprobs = self._planned_label_logprobs(prompt, steps)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/workspace/src/choicellm/backends/openai.py", line 129, in _planned_label_logprobs
-    return label_logprobs(labels_tokenized, logprobs_after)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/workspace/src/choicellm/backends/base.py", line 137, in label_logprobs
-    table = {prefix: logprobs_after(prefix, sorted(ids)) for prefix, ids in candidates.items()}
-                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/workspace/src/choicellm/backends/openai.py", line 124, in logprobs_after
-    top = self._top_logprobs(request_prompt, logit_bias=bias)
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/workspace/src/choicellm/backends/openai.py", line 190, in _top_logprobs
-    raise RuntimeError('The server returned no valid logprobs at all (all null/NaN): the model or server '
-RuntimeError: The server returned no valid logprobs at all (all null/NaN): the model or server seems broken. Check it with a simple prompt, and consider restarting it.
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.98, ' neutral' 0.02, ' abstract' 0.00, ' con' 0.00, ' Concrete' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.77, ' neutral' 0.16, ' abstract' 0.06, ' both' 0.00, ' ' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' concrete' 0.96, ' neutral' 0.03, ' abstract' 0.01, ' con' 0.00, ' Concrete' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.97, ' neutral' 0.02, ' concrete' 0.01, ' abstraction' 0.00, ' ab' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.97, ' neutral' 0.02, ' concrete' 0.01, ' abstraction' 0.00, ' ab' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.99, ' neutral' 0.01, ' concrete' 0.00, ' abstraction' 0.00, 'abstract' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.95, ' neutral' 0.04, ' concrete' 0.01, ' abstraction' 0.00, ' conceptual' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.98, ' neutral' 0.01, ' concrete' 0.00, ' abstraction' 0.00, 'abstract' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.92, ' neutral' 0.07, ' concrete' 0.01, ' abstraction' 0.00, ' conceptual' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.84, ' neutral' 0.12, ' concrete' 0.04, ' abstraction' 0.00, ' ' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...' category (choose from concrete/neutral/abstract):' -> ' abstract' 0.95, ' neutral' 0.05, ' concrete' 0.01, 'abstract' 0.00, ' abstraction' 0.00

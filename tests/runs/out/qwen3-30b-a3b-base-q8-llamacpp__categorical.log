@@ -1,4 +1,5 @@
 seed = 1
+The llama.cpp server has 4 slots; sending up to 8 requests concurrently.
 Using the tokenizer of the llama.cpp server at http://172.18.0.1:8080.
 -------
 # Concrete vs. abstract
@@ -53,34 +54,51 @@ This word/phrase fits best in category (choose from A/B/C):
 -------
 Label tokens [[' A'], [' B'], [' C']].
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase fits best in category (choose from A/B/C):' -> '\n\n' 0.31, '.\n\n' 0.29, 'ness' 0.03, '.' 0.02, ',' 0.02
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.96, ' B' 0.03, ' C' 0.01, 'A' 0.00, ' (' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.99, ' B' 0.01, ' C' 0.00, 'A' 0.00, ' (' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.97, ' B' 0.02, ' C' 0.01, 'A' 0.00, ' ' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.98, ' B' 0.02, ' C' 0.01, 'A' 0.00, ' (' 0.00
-...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.96, ' B' 0.04, ' C' 0.00, ' ' 0.00, 'A' 0.00
-...'/phrase fits best in category (choose from A/B/C):' -> '\xa0' 0.06, ' ' 0.04, ' example' 0.04, ' ...\n\n' 0.03, ' [' 0.02
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.50, ' B' 0.21, ' C' 0.13, ' ' 0.02, ' (' 0.01
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.94, ' B' 0.05, ' C' 0.00, ' ' 0.00, ' D' 0.00
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase fits best in category (choose from A/B/C):' -> ' essential' 0.40, ' ' 0.06, ' best' 0.06, ' Essential' 0.03, ' (' 0.02
 ...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.97, ' B' 0.02, ' C' 0.01, 'A' 0.00, ' (' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.47, ' B' 0.22, ' C' 0.11, ' (' 0.02, ' ' 0.02
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.98, ' B' 0.01, ' C' 0.00, 'A' 0.00, ' (' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase fits best in category (choose from A/B/C):' -> ' (' 0.39, '' 0.16, ' A' 0.09, ' __' 0.02, ' choose' 0.02
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.98, ' B' 0.01, ' C' 0.00, 'A' 0.00, ' (' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.92, ' B' 0.05, ' C' 0.02, ' (' 0.00, 'A' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.96, ' B' 0.03, ' C' 0.01, ' ' 0.00, 'A' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.96, ' B' 0.03, ' C' 0.01, 'A' 0.00, ' (' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> '):' 1.00, '):\n\n' 0.00, '):\n' 0.00, ')' 0.00, ')\n\n' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> ' this' 0.08, ' This' 0.07, ' dog' 0.04, ' word' 0.02, ' (' 0.02
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> '/' 0.30, ' phrase' 0.22, 'phrase' 0.05, ' /' 0.05, '3' 0.02
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.96, ' B' 0.03, ' C' 0.01, 'A' 0.00, ' (' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.97, ' B' 0.02, ' C' 0.01, ' ' 0.00, 'A' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.94, ' B' 0.05, ' A' 0.01, ' D' 0.00, ' ' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.93, ' B' 0.05, ' C' 0.03, ' (' 0.00, ' ' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.99, ' B' 0.01, ' C' 0.00, 'A' 0.00, ' (' 0.00
+WARNING: The server gives different results for concurrent requests than for the same requests one at a time (label probabilities differ by up to 0.36). That is a server problem (e.g. llama.cpp with several slots); continuing one request at a time. Try starting the server with a single slot (llama.cpp: -np 1), or updating it.
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.96, ' B' 0.03, ' A' 0.01, 'C' 0.00, ' D' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.98, ' B' 0.02, ' A' 0.01, ' (' 0.00, 'C' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.98, ' B' 0.02, ' A' 0.01, 'C' 0.00, ' (' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.94, ' B' 0.05, ' A' 0.01, ' (' 0.00, 'C' 0.00
+HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
 ...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.98, ' B' 0.01, ' A' 0.01, ' (' 0.00, 'C' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.95, ' B' 0.04, ' A' 0.01, ' (' 0.00, 'C' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase fits best in category (choose from A/B/C):' -> ' (' 0.52, ' A' 0.08, '' 0.06, ' C' 0.02, ' category' 0.02
-...'/phrase fits best in category (choose from A/B/C):' -> ' A' 0.46, ' B' 0.21, ' C' 0.13, ' ' 0.04, ' (' 0.02
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.82, ' B' 0.14, ' A' 0.04, ' (' 0.00, 'C' 0.00
 HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-HTTP Request: POST http://172.18.0.1:8080/v1/completions "HTTP/1.1 200 OK"
-...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.87, ' B' 0.11, ' A' 0.02, ' ' 0.00, ' D' 0.00
-...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.98, ' B' 0.02, ' A' 0.01, 'C' 0.00, ' (' 0.00
+...'/phrase fits best in category (choose from A/B/C):' -> ' C' 0.93, ' B' 0.06, ' A' 0.01, ' D' 0.00, ' (' 0.00

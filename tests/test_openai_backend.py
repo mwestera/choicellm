@@ -309,25 +309,18 @@ def test_null_logprobs_are_skipped_and_all_null_is_a_clear_error():
 
 
 class _ServerThatMisbehavesConcurrently:
-    """Answers '1' for every item while other requests are in flight; correct ('2' for 'b' items) otherwise."""
+    """Answers '1' for every item when requests come in concurrently (deterministically: from the backend's thread
+    pool), correctly ('1' for 'a', '2' for 'b') when they come one at a time (from the main thread)."""
 
     def __init__(self, misbehave=True):
-        import threading
-        self.active, self.lock, self.misbehave, self.n_requests = 0, threading.Lock(), misbehave, 0
+        self.misbehave = misbehave
 
     def create(self, **kw):
-        import time
-        with self.lock:
-            self.active += 1
-            self.n_requests += 1
-        time.sleep(0.02)
-        with self.lock:
-            crowded = self.active > 1
+        import threading
+        concurrent = threading.current_thread() is not threading.main_thread()
         word = kw["messages"][-1]["content"]
-        wrong = self.misbehave and crowded
+        wrong = self.misbehave and concurrent
         top = [("1", -0.1), ("2", -3.0)] if (word == "a" or wrong) else [("2", -0.1), ("1", -3.0)]
-        with self.lock:
-            self.active -= 1
         return _fake_chat_completion(top)
 
 
@@ -350,3 +343,28 @@ def test_concurrency_check_keeps_concurrency_when_results_agree():
     prompts = [[{"role": "user", "content": w}] for w in ["a", "b", "a", "b"]]
     b.probs_batch(prompts)
     assert b.batch_size == 4
+
+
+def test_self_hosted_default_is_sequential_even_with_slots(monkeypatch, caplog):
+    import logging
+    import choicellm.backends.openai as api
+    caplog.set_level(logging.INFO)
+    monkeypatch.setattr(api, '_llamacpp_slots', lambda base_url, api_key=None: 4)
+    assert _local().batch_size == 1
+    assert "--batch-size 8" in caplog.text          # but it tells you how to opt in
+    assert _backend(["1", "2"]).batch_size == 8   # genuine OpenAI
+
+
+def test_later_batches_are_spot_checked():
+    b = _local(["1", "2"])
+    b.batch_size = 4
+    server = _ServerThatMisbehavesConcurrently(misbehave=False)
+    b.client = ns(chat=ns(completions=server))
+    prompts = [[{"role": "user", "content": w}] for w in ["a", "b", "a", "b"]]
+    b.probs_batch(prompts)                    # first batch: full check passes
+    assert b.batch_size == 4
+    server.misbehave = True                   # now the server starts to misbehave (answering '1' for everything)
+    prompts = [[{"role": "user", "content": "b"}]] * 4   # all wrong then, so any spot check reveals it
+    out = b.probs_batch(prompts)
+    assert b.batch_size == 1                  # the spot check noticed, and the batch was redone sequentially
+    assert all(p[1] > p[0] for p in out)

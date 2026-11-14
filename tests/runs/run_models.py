@@ -61,6 +61,8 @@ def run(model, prompt, args):
         cmd += ['--base-url', args.base_url]
         if args.tokenizer:
             cmd += ['--tokenizer', args.tokenizer]
+        if args.batch_size:
+            cmd += ['--batch-size', str(args.batch_size)]
     elif args.dtype:
         cmd += ['--dtype', args.dtype]
 
@@ -131,6 +133,7 @@ def main():
     p.add_argument('--big', action='store_true', help='Include bigger (~4B) models.')
     p.add_argument('--base-url', help='OpenAI-compatible server; runs both plain and chat prompts against it.')
     p.add_argument('--tokenizer', help='HF tokenizer for --base-url (enables logit_bias).')
+    p.add_argument('--batch-size', type=int, help='Passed on to choicellm (e.g. 1 for one request at a time).')
     p.add_argument('--dtype', default='bfloat16', help='Torch dtype for local models (default bfloat16).')
     p.add_argument('--n-comparisons', type=int, default=5)   # x 3 others must fit in the 15 other items
     p.add_argument('--summary-only', action='store_true')

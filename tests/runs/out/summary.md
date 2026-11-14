@@ -22,11 +22,11 @@
 | Qwen_Qwen3-0.6B | comparative_chat | concrete−abstract (fraction of scale) | 0.05 | cache partially used |
 | Qwen_Qwen3-0.6B | scalar10_chat | concrete−abstract (fraction of scale) | 0.12 | prefix-ambiguous labels; cache partially used |
 | Qwen_Qwen3-0.6B | scalar_chat | concrete−abstract (fraction of scale) | 0.18 | cache partially used |
-| qwen3-30b-a3b-base-q8-llamacpp | categorical | accuracy | 0.75 |  |
-| qwen3-30b-a3b-base-q8-llamacpp | categorical_names | — | nan | crashed: RuntimeError: The server returned no valid logprobs at all (all null/NaN): the m |
+| qwen3-30b-a3b-base-q8-llamacpp | categorical | accuracy | 1.00 |  |
+| qwen3-30b-a3b-base-q8-llamacpp | categorical_names | accuracy | 1.00 |  |
 | qwen3-30b-a3b-base-q8-llamacpp | comparative | concrete−abstract (fraction of scale) | 0.58 |  |
-| qwen3-30b-a3b-base-q8-llamacpp | scalar | concrete−abstract (fraction of scale) | 0.84 |  |
-| qwen3-30b-a3b-base-q8-llamacpp | scalar10 | concrete−abstract (fraction of scale) | 0.81 |  |
+| qwen3-30b-a3b-base-q8-llamacpp | scalar | concrete−abstract (fraction of scale) | 0.85 |  |
+| qwen3-30b-a3b-base-q8-llamacpp | scalar10 | concrete−abstract (fraction of scale) | 0.90 |  |
 | qwen3-8b-q4km-llamacpp | categorical | accuracy | 1.00 |  |
 | qwen3-8b-q4km-llamacpp | categorical_chat | accuracy | 1.00 |  |
 | qwen3-8b-q4km-llamacpp | comparative | concrete−abstract (fraction of scale) | 0.63 |  |
