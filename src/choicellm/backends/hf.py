@@ -44,6 +44,7 @@ class TransformersBackend:
         starts = list(prompt_starts_for_cache or []) + ([prompt_start_for_cache] if prompt_start_for_cache else [])
         self.caches = [create_cache(self.model, self.tokenizer, start) for start in starts if start]
         self._last_plan = None
+        self._reported_cache_misses = set()
         self.n_forward_passes = self.n_sequences = 0
 
     def stats(self) -> dict:
@@ -131,17 +132,22 @@ class TransformersBackend:
         self.n_sequences += len(sequences)
         n_cached, past = 0, None
         if self.caches:
-            cache, cache_ids = self.caches[self._best_cache(tuple(sequences[0]))]
+            i_cache = self._best_cache(tuple(sequences[0]))
+            cache, cache_ids = self.caches[i_cache]
             n_cached = min(_common_prefix_length(cache_ids, s[:-1]) for s in sequences)   # feed >= 1 token
-            if n_cached < len(cache_ids):
-                _warn_once_hf('Note: the cached prompt start is not an exact token-prefix of the prompt; '
-                              'using only the matching part of the cache.')
+            if n_cached < len(cache_ids) and i_cache not in self._reported_cache_misses:
+                self._reported_cache_misses.add(i_cache)
+                # A token or two can differ where the item joins the prompt start (merged tokens): harmless.
+                level = logging.WARNING if len(cache_ids) - n_cached > 4 else logging.INFO
+                logging.log(level, f'The cached prompt start is not an exact token-prefix of the prompt: only '
+                                   f'{n_cached} of its {len(cache_ids)} tokens are reused, the rest is recomputed '
+                                   f'for every item.')
             if n_cached > 0:
-                past = copy.deepcopy(cache)
+                past = _copy_sharing_tensors(cache)
                 if n_cached < len(cache_ids):
                     past.crop(n_cached - len(cache_ids))   # negative = drop that many tokens (transformers >= 5 needs this form)
                 if len(sequences) > 1:
-                    past.batch_repeat_interleave(len(sequences))
+                    _repeat_batch(past, len(sequences))
 
         # Left-pad the uncached remainders, so that every row's last token is at the end.
         rests = [s[n_cached:] for s in sequences]
@@ -189,9 +195,31 @@ def _common_prefix_length(a, b) -> int:
     return n
 
 
-@functools.cache
-def _warn_once_hf(message):
-    logging.info(message)
+def _copy_sharing_tensors(cache):
+    """
+    A copy of the cache that shares its tensors, instead of a deep copy. Safe because dynamic cache layers only
+    replace their tensors (torch.cat, slicing, repeat_interleave), never write into them.
+    """
+    layers = getattr(cache, 'layers', None)
+    if not layers or not all(isinstance(layer, transformers.cache_utils.DynamicLayer) for layer in layers):
+        return copy.deepcopy(cache)   # unknown cache type: play safe
+    memo = {id(t): t for layer in layers for t in vars(layer).values() if isinstance(t, torch.Tensor)}
+    return copy.deepcopy(cache, memo)
+
+
+def _repeat_batch(cache, n):
+    """
+    Repeat the single-row cache n times in the batch dimension: as views (expand) where possible, so the only copy
+    is the one the model makes anyway when appending the new tokens (torch.cat).
+    """
+    plain = (transformers.cache_utils.DynamicLayer, transformers.cache_utils.DynamicSlidingWindowLayer)
+    for layer in getattr(cache, 'layers', None) or [cache]:
+        if type(layer) in plain:
+            if layer.is_initialized:
+                layer.keys = layer.keys.expand(n, *layer.keys.shape[1:])
+                layer.values = layer.values.expand(n, *layer.values.shape[1:])
+        else:   # other layer types may hold more state: copy
+            layer.batch_repeat_interleave(n)
 
 
 def load_causal_lm(model_name, dtype=None):

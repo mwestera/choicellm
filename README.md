@@ -66,7 +66,7 @@ python -c "import torch; print(torch.cuda.is_available(), torch.version.cuda, to
 - **llama.cpp** (via `--base-url`) runs quantized GGUF models (Q8 about 1 byte per parameter, Q4 about 0.6) on NVIDIA, AMD (ROCm or Vulkan), Apple and CPUs: the practical choice for large models on limited memory or non-NVIDIA hardware. (Transformers can load GGUF files, but converts them to full size.)
 - Results differ slightly between backends, quantizations, dtypes and batch sizes (rounding). For exactly reproducible numbers: float32 locally, or a single llama.cpp slot.
 
-## First create a suitable prompt JSON file (`choicellm-template`)
+## First create a suitable prompt YAML file (`choicellm-template`)
 
 When running `choicellm`, you need to provide it with a 'prompt template' file in YAML format, like `choicellm --prompt my_first_prompt.yaml`. The exact format of this file will depend on what you want to use `choicellm` for, i.e., for scalar judgments (and if so, on what kind of scale), for multiple-choice questions, or for comparing items, and whether you plan to use a 'base' model (i.e., plain language generation) or an 'instruct' model (i.e., chatbot like GPT).
 
