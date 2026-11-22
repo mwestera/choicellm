@@ -108,6 +108,33 @@ def server_info(base_url, api_key=None) -> dict:
     return {k: props.get(k) for k in ('build_info', 'total_slots', 'model_path') if props.get(k) is not None}
 
 
+class _Loading(Exception):
+    pass
+
+
+def server_model(base_url, api_key=None, wait_seconds=120) -> str:
+    """The model a self-hosted server serves (from /models), waiting while it loads (503). SystemExit if the server
+    can't be reached, or serves several models."""
+    def call():
+        try:
+            return get_json(f'{base_url.rstrip("/")}/models', api_key)
+        except urllib.error.HTTPError as e:
+            if e.code == 503:
+                raise _Loading(e) from e
+            raise
+
+    try:
+        data = with_retries(call, retriable=(_Loading,), what=f'The server at {base_url}', max_seconds=wait_seconds)
+    except (OSError, ValueError, _Loading) as e:   # (urllib errors are OSErrors)
+        raise SystemExit(f'Cannot get the model from the server at {base_url} ({e}). Is it running, and listening '
+                         f'on that address?') from e
+    ids = [m.get('id') for m in data.get('data') or [] if m.get('id')]
+    if len(ids) != 1:
+        raise SystemExit(f'The server at {base_url} serves {len(ids)} models{": " + ", ".join(ids) if ids else ""}; '
+                         f'pick one with --model.')
+    return ids[0]
+
+
 def server_root(base_url) -> str:
     return base_url.rstrip('/').removesuffix('/v1')
 
