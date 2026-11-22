@@ -14,7 +14,7 @@ def make_backend(model_name, labels, *, use_api=False, base_url=None, api_key=No
             ) from e
         return OpenAICompatibleBackend(
             model_name, labels, base_url=base_url, api_key=api_key, tokenizer_name=tokenizer_name,
-            batch_size=batch_size, check=check,
+            batch_size=batch_size, check=check, prompt_starts_for_cache=prompt_starts_for_cache,
         )
 
     try:
