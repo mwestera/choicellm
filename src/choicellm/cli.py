@@ -53,10 +53,16 @@ def build_parser(kind=None) -> argparse.ArgumentParser:
                          help='Items at once: for local models, sequences per forward pass (default 8; lower it if '
                               'memory runs out); for APIs, concurrent requests (default 8 for OpenAI, the number of '
                               'slots + 2 for llama.cpp, else 1).')
-    backend.add_argument('--no-check', dest='check', action='store_false',
-                         help='Skip the spot checks of concurrent results on self-hosted servers (2 sequential requests '
-                              'per 16 x batch-size items, ~2%% of the time; they guard against server bugs like '
-                              "llama.cpp ROCm's).")
+    backend.add_argument('--do-spot-checks', dest='check', action='store_true',
+                         help='On self-hosted servers, recompute a few items one at a time early in the run (then '
+                              'rarely), and continue one request at a time if concurrent results differ much. Catches '
+                              "gross server errors (like llama.cpp ROCm's), not small shifts: for those, check a "
+                              'server setup once with --check-server.')
+    backend.add_argument('--check-server', dest='check_server', nargs='?', type=int, const=150, default=None,
+                         metavar='N',
+                         help='Only check a self-hosted server: score the first N requests (default 150) concurrently '
+                              'and one at a time without prompt cache, and report whether they match (exit status 1 '
+                              'if not). Nothing is written. Worth doing once per server setup (flags, slots, build).')
     backend.add_argument('--dtype', help='Torch dtype for local models, e.g. "float32", "bfloat16", "auto" (the model\'s own). '
                               'Default: transformers\' default ("auto" since transformers 5; float32 before).')
 
@@ -174,6 +180,8 @@ def main(argv=None):
     for noisy in ('httpx', 'httpcore', 'openai', 'huggingface_hub'):
         logging.getLogger(noisy).setLevel(logging.WARNING)
 
+    if args.check_server and not args.base_url:
+        raise SystemExit('--check-server is for self-hosted servers (--base-url).')
     _resolve_model(args)
 
     n_done, previous_run = 0, None
@@ -217,6 +225,11 @@ def main(argv=None):
 
     items = itertools.islice(_items_for(template, inputs, is_multicolumn, args, rng), n_done, None)
     logging.info(f'-------\n{template}\n-------')
+
+    if args.check_server:
+        from .servercheck import check_server
+        queries = itertools.islice((query for item in items for query in template.queries(item)), args.check_server)
+        raise SystemExit(0 if check_server(backend, list(queries)) else 1)
 
     info = runinfo.start(args, template, backend, previous_run)
     progress = Progress(total=_count_items(args, template, is_multicolumn), already_done=n_done)
