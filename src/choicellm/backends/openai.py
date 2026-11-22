@@ -3,9 +3,14 @@
 Label probabilities come from the API's top logprobs. Plain-text prompts use /completions (base models on
 self-hosted servers), chat prompts /chat/completions.
 """
+import collections
+import contextlib
+import hashlib
+import itertools
 import logging
 import math
 import os
+import threading
 from typing import Iterable, Iterator, Optional
 
 import openai
@@ -31,6 +36,10 @@ class OpenAICompatibleBackend:
 
     Concurrency (`batch_size`): 8 for OpenAI; the slots + 2 for llama.cpp; else 1. On self-hosted servers, results
     are spot-checked (see dispatch.Dispatcher), since llama.cpp (ROCm, several slots) gave wrong results.
+
+    Shared prompt starts (e.g. one per category) are left in the server's cache: llama.cpp gets each category pinned to
+    its own slots (`id_slot`; otherwise a request takes any idle slot and may recompute another category's prompt
+    start); OpenAI chat requests get a `prompt_cache_key` per prompt start, spread over keys of ~15 requests/minute.
     """
 
     LOGIT_BIAS = 10
@@ -42,9 +51,12 @@ class OpenAICompatibleBackend:
     # Max difference in a label probability between sequential and concurrent results. Batching noise on a GPU:
     # up to ~0.1 (comparative, 4 options); the llama.cpp ROCm bug: 0.28-0.8.
     CONCURRENCY_TOLERANCE = 0.2
+    # OpenAI prompt_cache_key: keys per prompt start, per concurrent request. OpenAI advises ~15 requests/minute per
+    # key; at ~1 request/second per concurrent request, that's 4 keys each.
+    CACHE_KEYS_PER_CONCURRENT_REQUEST = 4
 
     def __init__(self, model_name, labels, base_url=None, api_key=None, tokenizer_name=None, batch_size=None,
-                 check=True):
+                 check=True, prompt_starts_for_cache=None):
         self.model_name = model_name
         self.labels = [l.strip() for l in labels]
         self.self_hosted = bool(base_url)
@@ -62,27 +74,38 @@ class OpenAICompatibleBackend:
             raise ValueError(f'No tokenizer found for {model_name!r} (not from the server, tiktoken, or as a '
                              f'Huggingface name). Pass --tokenizer <huggingface-name>.')
 
+        slots = llamacpp_slots(base_url, api_key) if base_url else 1   # 1 if unknown
         if not batch_size:   # OpenAI: 8; llama.cpp: its slots + 2 (keeps them busy); other servers (slots unknown): 1
-            slots = llamacpp_slots(base_url, api_key) if base_url else 6
-            batch_size = slots + 2 if slots > 1 else 1
+            batch_size = slots + 2 if slots > 1 else 8 if not base_url else 1
         if batch_size > 1:
             logging.info(f'Sending up to {batch_size} requests concurrently.')
         self.dispatcher = Dispatcher(lambda query: self.probs(*query), batch_size,
                                      check=check and self.self_hosted, tolerance=self.CONCURRENCY_TOLERANCE)
         self._last_plan = None
-        self.n_requests = Counter()
+        self.n_requests, self.n_prompt_tokens, self.n_cached_tokens = Counter(), Counter(), Counter()
+
+        self.prompt_starts = [start for start in prompt_starts_for_cache or [] if start]
+        self._slot_groups = slot_groups(len(self.prompt_starts), slots) if len(self.prompt_starts) > 1 else None
+        self._slots_in_use, self._slot_lock = collections.Counter(), threading.Lock()
+        self._cache_key_names = [hashlib.sha256(repr(start).encode()).hexdigest()[:16] for start in self.prompt_starts]
+        self._n_cache_keys = self.CACHE_KEYS_PER_CONCURRENT_REQUEST * batch_size
+        self._cache_key_counter = itertools.count()
 
     def stats(self) -> dict:
         return {'requests': self.n_requests.value, 'concurrency': self.dispatcher.concurrency,
+                'prompt_tokens': self.n_prompt_tokens.value, 'prompt_tokens_cached': self.n_cached_tokens.value,
                 'spot_checks': self.dispatcher.n_spot_checks, 'fallbacks_to_sequential': self.dispatcher.n_fallbacks,
                 'retries': retries.value}
 
     SERVER_WAIT_SECONDS = 120
 
     def _wait_for_server(self, base_url):
-        """Fail clearly if a self-hosted server can't be reached (after waiting a bit, in case it's starting)."""
+        """Fail clearly if a self-hosted server can't be reached (at once if nothing listens; waiting a bit while it
+        answers 503, e.g. loading its model)."""
         try:
-            with_retries(lambda: self.client.models.list(), retriable=_RETRIABLE, what=f'The server at {base_url}',
+            client = self.client.with_options(max_retries=0)
+            with_retries(lambda: client.models.list(), what=f'The server at {base_url}',
+                         retriable=(openai.InternalServerError, openai.RateLimitError),
                          max_seconds=self.SERVER_WAIT_SECONDS)
         except _RETRIABLE as e:
             raise SystemExit(f'Cannot reach the server at {base_url} ({type(e).__name__}). Is it running, and '
@@ -173,9 +196,17 @@ class OpenAICompatibleBackend:
             request['logit_bias'] = logit_bias
         if self.extra_body:
             request['extra_body'] = dict(self.extra_body)
-        # llama.cpp sends null for -inf, or for everything if the model's output is NaN
+        start = self._prompt_start(prompt)
+        if start is not None and not self.self_hosted and isinstance(prompt, list):   # (not for legacy /completions)
+            request['prompt_cache_key'] = (f'choicellm-{self._cache_key_names[start]}-'
+                                           f'{next(self._cache_key_counter) % self._n_cache_keys}')
         self.n_requests.increment()
-        top = [t for t in self._request_top_logprobs(prompt, request) if t[1] is not None]
+        with self._pinned_slot(start) as slot:
+            if slot is not None:
+                request['extra_body']['id_slot'] = slot
+            top = self._request_top_logprobs(prompt, request)
+        # llama.cpp sends null for -inf, or for everything if the model's output is NaN
+        top = [t for t in top if t[1] is not None]
         if not top:
             raise RuntimeError('The server returned no valid logprobs (all null/NaN): the model or server seems '
                                'broken. Check it with a simple prompt, and consider restarting it.')
@@ -187,10 +218,45 @@ class OpenAICompatibleBackend:
                 request['extra_body'].update(continue_final_message=True, add_generation_prompt=False)
             completion = self._create(self.client.chat.completions, 'top_logprobs',
                                       messages=prompt, logprobs=True, max_completion_tokens=1, **request)
+            self._count_prompt_tokens(completion)
             return [(item.token, item.logprob, (getattr(item, 'model_extra', None) or {}).get('id'))
                     for item in completion.choices[0].logprobs.content[0].top_logprobs]
         completion = self._create(self.client.completions, 'logprobs', prompt=prompt, max_tokens=1, **request)
+        self._count_prompt_tokens(completion)
         return parse_completion_top_logprobs(completion.choices[0].logprobs)
+
+    def _prompt_start(self, prompt) -> Optional[int]:
+        """Index of the (longest) shared prompt start this prompt begins with; None if none."""
+        matches = [i for i, start in enumerate(self.prompt_starts) if prompt[:len(start)] == start]
+        return max(matches, key=lambda i: len(self.prompt_starts[i]), default=None)
+
+    @contextlib.contextmanager
+    def _pinned_slot(self, start: Optional[int]):
+        """The least busy llama.cpp slot among those of this prompt start (None: no pinning), meanwhile counted busy."""
+        if self._slot_groups is None or start is None:
+            yield None
+            return
+        with self._slot_lock:
+            slot = min(self._slot_groups[start], key=lambda s: self._slots_in_use[s])
+            self._slots_in_use[slot] += 1
+        try:
+            yield slot
+        finally:
+            with self._slot_lock:
+                self._slots_in_use[slot] -= 1
+
+    def _count_prompt_tokens(self, completion):
+        """Add up prompt tokens, and those reused from the server's cache (llama.cpp: timings; OpenAI: usage)."""
+        timings = (getattr(completion, 'model_extra', None) or {}).get('timings')
+        if timings:
+            cached = timings.get('cache_n') or 0
+            total = cached + (timings.get('prompt_n') or 0)
+        else:
+            usage = getattr(completion, 'usage', None)
+            details = getattr(usage, 'prompt_tokens_details', None)
+            total, cached = getattr(usage, 'prompt_tokens', 0) or 0, getattr(details, 'cached_tokens', 0) or 0
+        self.n_prompt_tokens.increment(total)
+        self.n_cached_tokens.increment(cached)
 
     def _create(self, endpoint, top_logprobs_param, **request):
         """Call the endpoint: retrying while the server is unreachable, and stepping down the number of top
@@ -205,6 +271,16 @@ class OpenAICompatibleBackend:
                     raise
                 logging.info(f'Server refused {self.top_logprobs} top logprobs ({e}); trying {smaller[0]}.')
                 self.top_logprobs = smaller[0]
+
+
+def slot_groups(n_starts: int, n_slots: int) -> Optional[list[list[int]]]:
+    """llama.cpp slots per prompt start: an equal share each (if fewer starts than slots), else a slot shared by
+    several (each switch then recomputes a prompt start, unless llama.cpp's RAM cache has it). None: no pinning."""
+    if n_slots <= 1:
+        return None
+    if n_starts <= n_slots:
+        return [list(range(i, n_slots, n_starts)) for i in range(n_starts)]
+    return [[i % n_slots] for i in range(n_starts)]
 
 
 def _unbias(found: dict[int, float], bias: float) -> dict[int, float]:
