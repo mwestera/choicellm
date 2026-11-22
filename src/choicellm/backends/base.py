@@ -31,9 +31,9 @@ class Counter:
     def __init__(self):
         self.value, self._lock = 0, threading.Lock()
 
-    def increment(self):
+    def increment(self, n=1):
         with self._lock:
-            self.value += 1
+            self.value += n
 
 
 retries = Counter()   # total retries so far
