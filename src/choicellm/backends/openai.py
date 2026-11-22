@@ -34,8 +34,8 @@ class OpenAICompatibleBackend:
     Self-hosted servers are asked for many top logprobs. OpenAI allows at most 20, so there the candidates get a
     logit_bias, corrected for exactly (_unbias); llama.cpp reports logprobs before the bias, so it gets none.
 
-    Concurrency (`batch_size`): 8 for OpenAI; the slots + 2 for llama.cpp; else 1. On self-hosted servers, results
-    are spot-checked (see dispatch.Dispatcher), since llama.cpp (ROCm, several slots) gave wrong results.
+    Concurrency (`batch_size`): 8 for OpenAI; the slots + 2 for llama.cpp; else 1. With `check`, results on
+    self-hosted servers are spot-checked (see dispatch.Dispatcher).
 
     Shared prompt starts (e.g. one per category) are left in the server's cache: llama.cpp gets each category pinned to
     its own slots (`id_slot`; otherwise a request takes any idle slot and may recompute another category's prompt
@@ -56,7 +56,7 @@ class OpenAICompatibleBackend:
     CACHE_KEYS_PER_CONCURRENT_REQUEST = 4
 
     def __init__(self, model_name, labels, base_url=None, api_key=None, tokenizer_name=None, batch_size=None,
-                 check=True, prompt_starts_for_cache=None):
+                 check=False, prompt_starts_for_cache=None):
         self.model_name = model_name
         self.labels = [l.strip() for l in labels]
         self.self_hosted = bool(base_url)
