@@ -37,9 +37,11 @@ class OpenAICompatibleBackend:
     Concurrency (`batch_size`): 8 for OpenAI; the slots + 2 for llama.cpp; else 1. With `check`, results on
     self-hosted servers are spot-checked (see dispatch.Dispatcher).
 
-    Shared prompt starts (e.g. one per category) are left in the server's cache: llama.cpp gets each category pinned to
-    its own slots (`id_slot`; otherwise a request takes any idle slot and may recompute another category's prompt
-    start); OpenAI chat requests get a `prompt_cache_key` per prompt start, spread over keys of ~15 requests/minute.
+    Shared prompt starts (e.g. one per category) are left in the server's cache. llama.cpp routes requests to slots
+    whose cache matches; with CHOICELLM_PIN_SLOTS=1, each category is pinned to its own slots (`id_slot`): no
+    recomputed prompt starts, but slots may idle. Worth it only if the server has no RAM cache (`--cache-ram 0`) and
+    batching gains little (seen with separate KV caches on an AMD iGPU). OpenAI chat requests get a
+    `prompt_cache_key` per prompt start, spread over keys of ~15 requests/minute.
     """
 
     LOGIT_BIAS = 10
@@ -85,7 +87,8 @@ class OpenAICompatibleBackend:
         self.n_requests, self.n_prompt_tokens, self.n_cached_tokens = Counter(), Counter(), Counter()
 
         self.prompt_starts = [start for start in prompt_starts_for_cache or [] if start]
-        self._slot_groups = slot_groups(len(self.prompt_starts), slots) if len(self.prompt_starts) > 1 else None
+        pin = os.environ.get('CHOICELLM_PIN_SLOTS', '') not in ('', '0') and len(self.prompt_starts) > 1
+        self._slot_groups = slot_groups(len(self.prompt_starts), slots) if pin else None
         self._slots_in_use, self._slot_lock = collections.Counter(), threading.Lock()
         self._cache_key_names = [hashlib.sha256(repr(start).encode()).hexdigest()[:16] for start in self.prompt_starts]
         self._n_cache_keys = self.CACHE_KEYS_PER_CONCURRENT_REQUEST * batch_size

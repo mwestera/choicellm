@@ -294,19 +294,28 @@ def test_slot_groups():
     assert api.slot_groups(2, 1) is None
 
 
-def test_llamacpp_categories_are_pinned_to_their_own_slots(monkeypatch):
+@pytest.mark.parametrize("pin", ["1", None])
+def test_llamacpp_categories_are_pinned_to_their_own_slots_only_if_asked(monkeypatch, pin):
     monkeypatch.setattr(api, 'llamacpp_slots', lambda *a, **k: 4)
+    if pin:
+        monkeypatch.setenv('CHOICELLM_PIN_SLOTS', pin)
+    else:
+        monkeypatch.delenv('CHOICELLM_PIN_SLOTS', raising=False)
     b = _local(vocab=LETTERS, prompt_starts_for_cache=["Category A\n\n", "Category B\n\n"])
     comp = Recorder(*[_fake_completion([("1", math.log(0.5)), ("2", math.log(0.5))]) for _ in range(3)])
     b.client = ns(completions=comp)
     for prompt in ["Category A\n\nItem 1\nRating: ", "Category B\n\nItem 1\nRating: ", "Other\nRating: "]:
         b.probs(prompt)
     slots = [c["extra_body"].get("id_slot") for c in comp.calls]
-    assert slots[0] in (0, 2) and slots[1] in (1, 3) and slots[2] is None
+    if pin:
+        assert slots[0] in (0, 2) and slots[1] in (1, 3) and slots[2] is None
+    else:
+        assert slots == [None, None, None]
 
 
 def test_single_prompt_start_is_not_pinned(monkeypatch):
     monkeypatch.setattr(api, 'llamacpp_slots', lambda *a, **k: 4)
+    monkeypatch.setenv('CHOICELLM_PIN_SLOTS', '1')
     b = _local(vocab=LETTERS, prompt_starts_for_cache=["Category A\n\n"])
     comp = Recorder(_fake_completion([("1", math.log(0.5)), ("2", math.log(0.5))]))
     b.client = ns(completions=comp)
