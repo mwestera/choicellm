@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.1
+
+- remove some unnecessary copying of shared prompt start, which was found to save time.
+- more explicit slot-pinning for openai-style server for shared prompt start caching.
+- `--categories` is now `--categories-subset`.
+- Warnings for keys a prompt file doesn't use (typos, or keys of another mode; they're ignored), and, on
+  `--resume`, for settings in `<output>.meta.json` that no longer apply.
+- Options are checked against the prompt file: comparative ones (`--seed`, `--n-comparisons`, ...) only for
+  comparative prompts, `--categories-subset` only for multi-label prompt sets; others are an error, and absent from
+  `--help` (given `--prompt`) and from `<output>.meta.json`.
+- `--base-url` must include the path (`/v1`): without it, llama.cpp answered `/completions` in its own format.
+- With `--base-url`, `--model` defaults to the server's model; an unreachable server is an error at once.
+
 ## 0.4.0
 
 Results differ from 0.3.0 (scoring changed); `<output>.meta.json` records the version.

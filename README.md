@@ -136,7 +136,7 @@ choicellm items.txt --model 'my-model' --base-url http://localhost:8080/v1 --pro
 
 **Concurrency.** `--batch-size N` sends up to N requests at once, which the server processes in parallel. The default is 8 for OpenAI, the number of slots + 2 for llama.cpp (set with `-np`), and 1 for other servers. On self-hosted servers, `choicellm` spot-checks concurrent results against sequential ones (2 items per 16 × N; about 2% extra time) and continues one request at a time if they differ: llama.cpp with ROCm on an AMD iGPU was found to give *wrong* results for concurrent requests. `--no-check` skips the spot checks. To check a server yourself: `tests/runs/server_consistency.py`; to measure its speed: `tests/runs/throughput.py`.
 
-For llama.cpp on an AMD iGPU, the Vulkan build gave correct concurrent results where ROCm did not; its RAM prompt cache doesn't help `choicellm` (each slot already reuses the shared prompt start), so `--cache-ram 0` saves memory, which matters when the GPU shares system memory with the model.
+For llama.cpp on an AMD iGPU, the Vulkan build gave correct concurrent results where ROCm did not; `choicellm` gives each shared prompt start (e.g. per category) its own slot(s), whose cache then keeps it. llama.cpp's RAM prompt cache therefore only helps with more categories than slots; otherwise `--cache-ram 0` saves memory, which matters when the GPU shares system memory with the model. The run stats report how many prompt tokens came from the server's cache (`prompt_tokens_cached`).
 
 On the whole, while `choicellm` is probably not entirely model-agnostic in some unforeseen ways, it should work with Huggingface models and OpenAI-compatible APIs. Reasonable local options that fit in a 48GB GPU: `unsloth/llama-3-70b-bnb-4bit` or `unsloth/Llama-3.3-70B-Instruct-bnb-4bit`. Since the latter is an 'instruct' model, again make sure to use a prompt template generated with the `--chat` option. Quantized (e.g. bitsandbytes 4/8-bit) models are loaded via `device_map`; for unquantized models you can pick a smaller dtype with `--dtype` (e.g. `--dtype bfloat16`) to save memory.
 
@@ -170,5 +170,5 @@ examples:
   - {item: "How did it go?", interest: 1, exclude-from: advice}
 ```
 
-Generate an example with `choicellm-template --categorical --multi`, or see `examples/empathy/` (7 categories of empathy in replies to personal stories, with sample replies). Each category costs one prompt per item; to spread categories over machines, run `--categories advice` on one and `--categories interest` on another (the outputs share `target_id`).
+Generate an example with `choicellm-template --categorical --multi`, or see `examples/empathy/` (7 categories of empathy in replies to personal stories, with sample replies). Each category costs one prompt per item; to spread categories over machines, run `--categories-subset advice` on one and `--categories-subset interest` on another (the outputs share `target_id`).
 
