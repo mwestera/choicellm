@@ -1,5 +1,6 @@
-"""Ordered, continuous dispatch of requests to a server, optionally checking that concurrency doesn't change results."""
-import itertools
+"""Ordered, continuous dispatch of requests to a server, optionally spot-checking that concurrency doesn't change
+results."""
+import collections
 import logging
 import random
 from concurrent.futures import ThreadPoolExecutor
@@ -8,17 +9,20 @@ from typing import Callable, Iterable, Iterator
 
 class Dispatcher:
     """
-    Maps `score` over inputs, yielding results in input order, with up to `concurrency` calls in flight (a new call
-    starts as soon as one finishes). Inputs go in segments of SEGMENT_FACTOR x concurrency; a segment is only yielded
-    once complete (and checked).
+    Maps `score` over inputs, yielding results in input order, with `concurrency` calls in flight: a new call starts
+    as soon as one finishes, and results are yielded as soon as all earlier ones are in.
 
-    With `check`, SPOT_CHECKS random inputs per segment are recomputed with nothing else in flight; if any differs by
-    more than `tolerance`, we warn, redo the segment sequentially, and continue that way. (This catches errors that
-    affect many items, as with llama.cpp's ROCm build; not rare isolated ones.)
+    With `check` (spot checks), some segments (SEGMENT_FACTOR x concurrency consecutive inputs: the 1st, 2nd, 4th,
+    ... then every MAX_CHECK_INTERVAL-th) are held back until complete; then SPOT_CHECKS of their inputs are
+    recomputed with nothing else in flight. If any differs by more than `tolerance`, we warn, redo the segment
+    sequentially, and continue that way. This catches gross errors that affect many items (llama.cpp's ROCm build),
+    early in a run; not rare ones, nor small shifts of many: see `--check-server`.
     """
 
     SEGMENT_FACTOR = 16
     SPOT_CHECKS = 2
+    MAX_CHECK_INTERVAL = 64   # segments
+    LOOKAHEAD = 4             # calls queued per concurrent call, so a slow one doesn't idle the others
 
     def __init__(self, score: Callable, concurrency: int = 1, check: bool = False, tolerance: float = 0.2):
         self.score, self.concurrency, self.check, self.tolerance = score, concurrency, check, tolerance
@@ -29,21 +33,58 @@ class Dispatcher:
 
     def map(self, inputs: Iterable) -> Iterator:
         inputs = iter(inputs)
-        while True:
-            if self.concurrency <= 1:
-                yield from map(self.score, inputs)
-                return
-            segment = list(itertools.islice(inputs, self.SEGMENT_FACTOR * self.concurrency))
-            if not segment:
-                return
-            results = self._concurrent(segment)
-            if self.check and not self._spot_check(segment, results):
-                results = [self.score(x) for x in segment]
-            yield from results
+        if self.concurrency <= 1:
+            yield from map(self.score, inputs)
+            return
+        segment = self.SEGMENT_FACTOR * self.concurrency
+        checked_ends = self._checked_segment_ends(segment) if self.check else iter(())
+        check_end = next(checked_ends, None)   # number of inputs after which the next check is due
+        pending = collections.deque()          # (input, future), in input order
+        held = []                              # (input, result) of the segment being checked
+        n_submitted = n_done = 0
+        pool = ThreadPoolExecutor(max_workers=self.concurrency)
+        try:
+            while True:
+                # Keep the pool busy, but submit nothing past a check point until the check is done.
+                while len(pending) < self.LOOKAHEAD * self.concurrency and n_submitted != check_end:
+                    x = next(inputs, _END)
+                    if x is _END:
+                        break
+                    pending.append((x, pool.submit(self.score, x)))
+                    n_submitted += 1
+                if not pending:   # inputs exhausted
+                    if held:
+                        yield from self._checked(held)
+                    return
+                x, future = pending.popleft()
+                result = future.result()
+                n_done += 1
+                if check_end is not None and n_done > check_end - segment:
+                    held.append((x, result))
+                    if n_done == check_end:   # nothing in flight now
+                        yield from self._checked(held)
+                        held, check_end = [], next(checked_ends, None)
+                        if self.concurrency <= 1:   # fell back
+                            yield from map(self.score, inputs)
+                            return
+                else:
+                    yield result
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
 
-    def _concurrent(self, inputs: list) -> list:
-        with ThreadPoolExecutor(max_workers=min(self.concurrency, len(inputs))) as pool:
-            return list(pool.map(self.score, inputs))
+    def _checked_segment_ends(self, segment: int) -> Iterator[int]:
+        """Input counts at the ends of the segments to check: 1st, 2nd, 4th, ..., then every MAX_CHECK_INTERVAL-th."""
+        k = 1
+        while True:
+            yield k * segment
+            k = k * 2 if k < self.MAX_CHECK_INTERVAL else k + self.MAX_CHECK_INTERVAL
+
+    def _checked(self, held: list) -> list:
+        """The held segment's results, after a spot check; recomputed sequentially if the check fails."""
+        inputs, results = [x for x, _ in held], [r for _, r in held]
+        if self._spot_check(inputs, results):
+            return results
+        return [self.score(x) for x in inputs]
 
     def _spot_check(self, inputs: list, results: list) -> bool:
         differences = []
@@ -55,7 +96,8 @@ class Dispatcher:
                 return False
         if self._n_checked_segments == 0:
             logging.info(f'Spot checks: concurrent results match sequential ones (max difference '
-                         f'{max(differences):.4f}); checking {self.SPOT_CHECKS} items per {len(inputs)}.')
+                         f'{max(differences):.4f}); checking {self.SPOT_CHECKS} items in some segments of '
+                         f'{len(inputs)}.')
         self._n_checked_segments += 1
         return True
 
@@ -64,8 +106,12 @@ class Dispatcher:
         logging.warning(f'WARNING: The server gives different results for concurrent requests than for the same '
                         f'requests one at a time (label probabilities differ by up to {difference:.2f}). That is a '
                         f'server problem (e.g. llama.cpp with ROCm and several slots); continuing one request at a '
-                        f'time. Try other server flags or another build (e.g. Vulkan instead of ROCm).')
+                        f'time. Try other server flags or another build (e.g. Vulkan instead of ROCm); check a setup with '
+                        f'--check-server.')
         self.concurrency = 1
+
+
+_END = object()
 
 
 def max_difference(results_a, results_b) -> float:

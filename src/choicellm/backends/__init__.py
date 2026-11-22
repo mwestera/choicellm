@@ -3,7 +3,7 @@ from .base import Backend, Prompt, probs_iter, softmax
 
 
 def make_backend(model_name, labels, *, use_api=False, base_url=None, api_key=None,
-                 tokenizer_name=None, prompt_starts_for_cache=None, dtype=None, batch_size=None, check=True) -> Backend:
+                 tokenizer_name=None, prompt_starts_for_cache=None, dtype=None, batch_size=None, check=False) -> Backend:
     """Construct the appropriate backend, with a helpful message if its optional extra is missing."""
     if use_api or base_url:
         try:
