@@ -209,3 +209,9 @@ def test_unreachable_server_fails_at_once_without_default_model_warning(setup, c
     with pytest.raises(SystemExit, match='Cannot get the model'):
         setup('scalar', '--base-url', 'http://localhost:1/v1')
     assert 'default model' not in caplog.text
+
+
+def test_spot_checks_off_by_default(tmp_path):
+    (tmp_path / 'p.yaml').write_text(templates.template_yaml(templates.TEMPLATE_SCALAR))
+    assert not cli.parse_args(['--prompt', str(tmp_path / 'p.yaml')]).check
+    assert cli.parse_args(['--prompt', str(tmp_path / 'p.yaml'), '--do-spot-checks']).check
