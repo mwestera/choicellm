@@ -311,6 +311,7 @@ def test_llamacpp_categories_are_pinned_to_their_own_slots_only_if_asked(monkeyp
         assert slots[0] in (0, 2) and slots[1] in (1, 3) and slots[2] is None
     else:
         assert slots == [None, None, None]
+    assert b.stats()['slots_pinned'] == bool(pin)   # recorded in <output>.meta.json
 
 
 def test_single_prompt_start_is_not_pinned(monkeypatch):

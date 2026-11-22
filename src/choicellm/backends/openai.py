@@ -89,6 +89,8 @@ class OpenAICompatibleBackend:
         self.prompt_starts = [start for start in prompt_starts_for_cache or [] if start]
         pin = os.environ.get('CHOICELLM_PIN_SLOTS', '') not in ('', '0') and len(self.prompt_starts) > 1
         self._slot_groups = slot_groups(len(self.prompt_starts), slots) if pin else None
+        if self._slot_groups:
+            logging.info(f'Pinning {len(self.prompt_starts)} prompt starts to slots: {self._slot_groups}.')
         self._slots_in_use, self._slot_lock = collections.Counter(), threading.Lock()
         self._cache_key_names = [hashlib.sha256(repr(start).encode()).hexdigest()[:16] for start in self.prompt_starts]
         self._n_cache_keys = self.CACHE_KEYS_PER_CONCURRENT_REQUEST * batch_size
@@ -96,6 +98,7 @@ class OpenAICompatibleBackend:
 
     def stats(self) -> dict:
         return {'requests': self.n_requests.value, 'concurrency': self.dispatcher.concurrency,
+                'slots_pinned': self._slot_groups is not None,
                 'prompt_tokens': self.n_prompt_tokens.value, 'prompt_tokens_cached': self.n_cached_tokens.value,
                 'spot_checks': self.dispatcher.n_spot_checks, 'fallbacks_to_sequential': self.dispatcher.n_fallbacks,
                 'retries': retries.value}
