@@ -173,3 +173,26 @@ def test_empathy_prompt_set_matches_the_original_files():
         assert sorted(converted.examples) != [] and len(converted.examples) == len(original.examples)
         as_answers = lambda examples: sorted((u.split('. ', 1)[1], a) for u, a in examples)   # ignore order/numbering
         assert as_answers(converted.examples) == as_answers(original.examples)
+
+
+def test_unused_prompt_keys_give_a_warning_and_are_ignored(caplog):
+    from choicellm.templates import PromptTemplate, TEMPLATE_SCALAR, TEMPLATE_COMPARATIVE, TEMPLATE_CATEGORICAL_MULTI
+    scalar = {**TEMPLATE_SCALAR, 'labels': ['a'], 'exclusive': False, '_comment': 'fine',
+              'examples': [{**TEMPLATE_SCALAR['examples'][0], 'note': 'x'}]}
+    PromptTemplate.from_dict(scalar)
+    assert "Not used by a scalar prompt file, so ignored: 'labels', 'exclusive', examples[0].note." in caplog.text
+    caplog.clear()
+    PromptTemplate.from_dict({**TEMPLATE_COMPARATIVE, 'scale': [1, 2]})   # (would otherwise be a TypeError)
+    assert "comparative prompt file, so ignored: 'scale'." in caplog.text
+    caplog.clear()
+    multi = {**TEMPLATE_CATEGORICAL_MULTI, 'labels': ['A', 'B']}
+    multi['categories'] = {**multi['categories'], 'animal': {'description': 'an animal', 'promt_format': 'typo'}}
+    PromptTemplate.from_dict(multi)
+    assert "multi-label prompt file, so ignored: 'labels', categories.animal.promt_format." in caplog.text
+
+
+def test_format_fields_of_scalar_prompts_are_used(caplog):
+    from choicellm.templates import PromptTemplate, TEMPLATE_SCALAR
+    template = PromptTemplate.from_dict({**TEMPLATE_SCALAR, 'prompt_format': 'About {topic}: {item}{label_hint}',
+                                         'topic': 'words'})
+    assert 'Not used' not in caplog.text and 'About words' in template.prompt

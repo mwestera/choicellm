@@ -279,7 +279,57 @@ def test_probs_iter_sends_requests_concurrently_in_order():
 
 
 def test_unreachable_server_at_startup_is_a_clear_error(monkeypatch):
-    monkeypatch.setattr('time.sleep', lambda s: None)
-    monkeypatch.setattr(OpenAICompatibleBackend, 'SERVER_WAIT_SECONDS', 3)
+    monkeypatch.setattr('time.sleep', lambda s: pytest.fail('should not wait when nothing listens'))
     with pytest.raises(SystemExit, match='Cannot reach the server'):
         OpenAICompatibleBackend("m", ["1", "2"], base_url="http://localhost:1/v1", api_key="x")
+
+
+LETTERS = {**DIGITS, **{c: ord(c) for c in "CategoryABItmOh"}}
+
+
+def test_slot_groups():
+    assert api.slot_groups(2, 4) == [[0, 2], [1, 3]]
+    assert api.slot_groups(3, 4) == [[0, 3], [1], [2]]
+    assert api.slot_groups(5, 2) == [[0], [1], [0], [1], [0]]
+    assert api.slot_groups(2, 1) is None
+
+
+def test_llamacpp_categories_are_pinned_to_their_own_slots(monkeypatch):
+    monkeypatch.setattr(api, 'llamacpp_slots', lambda *a, **k: 4)
+    b = _local(vocab=LETTERS, prompt_starts_for_cache=["Category A\n\n", "Category B\n\n"])
+    comp = Recorder(*[_fake_completion([("1", math.log(0.5)), ("2", math.log(0.5))]) for _ in range(3)])
+    b.client = ns(completions=comp)
+    for prompt in ["Category A\n\nItem 1\nRating: ", "Category B\n\nItem 1\nRating: ", "Other\nRating: "]:
+        b.probs(prompt)
+    slots = [c["extra_body"].get("id_slot") for c in comp.calls]
+    assert slots[0] in (0, 2) and slots[1] in (1, 3) and slots[2] is None
+
+
+def test_single_prompt_start_is_not_pinned(monkeypatch):
+    monkeypatch.setattr(api, 'llamacpp_slots', lambda *a, **k: 4)
+    b = _local(vocab=LETTERS, prompt_starts_for_cache=["Category A\n\n"])
+    comp = Recorder(_fake_completion([("1", math.log(0.5)), ("2", math.log(0.5))]))
+    b.client = ns(completions=comp)
+    b.probs("Category A\n\nItem 1\nRating: ")
+    assert "id_slot" not in comp.calls[0]["extra_body"]
+
+
+def test_openai_chat_gets_prompt_cache_key_per_prompt_start():
+    start_a = [{"role": "system", "content": "A"}]
+    start_b = [{"role": "system", "content": "B"}]
+    b = OpenAICompatibleBackend("gpt-4o", ["a", "b"], api_key="dummy", prompt_starts_for_cache=[start_a, start_b])
+    chat = Recorder(*[_fake_chat_completion([("a", -1.0), ("b", -1.0)]) for _ in range(3)])
+    b.client = ns(chat=ns(completions=chat))
+    for start in (start_a, start_a, start_b):
+        b.probs(start + [{"role": "user", "content": "item"}])
+    keys = [c["prompt_cache_key"].rsplit("-", 1)[0] for c in chat.calls]
+    assert keys[0] == keys[1] != keys[2]
+
+
+def test_cached_prompt_tokens_are_counted():
+    b = _local()
+    response = _fake_completion([("1", math.log(0.5)), ("2", math.log(0.5))])
+    response.model_extra = {"timings": {"cache_n": 90, "prompt_n": 10}}
+    b.client = ns(completions=Recorder(response))
+    b.probs("Rating: ")
+    assert (b.stats()["prompt_tokens"], b.stats()["prompt_tokens_cached"]) == (100, 90)

@@ -44,7 +44,7 @@ def setup(tmp_path, monkeypatch):
         prompt_file.write_text(templates.template_yaml(template) if prompt_format == 'yaml' else json.dumps(template))
         monkeypatch.setattr(cli, 'make_backend', lambda model, labels, **kw: FakeBackend(labels, fail_after))
         cli.main([str(tmp_path / 'items.txt'), '--prompt', str(prompt_file),
-                  '-o', str(tmp_path / 'out.csv'), '--seed', '1', *extra])
+                  '-o', str(tmp_path / 'out.csv'), *(['--seed', '1'] if mode == 'comparative' else []), *extra])
         with open(tmp_path / 'out.csv', newline='') as f:
             return list(csv.DictReader(f))
     run.path = tmp_path
@@ -56,7 +56,8 @@ def test_cli_writes_one_row_per_item(setup, mode):
     rows = setup(mode)
     assert [r['target'] for r in rows] == [f'word{i}' for i in range(20)]
     meta = json.loads((setup.path / 'out.csv.meta.json').read_text())
-    assert meta['n_items_done'] == 20 and meta['settings']['seed'] == 1 and meta['mode'] == mode
+    assert meta['n_items_done'] == 20 and meta['mode'] == mode
+    assert not {'n_comparisons', 'seed', 'categories_subset'} & set(meta['settings'])   # not for this kind
     session = meta['sessions'][0]
     assert session['items'] == 20 and session['seconds'] >= 0 and 'items_per_second' in session
 
@@ -81,9 +82,47 @@ def test_resume_gives_the_same_output_as_an_uninterrupted_run(setup, mode, extra
 
 
 def test_resume_refuses_changed_settings(setup):
-    setup('scalar')
+    setup('comparative', '--n-comparisons', '2')
     with pytest.raises(SystemExit, match='seed'):
-        setup('scalar', '--resume', '--seed', '2')
+        setup('comparative', '--n-comparisons', '2', '--resume', '--seed', '2')
+    with pytest.raises(SystemExit, match='n_comparisons'):
+        setup('comparative', '--n-comparisons', '3', '--resume')
+
+
+def test_resume_of_a_run_whose_meta_has_comparative_settings_in_another_mode(setup, caplog):
+    setup('scalar', fail_after=None)
+    meta_path = setup.path / 'out.csv.meta.json'
+    meta = json.loads(meta_path.read_text())
+    meta['settings'].update(n_comparisons=100, all_positions=False, seed=123, categories=None)   # as in 0.4.0
+    meta_path.write_text(json.dumps(meta))
+    setup('scalar', '--resume')
+    assert 'not used (anymore), so ignored: n_comparisons=100, seed=123' in caplog.text
+
+
+def test_comparative_options_are_refused_and_hidden_for_other_modes(setup, capsys):
+    setup('scalar')   # writes the files
+    prompt = str(setup.path / 'prompt.yaml')
+    with pytest.raises(SystemExit):
+        cli.parse_args(['--prompt', prompt, '--n-comparisons', '3'])
+    assert 'only for comparative prompts' in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        cli.parse_args(['--prompt', prompt, '--help'])
+    assert '--n-comparisons' not in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        cli.parse_args(['--help'])
+    assert 'comparative prompts only' in capsys.readouterr().out
+
+
+def test_categories_subset_only_for_multi_label_prompt_sets(setup, capsys):
+    setup('categorical')   # writes the files
+    with pytest.raises(SystemExit):
+        cli.parse_args(['--prompt', str(setup.path / 'prompt.yaml'), '--categories-subset', 'animal', '--seed', '1'])
+    err = capsys.readouterr().err
+    assert '--categories-subset: only for multi-label prompts' in err and '--seed: only for comparative prompts' in err
+    setup('categorical_multi', '--categories-subset', 'animal')
+    meta = json.loads((setup.path / 'out.csv.meta.json').read_text())
+    assert meta['settings']['categories_subset'] == 'animal' and 'n_comparisons' not in meta['settings']
+
 
 
 def test_cli_comparative_with_options_as_labels(setup, monkeypatch):
@@ -139,15 +178,34 @@ def test_cli_multilabel_resume(setup):
 
 
 def test_cli_multilabel_selected_categories(setup):
-    rows = setup('categorical_multi', '--categories', 'emotion, animal')
+    rows = setup('categorical_multi', '--categories-subset', 'emotion, animal')
     assert list(rows[0]) == ['target_id', 'target', 'emotion', 'animal', 'emotion_probs', 'animal_probs']
     with pytest.raises(ValueError, match='Unknown categories'):
-        setup('categorical_multi', '--categories', 'plant')
-    with pytest.raises(SystemExit, match='multi-label'):
-        setup('scalar', '--categories', 'animal')
+        setup('categorical_multi', '--categories-subset', 'plant')
+    with pytest.raises(SystemExit):
+        setup('scalar', '--categories-subset', 'animal')
 
 
 @pytest.mark.parametrize('mode', ['scalar', 'categorical', 'comparative', 'categorical_multi'])
 def test_cli_json_and_yaml_prompt_files_give_the_same_output(setup, mode):
     extra = ['--n-comparisons', '3'] if mode == 'comparative' else []
     assert setup(mode, *extra, prompt_format='json') == setup(mode, *extra, prompt_format='yaml')
+
+@pytest.mark.parametrize('url', ['http://localhost:8080', 'http://localhost:8080/', 'localhost:8080/v1'])
+def test_base_url_without_path_or_scheme_is_refused(url, capsys):
+    with pytest.raises(SystemExit):
+        cli.build_parser().parse_args(['--prompt', __file__, '--base-url', url])
+    assert '--base-url' in capsys.readouterr().err
+
+
+def test_model_defaults_to_the_servers_with_base_url(setup, monkeypatch):
+    import choicellm.backends.tokenizers as tk
+    monkeypatch.setattr(tk, 'get_json', lambda url, *a, **k: {'data': [{'id': 'my-alias'}]})
+    setup('scalar', '--base-url', 'http://localhost:1/v1')
+    assert json.loads((setup.path / 'out.csv.meta.json').read_text())['settings']['model'] == 'my-alias'
+
+
+def test_unreachable_server_fails_at_once_without_default_model_warning(setup, caplog):
+    with pytest.raises(SystemExit, match='Cannot get the model'):
+        setup('scalar', '--base-url', 'http://localhost:1/v1')
+    assert 'default model' not in caplog.text
