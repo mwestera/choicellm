@@ -101,3 +101,18 @@ def test_several_cached_prompt_starts_match_no_cache(make_backend):
     b.caches = []
     without = b.probs_batch(prompts)
     assert max(abs(x - y) for ws, ns in zip(with_caches, without) for x, y in zip(ws, ns)) < 1e-4
+
+
+def test_probs_iter_batches_similar_lengths_across_items_in_order(make_backend):
+    # alternating short/long items: batches should pair short with short (less padding); results in input order
+    b = make_backend(["1", "2", "3"], cache_start=START)
+    b.batch_size = 2
+    words = ["x", "a much longer item description here", "y", "another long item description, also long"]
+    prompts = [START + f"\n\nItem: {w}\nRating:" for w in words]
+    batches, last_logits = [], b.last_logits
+    b.last_logits = lambda seqs: batches.append(sorted(len(s) for s in seqs)) or last_logits(seqs)
+    out = list(b.probs_iter((p, None) for p in prompts))
+    del b.last_logits
+    assert all(max(lengths) - min(lengths) <= 2 for lengths in batches), batches
+    single = [b.probs(p) for p in prompts]
+    assert max(abs(x - y) for os, ss in zip(out, single) for x, y in zip(os, ss)) < 1e-5

@@ -31,6 +31,7 @@ class TransformersBackend:
 
     CONTEXT_CHARS = 200   # how much of the prompt's tail to use when anticipating the label tokenization
     LOG_TOP_N = 5         # top tokens per step in the log line (with -v)
+    SORT_WINDOW_BATCHES = 16   # batches per category sorted by length together (trial data: 2.8x -> 1.2x padding)
 
     def __init__(self, model_name, labels, prompt_start_for_cache=None, dtype=None, batch_size=8,
                  prompt_starts_for_cache=None):
@@ -57,10 +58,12 @@ class TransformersBackend:
         return self.probs_batch([prompt], [labels])[0]
 
     def probs_iter(self, queries: Iterable[tuple]) -> Iterator[list[float]]:
-        """For (prompt, labels or None) pairs, the label probabilities, in order, `batch_size` items at a time."""
+        """For (prompt, labels or None) pairs, the label probabilities, in order, a window of queries at a time."""
         queries = iter(queries)
-        # Batches hold sequences of one cached prompt start (category); take enough queries to fill them all.
-        while batch := list(itertools.islice(queries, self.batch_size * max(len(self.caches), 1))):
+        # Batches hold sequences of one cached prompt start (category), of similar lengths (probs_batch sorts them):
+        # take several batches' worth per category, else each batch gets whatever lengths come, padded to the longest.
+        window = self.batch_size * max(len(self.caches), 1) * self.SORT_WINDOW_BATCHES
+        while batch := list(itertools.islice(queries, window)):
             prompts, labels = zip(*batch)
             yield from self.probs_batch(prompts, labels)
 
