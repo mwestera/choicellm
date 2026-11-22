@@ -6,17 +6,19 @@ import logging
 import os
 import random
 import sys
+import urllib.parse
 
 from . import results, runinfo, sampling
 from .backends import make_backend, probs_iter
 from .inputs import read_inputs
 from .progress import Progress
-from .templates import PromptTemplate
+from .templates import PromptTemplate, parse as parse_prompt_file, prompt_kind
 
 DEFAULT_MODEL = "unsloth/Llama-3.2-1B"
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser(kind=None) -> argparse.ArgumentParser:
+    """The parser for a kind of prompt file (see _prompt_kind); None (unknown): all options."""
     p = argparse.ArgumentParser(
         'choicellm',
         description='Rate items on a scale, compare them, or classify them, using LLM choice probabilities.',
@@ -25,14 +27,11 @@ def build_parser() -> argparse.ArgumentParser:
                    help='Plaintext file with one item per line. See --csv / --newlines for other formats. '
                         'For comparative mode, a --csv file may also have n_choices columns of predetermined choices.')
     p.add_argument('--prompt', required=True, type=argparse.FileType('r'),
-                   help='Prompt template .json file (create one with choicellm-template and adapt it). '
+                   help='Prompt template file, YAML (create one with choicellm-template and adapt it). '
                         'The template also sets the mode: scalar, comparative or categorical.')
-    p.add_argument('--model', default=DEFAULT_MODEL,
-                   help='A local huggingface model, or a chat model served over an OpenAI-compatible API '
-                        '(add --openai or --base-url in that case).')
-    p.add_argument('--categories',
-                   help='For a multi-label prompt set: run only these categories (comma-separated), e.g. to spread '
-                        'categories over machines. Output columns follow this order.')
+    p.add_argument('--model',
+                   help='A local huggingface model, or a model served over an OpenAI-compatible API (add --openai '
+                        f'or --base-url in that case). Default: the --base-url server\'s model, else {DEFAULT_MODEL}.')
     p.add_argument('-o', '--output', help='CSV file for the results (default: stdout). Run info is written next to '
                                           'it, as <output>.meta.json.')
     p.add_argument('--resume', action='store_true',
@@ -43,7 +42,7 @@ def build_parser() -> argparse.ArgumentParser:
     backend = p.add_argument_group('backend selection')
     backend.add_argument('--openai', action='store_true',
                          help='Use the OpenAI API; otherwise --model is a local huggingface model.')
-    backend.add_argument('--base-url', dest='base_url', default=os.environ.get('OPENAI_BASE_URL'),
+    backend.add_argument('--base-url', dest='base_url', default=os.environ.get('OPENAI_BASE_URL'), type=_base_url,
                          help='Base URL of an OpenAI-compatible server, e.g. http://localhost:8080/v1 for a local '
                               'llama.cpp / vLLM / Ollama server. Implies API mode. Defaults to $OPENAI_BASE_URL.')
     backend.add_argument('--tokenizer',
@@ -67,44 +66,139 @@ def build_parser() -> argparse.ArgumentParser:
     fmt.add_argument('--newlines', action='store_true',
                      help='Turn literal "\\n" in the input file into real newlines.')
 
-    comp = p.add_argument_group('comparative mode (when comparisons are not predetermined in a --csv input)')
-    comp.add_argument('--compare-to', dest='compare_to', type=argparse.FileType('r'),
-                      help='File of items to compare against (default: the input items themselves).')
-    comp.add_argument('--compare-deterministic', dest='compare_deterministic', action='store_true',
-                      help='Reuse the seed for every item, so each item gets the same set of comparisons.')
-    comp.add_argument('--n-comparisons', dest='n_comparisons', type=int, default=100, help='Comparisons per item.')
-    comp.add_argument('--all-positions', dest='all_positions', action='store_true',
-                      help='Average over all positions of the target item among the choices.')
-    comp.add_argument('--seed', type=int, default=None, help='Random seed for comparison sampling (default: random).')
+    for group_kind, (title, description, add_options) in KIND_SPECIFIC_OPTIONS.items():
+        if kind in (None, group_kind):
+            title += f' ({group_kind} prompts only)' if kind is None else ''
+            add_options(_adder(p.add_argument_group(title, description), group_kind))
+        else:   # hidden, and absent from args unless given (then an error, see parse_args)
+            add_options(_adder(p, group_kind, hidden=True))
     return p
 
 
+def _adder(container, kind, hidden=False):
+    def add(*names, help, **kw):
+        if hidden:
+            help, kw['default'] = argparse.SUPPRESS, argparse.SUPPRESS
+        container.add_argument(*names, help=help, **kw).only_for = kind
+    return add
+
+
+def _add_comparative_options(add):
+    add('--compare-to', dest='compare_to', type=argparse.FileType('r'),
+        help='File of items to compare against (default: the input items themselves).')
+    add('--compare-deterministic', dest='compare_deterministic', action='store_true',
+        help='Reuse the seed for every item, so each item gets the same set of comparisons.')
+    add('--n-comparisons', dest='n_comparisons', type=int, default=100, help='Comparisons per item.')
+    add('--all-positions', dest='all_positions', action='store_true',
+        help='Average over all positions of the target item among the choices.')
+    add('--seed', type=int, default=None, help='Random seed for comparison sampling (default: random).')
+
+
+def _add_multi_label_options(add):
+    add('--categories-subset', dest='categories_subset',
+        help='Run only these categories (comma-separated), e.g. to spread categories over machines. Output columns '
+             'follow this order.')
+
+
+# Options for some kinds of prompt file only: kind -> (group title, description, function adding them)
+KIND_SPECIFIC_OPTIONS = {
+    'comparative': ('comparative mode', 'For comparisons that are not predetermined in a --csv input.',
+                    _add_comparative_options),
+    'multi-label': ('multi-label prompt sets', 'Categorical prompt sets with exclusive: false.',
+                    _add_multi_label_options),
+}
+
+
+def parse_args(argv=None) -> argparse.Namespace:
+    """Two passes: first the kind of prompt file, then the options for that kind (options for other kinds are
+    absent from args)."""
+    kind = _prompt_kind(argv)
+    parser = build_parser(kind)
+    args = parser.parse_args(argv)
+    misplaced = [action for action in parser._actions
+                 if action.help == argparse.SUPPRESS and getattr(action, 'only_for', None) and hasattr(args, action.dest)]
+    if misplaced:
+        parser.error(', '.join(f'{a.option_strings[0]}: only for {a.only_for} prompts' for a in misplaced)
+                     + f' ({args.prompt.name} is {kind}).')
+    return args
+
+
+def _prompt_kind(argv):
+    """The --prompt file's mode, or 'multi-label' for a categorical prompt set with exclusive: false. None if the file
+    can't be read here (the full parser then reports the problem)."""
+    pre = argparse.ArgumentParser(add_help=False)
+    pre.add_argument('--prompt')
+    prompt = pre.parse_known_args(argv)[0].prompt
+    if not prompt or prompt == '-':
+        return None
+    try:
+        with open(prompt) as f:
+            return prompt_kind(parse_prompt_file(f.read(), prompt))
+    except Exception:
+        return None
+
+
+def _base_url(url: str):
+    """Check --base-url: without a path (/v1), llama.cpp answers /completions in its own, non-OpenAI format."""
+    if not url:
+        return None
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme not in ('http', 'https') or not parts.netloc:
+        raise argparse.ArgumentTypeError(f'{url!r} is not an http(s) URL, e.g. http://localhost:8080/v1')
+    if not parts.path.strip('/'):
+        raise argparse.ArgumentTypeError(f'{url!r} has no path; OpenAI-compatible servers serve their API under '
+                                         f'/v1: {url.rstrip("/")}/v1')
+    return url
+
+
+def _resolve_model(args):
+    """Default --model: the server's model with --base-url (which also fails early if the server can't be reached),
+    else the small local default."""
+    if args.model:
+        return
+    if args.base_url:
+        from .backends.tokenizers import server_model
+        args.model = server_model(args.base_url, os.environ.get('OPENAI_API_KEY'))
+        logging.info(f'Using the server\'s model {args.model!r}.')
+    elif args.openai:
+        raise SystemExit('--openai needs a --model, e.g. --model gpt-4o.')
+    else:
+        args.model = DEFAULT_MODEL
+        logging.warning(f'WARNING: Using the small default model {args.model}; results may be poor. '
+                        f'Use --model to override.')
+
+
 def main(argv=None):
-    args = build_parser().parse_args(argv)
+    args = parse_args(argv)
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING, format='%(message)s')
     for noisy in ('httpx', 'httpcore', 'openai', 'huggingface_hub'):
         logging.getLogger(noisy).setLevel(logging.WARNING)
+
+    _resolve_model(args)
 
     n_done, previous_run = 0, None
     if args.resume:
         if not args.output:
             raise SystemExit('--resume needs --output.')
         previous_run = runinfo.read(args.output)
-        args.seed = runinfo.check_resumable(previous_run, args)
+        seed = runinfo.check_resumable(previous_run, args)
+        if hasattr(args, 'seed'):
+            args.seed = seed
         n_done = results.count_rows(args.output)
         logging.warning(f'Resuming: {n_done} items already done.')
 
     rng = random.Random()
-    if args.seed is None:
-        args.seed = rng.randint(0, 99999)
-    rng.seed(args.seed)
-    logging.info(f'seed = {args.seed}')
+    if hasattr(args, 'seed'):   # (comparative: for sampling the comparisons and the order of the examples)
+        if args.seed is None:
+            args.seed = rng.randint(0, 99999)
+        rng.seed(args.seed)
+        logging.info(f'seed = {args.seed}')
 
     template = PromptTemplate.from_file(args.prompt, rng=rng)
-    if args.categories:
-        if not hasattr(template, 'select'):
-            raise SystemExit('--categories needs a multi-label prompt set (mode: categorical, exclusive: false).')
-        template = template.select([c.strip() for c in args.categories.split(',')])
+    if getattr(args, 'categories_subset', None):
+        if not hasattr(template, 'select'):   # (only if the kind of prompt file wasn't known when parsing args)
+            raise SystemExit('--categories-subset needs a multi-label prompt set (mode: categorical, exclusive: false).')
+        template = template.select([c.strip() for c in args.categories_subset.split(',')])
     inputs, is_multicolumn = read_inputs(args.file, args.csv, args.newlines)
 
     _warn_about_mismatches(args, template, is_multicolumn)
@@ -201,8 +295,6 @@ def _items_for(template, inputs, is_multicolumn, args, rng):
 def _warn_about_mismatches(args, template, is_multicolumn):
     if is_multicolumn and template.mode != 'comparative':
         raise ValueError("Input .csv has multiple columns, which is only valid for 'comparative' mode.")
-    if args.model == DEFAULT_MODEL:
-        logging.warning(f'WARNING: Using the small default model {args.model}; results may be poor. Use --model to override.')
     if not args.openai and 'gpt' in args.model.lower():
         logging.warning('WARNING: If you meant a model on the OpenAI API, add --openai.')
     if 'instruct' in args.model.lower() and not template.is_chat:

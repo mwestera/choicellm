@@ -2,12 +2,13 @@
 import datetime
 import hashlib
 import json
+import logging
 import os
 
 from . import __version__
 
 # Settings that must not change when resuming (they determine which items there are, and how they're scored).
-RESUME_SETTINGS = ('model', 'prompt_sha256', 'categories', 'input', 'input_bytes', 'csv', 'newlines', 'compare_to',
+RESUME_SETTINGS = ('model', 'prompt_sha256', 'categories_subset', 'input', 'input_bytes', 'csv', 'newlines', 'compare_to',
                    'n_comparisons', 'all_positions', 'compare_deterministic')
 
 
@@ -18,6 +19,14 @@ def path_for(output: str) -> str:
 def settings(args) -> dict:
     """The command-line settings that matter for the results."""
     input_name = getattr(args.file, 'name', '<stdin>')
+    comparative = {   # (only for these kinds of prompt file, see cli.parse_args)
+        'compare_to': getattr(args.compare_to, 'name', None),
+        'n_comparisons': args.n_comparisons,
+        'all_positions': args.all_positions,
+        'compare_deterministic': args.compare_deterministic,
+        'seed': args.seed,
+    } if hasattr(args, 'n_comparisons') else {}
+    multi_label = {'categories_subset': args.categories_subset} if hasattr(args, 'categories_subset') else {}
     return {
         'model': args.model,
         'base_url': args.base_url,
@@ -28,16 +37,12 @@ def settings(args) -> dict:
         'check': args.check,
         'prompt': args.prompt.name,
         'prompt_sha256': _sha256(args.prompt.name),
-        'categories': args.categories,
         'input': input_name,
         'input_bytes': os.path.getsize(input_name) if os.path.isfile(input_name) else None,
         'csv': args.csv,
         'newlines': args.newlines,
-        'compare_to': getattr(args.compare_to, 'name', None),
-        'n_comparisons': args.n_comparisons,
-        'all_positions': args.all_positions,
-        'compare_deterministic': args.compare_deterministic,
-        'seed': args.seed,
+        **comparative,
+        **multi_label,
     }
 
 
@@ -52,13 +57,17 @@ def read(output: str) -> dict:
 def check_resumable(previous: dict, args) -> int:
     """The previous run's seed, after checking that the settings that matter haven't changed."""
     before, now = previous['settings'], settings(args)
-    changed = [k for k in RESUME_SETTINGS if before.get(k) != now.get(k)]
+    unused = {k: v for k, v in before.items() if k not in now and v not in (None, False)}
+    if unused:
+        logging.warning('WARNING: Settings of the interrupted run that are not used (anymore), so ignored: '
+                        + ', '.join(f'{k}={v!r}' for k, v in unused.items()))
+    changed = [k for k in RESUME_SETTINGS if k in now and before.get(k) != now[k]]   # (k not in now: not this kind)
     if changed:
         raise SystemExit('Cannot resume: settings differ from the interrupted run: '
                          + ', '.join(f'{k} ({before.get(k)!r} -> {now.get(k)!r})' for k in changed))
-    if args.seed is not None and args.seed != before['seed']:
-        raise SystemExit(f'Cannot resume with a different --seed (the interrupted run used {before["seed"]}).')
-    return before['seed']
+    if getattr(args, 'seed', None) is not None and args.seed != before.get('seed'):
+        raise SystemExit(f'Cannot resume with a different --seed (the interrupted run used {before.get("seed")}).')
+    return before.get('seed')
 
 
 def start(args, template, backend, previous=None) -> dict:

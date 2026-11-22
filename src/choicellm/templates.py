@@ -81,6 +81,7 @@ class PromptTemplate:
     @classmethod
     def from_dict(cls, data: dict, rng: Optional[random.Random] = None) -> "PromptTemplate":
         data = _strip_prompt_newlines({k: v for k, v in data.items() if not k.startswith('_')})   # _comment etc.
+        data = _without_unused_keys(data, prompt_kind(data))
         if 'chat' not in data:
             logging.warning('WARNING: The prompt file does not specify whether to use chat-style prompting; assuming "chat": false')
         is_chat = data.pop('chat', False)
@@ -107,6 +108,46 @@ class PromptTemplate:
         # Labels are kept bare; whether a leading space belongs to the label token or goes onto the prompt
         # depends on the tokenizer, so the backends work that out (see backends.base.plan_label_tokens).
         return template_cls(mode=mode, is_chat=is_chat, **built)
+
+
+def prompt_kind(data: dict) -> Optional[str]:
+    """The mode, or 'multi-label' for a categorical prompt set with exclusive: false."""
+    if data.get('mode') == 'categorical' and data.get('exclusive') is False:
+        return 'multi-label'
+    return data.get('mode')
+
+
+# The keys each kind of prompt file uses (besides keys starting with '_', for comments); scalar prompts also use
+# any other key their system_prompt/prompt_format refers to, as {key}.
+_COMMON_KEYS = {'mode', 'chat', 'system_prompt', 'prompt_format', 'examples'}
+_KEYS = {'scalar': {'scale'}, 'categorical': {'exclusive', 'categories', 'labels'},
+         'multi-label': {'exclusive', 'categories', 'scale'}, 'comparative': {'n_choices', 'labels'}}
+_EXAMPLE_KEYS = {'scalar': {'item', 'target_value'}, 'categorical': {'item', 'target_index'},
+                 'comparative': {'options', 'target_index'}}   # (multi-label examples: checked in _example_values)
+_CATEGORY_KEYS = {'categorical': {'description'}, 'multi-label': {'description', 'system_prompt', 'prompt_format'}}
+
+
+def _without_unused_keys(data: dict, kind) -> dict:
+    """The data without the top-level keys this kind of prompt doesn't use; with a warning about any unused keys,
+    also in examples and categories."""
+    if kind not in _KEYS:
+        return data   # (an unknown mode is an error later)
+    used = _COMMON_KEYS | _KEYS[kind]
+    if kind == 'scalar':
+        used |= {field for key in ('system_prompt', 'prompt_format') if isinstance(data.get(key), str)
+                 for _, field, _, _ in string.Formatter().parse(data[key]) if field}
+    unused = [repr(k) for k in data if k not in used]
+    for i, example in enumerate(data.get('examples') or []):
+        if kind in _EXAMPLE_KEYS and isinstance(example, dict) and (kind != 'categorical' or 'target_index' in example):
+            unused += [f'examples[{i}].{k}' for k in example if k not in _EXAMPLE_KEYS[kind] and not k.startswith('_')]
+    if kind in _CATEGORY_KEYS and isinstance(data.get('categories'), dict):
+        for name, category in data['categories'].items():
+            if isinstance(category, dict):
+                unused += [f'categories.{name}.{k}' for k in category
+                           if k not in _CATEGORY_KEYS[kind] and not k.startswith('_')]
+    if unused:
+        logging.warning(f'WARNING: Not used by a {kind} prompt file, so ignored: {", ".join(unused)}.')
+    return {k: v for k, v in data.items() if k in used}
 
 
 def parse(text: str, name: str = 'the prompt file') -> dict:
