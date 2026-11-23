@@ -39,8 +39,8 @@ class OpenAICompatibleBackend:
 
     Shared prompt starts (e.g. one per category) are left in the server's cache. llama.cpp routes requests to slots
     whose cache matches; with CHOICELLM_PIN_SLOTS=1, each category is pinned to its own slots (`id_slot`): no
-    recomputed prompt starts, but slots may idle. Worth it only if the server has no RAM cache (`--cache-ram 0`) and
-    batching gains little (seen with separate KV caches on an AMD iGPU). OpenAI chat requests get a
+    recomputed prompt starts, but slots may idle. Helps only with separate KV caches per slot (10-15% on an AMD iGPU,
+    best with `--cache-ram 0`); with `--kv-unified` no gain, and with its RAM cache too, prompt starts get recomputed. OpenAI chat requests get a
     `prompt_cache_key` per prompt start, spread over keys of ~15 requests/minute.
     """
 
