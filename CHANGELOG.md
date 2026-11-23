@@ -3,8 +3,8 @@
 ## 0.4.1
 
 - remove some unnecessary copying of shared prompt start, which was found to save time.
-- llama.cpp: optional pinning of each category (prompt start) to its own slots, `CHOICELLM_PIN_SLOTS=1`; only
-  worth it with `--cache-ram 0` when batching gains little (as on an AMD iGPU with separate KV caches).
+- llama.cpp: optional pinning of each category (prompt start) to its own slots, `CHOICELLM_PIN_SLOTS=1`; helps only
+  with separate KV caches per slot (`--no-kv-unified`), not with `--kv-unified` (with its RAM cache: much slower).
 - `--categories` is now `--categories-subset`.
 - Warnings for keys a prompt file doesn't use (typos, or keys of another mode; they're ignored), and, on
   `--resume`, for settings in `<output>.meta.json` that no longer apply.
