@@ -279,9 +279,6 @@ def _example_values(example: dict, categories) -> tuple[dict, set]:
         used = set(_name_list(example['include-in'], names, example))
     elif 'exclude-from' in example:
         used -= set(_name_list(example['exclude-from'], names, example))
-    excluded_with_value = [k for k in values if k not in used]
-    if excluded_with_value:
-        raise ValueError(f'Example {example["item"]!r} has values for categories it is excluded from: {excluded_with_value}.')
     return values, used
 
 
