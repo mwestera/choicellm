@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2
+
+- having unused few-shot examples in the prompt.yaml file no longer gives an error.
+
 ## 0.4.1
 
 - remove some unnecessary copying of shared prompt start, which was found to save time.
