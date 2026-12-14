@@ -18,6 +18,11 @@
 - A field that nothing defines, like `{blabla}` (not choicellm, a top-level key, or an example key/input column), is
   kept as literal text, with a warning suggesting `{{blabla}}`. Literal braces (`{{`, `}}`) in a `prompt_format` now
   work (they used to break the final question).
+- Few-shot examples can be in a CSV file (`examples: fewshot.csv`, relative to the prompt file): input columns, a
+  target value per category (empty if not given), and `include-in` or `exclude-from` with
+  `;`-separated categories.
+  `choicellm-template prompt.yaml --extract-fewshot-to fewshot.csv > new_prompt.yaml` moves them there (comments and
+  layout of the prompt file are kept). `--resume` also checks that this CSV file hasn't changed.
 
 ## 0.4.2
 

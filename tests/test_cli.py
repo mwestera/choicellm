@@ -241,3 +241,25 @@ def test_cli_input_with_columns_and_resume(setup, monkeypatch):
     with pytest.raises(KeyboardInterrupt):
         run(fail_after=4)
     assert run('--resume') == rows
+
+
+def test_cli_with_examples_csv_and_resume_after_changing_it(setup, monkeypatch):
+    seen = []
+    backend = FakeBackend(['1', '2', '3', '4', '5'], None)
+    original = backend.probs
+    backend.probs = lambda prompt, labels=None: seen.append(prompt) or original(prompt, labels)
+    monkeypatch.setattr(cli, 'make_backend', lambda model, labels, **kw: backend)
+    (setup.path / 'fewshot.csv').write_text('item,animal,tool,emotion,include-in\nblackbird,1,,,\nhammer,,1,,tool\n')
+    prompt = dict(templates.TEMPLATE_CATEGORICAL_MULTI, examples='fewshot.csv')
+    (setup.path / 'prompt.yaml').write_text(templates.template_yaml(prompt))
+    run = lambda *extra: cli.main([str(setup.path / 'items.txt'), '--prompt', str(setup.path / 'prompt.yaml'),
+                                   '-o', str(setup.path / 'out.csv'), *extra])
+    (setup.path / 'items.txt').write_text('word1\nword2\n')
+    run()
+    assert len(seen) == 2 * 3 and seen[0].endswith('Word/phrase: blackbird\n\nRating (on scale 1-5): 5\n\n'
+                                                   '## Example 2.\n\nWord/phrase: word1\n\nRating (on scale 1-5):')
+    assert 'hammer' in seen[1] and 'hammer' not in seen[0]
+    with open(setup.path / 'fewshot.csv', 'a') as f:
+        f.write('joy,,,1,\n')
+    with pytest.raises(SystemExit, match='prompt_sha256'):
+        run('--resume')

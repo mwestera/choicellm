@@ -82,6 +82,8 @@ When modifying a prompt, the parts in curly braces, like `{scale}`, will be repl
 
 To check how the model will see your (modified) prompt, with the examples filled in and `{}` where the item goes: `choicellm-template my_first_prompt.yaml`.
 
+**Few-shot examples in a CSV file** (easier to edit in a spreadsheet): `examples: fewshot.csv` (a path relative to the prompt file), with a header row: the input columns (`item`, or e.g. `title`, `post`, `reply`), and the target value per category (empty if not given; for a scalar prompt, `target_value`), and for a prompt set optionally `include-in` or `exclude-from` (categories separated by `;`). To move a prompt file's examples to such a file: `choicellm-template my_prompt.yaml --extract-fewshot-to fewshot.csv > new_prompt.yaml`.
+
 The generated templates start with some explanatory comments. Templates are YAML (JSON files are read too). To convert an older `.json` prompt to YAML, or to combine several scalar `.json` prompts, one per category, into a single multi-label prompt set (see below): `choicellm-json-to-yaml old.json > new.yaml`, or `choicellm-json-to-yaml advice.json interest.json ... > prompt_set.yaml`.
 
 ## Basic usage

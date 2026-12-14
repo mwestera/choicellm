@@ -311,3 +311,57 @@ def test_shown_prompt_has_literal_braces_once_and_placeholders_for_the_input():
                                   'system_prompt': 'Rate. {{x}}'})
     assert str(t) == 'Rate. {x}\n\n1. (T) a {lit} (on scale 1-5): 1\n\n2. ({title}) {} {lit} (on scale 1-5):'
     assert t.format('x', title='y').endswith('2. (y) x {lit} (on scale 1-5):')
+
+
+def _extract(path, prompt_text, csv_name='fewshot.csv', monkeypatch=None, capsys=None):
+    """Run `choicellm-template prompt.yaml --extract-fewshot-to <csv_name>` in `path`; the printed prompt file."""
+    import sys
+    from choicellm import templates
+    (path / 'prompt.yaml').write_text(prompt_text)
+    monkeypatch.chdir(path)
+    monkeypatch.setattr(sys, 'argv', ['choicellm-template', 'prompt.yaml', '--extract-fewshot-to', csv_name])
+    templates.main()
+    return capsys.readouterr().out
+
+
+def test_extract_fewshot_to_csv(tmp_path, monkeypatch, capsys):
+    original = '# A comment.\n' + PROMPT_SET.strip() + '\n# Last comment.\n'
+    new_text = _extract(tmp_path, original, monkeypatch=monkeypatch, capsys=capsys)
+    assert new_text == original.split('examples:')[0] + 'examples: fewshot.csv\n# Last comment.\n'
+    assert (tmp_path / 'fewshot.csv').read_text() == ('item,advice,interest,include-in,exclude-from\n'
+                                                      'Try a walk.,1,,,\n'
+                                                      'How did it go?,,1,,advice\n'
+                                                      'Same here.,,,interest,\n')
+    (tmp_path / 'new.yaml').write_text(new_text)
+    before, after = (PromptTemplate.from_file(str(tmp_path / name)) for name in ('prompt.yaml', 'new.yaml'))
+    assert str(after) == str(before)
+    with pytest.raises(SystemExit, match='exists already'):
+        _extract(tmp_path, original, monkeypatch=monkeypatch, capsys=capsys)
+
+
+def test_extract_fewshot_to_csv_with_columns_and_other_modes(tmp_path, monkeypatch, capsys):
+    from choicellm.templates import TEMPLATE_CATEGORICAL, TEMPLATE_SCALAR, template_yaml
+    new_text = _extract(tmp_path, COLUMNS_SET, 'columns.csv', monkeypatch=monkeypatch, capsys=capsys)
+    assert (tmp_path / 'columns.csv').read_text().splitlines()[:2] == ['title,item,advice,interest,include-in',
+                                                                      'Sleepless,Try a walk.,1,,']
+    assert str(PromptTemplate.from_dict(parse(new_text), base_dir=str(tmp_path))) == str(PromptTemplate.from_dict(parse(COLUMNS_SET)))
+    _extract(tmp_path, template_yaml(TEMPLATE_SCALAR), 'scalar.csv', monkeypatch=monkeypatch, capsys=capsys)
+    assert (tmp_path / 'scalar.csv').read_text().splitlines()[:2] == ['item,target_value', 'essentialness,0.0']
+    categorical = dict(TEMPLATE_CATEGORICAL, examples=[{'item': 'bat', 'target_index': 0}, {'item': 'hope', 'abstract': 1}])
+    _extract(tmp_path, template_yaml(categorical), 'categorical.csv', monkeypatch=monkeypatch, capsys=capsys)
+    assert (tmp_path / 'categorical.csv').read_text().splitlines() == ['item,concrete,neutral,abstract', 'bat,1,,',
+                                                                      'hope,,,1']
+
+
+@pytest.mark.parametrize('csv_text,error', [
+    ('item,advice,interest\nTry a walk.,lots,\n', 'example 1, advice: not a number'),
+    ('item,advice,interest\nTry a walk.,1,,0\n', 'example 1: more cells than columns'),
+    ('item,advise\nTry a walk.,1\n', 'unknown categories'),
+    ('item,include-in\nTry a walk.,advice;nope\n', 'unknown categories'),
+    ('item,include-in,exclude-from\nTry a walk.,advice,interest\n', 'both'),
+])
+def test_examples_csv_errors(tmp_path, csv_text, error):
+    (tmp_path / 'fewshot.csv').write_text(csv_text)
+    data = dict(parse(PROMPT_SET), examples='fewshot.csv')
+    with pytest.raises(ValueError, match=error):
+        PromptTemplate.from_dict(data, base_dir=str(tmp_path))

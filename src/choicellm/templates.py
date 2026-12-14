@@ -7,8 +7,10 @@ Fields ({name}) in a system_prompt/prompt_format are filled in by choicellm ({n}
 from the prompt file's own extra top-level keys (`file_fields`), else from the input (`input_fields`): {item} is the
 input line, other fields are columns of a CSV input with a header (and keys of each few-shot example).
 """
+import csv
 import json
 import logging
+import os
 import random
 import string
 from dataclasses import dataclass, field
@@ -81,16 +83,21 @@ class PromptTemplate:
 
     @classmethod
     def from_file(cls, file, rng: Optional[random.Random] = None) -> "PromptTemplate":
-        """From a YAML or JSON file (object or path)."""
+        """From a YAML or JSON file (object or path). A CSV file of examples is relative to the prompt file's folder."""
         if not hasattr(file, 'read'):
             with open(file) as f:
                 return cls.from_file(f, rng=rng)
-        return cls.from_dict(parse(file.read(), getattr(file, 'name', 'the prompt file')), rng=rng)
+        name = getattr(file, 'name', None)
+        base_dir = os.path.dirname(name) if isinstance(name, str) else None
+        return cls.from_dict(parse(file.read(), name or 'the prompt file'), rng=rng, base_dir=base_dir)
 
     from_json = from_file   # (older name)
 
     @classmethod
-    def from_dict(cls, data: dict, rng: Optional[random.Random] = None) -> "PromptTemplate":
+    def from_dict(cls, data: dict, rng: Optional[random.Random] = None, base_dir=None) -> "PromptTemplate":
+        """`examples` may be the path of a CSV file (see read_examples_csv), relative to `base_dir`."""
+        if isinstance(data.get('examples'), str):
+            data = dict(data, examples=read_examples_csv(os.path.join(base_dir or '', data['examples']), data))
         data = _strip_prompt_newlines({k: v for k, v in data.items() if not k.startswith('_')})   # _comment etc.
         data = _without_unused_keys(data, prompt_kind(data))
         data, file_fields = _fill_in_file_fields(data, prompt_kind(data))
@@ -437,6 +444,101 @@ def _name_list(value, names, example) -> list:
     return listed
 
 
+LIST_KEYS = ('include-in', 'exclude-from')   # in a CSV file of examples: category names separated by ';'
+
+
+def read_examples_csv(path, data: dict) -> list:
+    """Few-shot examples from a CSV file with a header: the input columns (`item`, or the prompt_format's other
+    fields) as text; a column per category (or `target_value`, `target_index`) with a number, empty if not given; and
+    optionally `include-in` (or `exclude-from`), with categories separated by ';', empty for all categories."""
+    if prompt_kind(data) == 'comparative':
+        raise ValueError(f'Comparative examples (lists of options) cannot come from a CSV file ({path}).')
+    numeric = set(data.get('categories') or {}) | {'target_value', 'target_index'}
+    examples = []
+    with open(path, newline='', encoding='utf-8') as f:
+        for i, row in enumerate(csv.DictReader(f), start=1):
+            if None in row:
+                raise ValueError(f'{path}, example {i}: more cells than columns in the header.')
+            example = {}
+            for key, value in row.items():
+                value = value or ''   # (None: fewer cells than columns)
+                if key in LIST_KEYS:
+                    names = [name.strip() for name in value.split(';') if name.strip()]
+                    if names:
+                        example[key] = names
+                elif key in numeric:
+                    if value.strip():
+                        example[key] = _number(value, f'{path}, example {i}, {key}')
+                else:
+                    example[key] = value
+            if any(row.values()):   # (not an empty row)
+                examples.append(example)
+    return examples
+
+
+def _number(text: str, where: str):
+    try:
+        return int(text)
+    except ValueError:
+        try:
+            return float(text)
+        except ValueError:
+            raise ValueError(f'{where}: not a number: {text!r}') from None
+
+
+def examples_csv(data: dict) -> tuple[list, list]:
+    """A prompt file's few-shot examples for a CSV file (see read_examples_csv): the column names, and the rows
+    (dicts). A column for each category (examples with a target_index get a 1 there); include-in, and exclude-from
+    if any example has it."""
+    kind = prompt_kind(data)
+    if kind not in ('scalar', 'categorical', 'multi-label'):
+        raise ValueError(f'Only scalar and categorical examples can go in a CSV file, not {kind} ones.')
+    if isinstance(data.get('examples'), str):
+        raise ValueError(f'The examples are in a CSV file already: {data["examples"]}')
+    categories = list(_normalize_categories(data['categories'])) if kind != 'scalar' else []
+    rows = []
+    for example in data.get('examples') or []:
+        row = dict(example)
+        if categories and 'target_index' in row:
+            row[categories[row.pop('target_index')]] = 1
+        for key in LIST_KEYS:
+            if key in row:
+                row[key] = ';'.join(_name_list(row[key], categories, example))
+        rows.append(row)
+    targets = categories or ['target_value']
+    targets += [key for key in LIST_KEYS if any(key in row for row in rows)
+                or (key == 'include-in' and kind == 'multi-label')]
+    others = list(dict.fromkeys(k for row in rows for k in row if k not in targets))
+    columns = [k for k in others if not k.startswith('_')] + targets + [k for k in others if k.startswith('_')]
+    return columns, rows
+
+
+def replace_examples(text: str, value) -> str:
+    """A prompt file's text with `examples: <value>` instead of its examples. Comments and layout are kept, if it is
+    YAML with a top-level `examples:` block; otherwise (with a warning) the data is written anew, as YAML."""
+    import re
+    data = parse(text)
+    lines = text.splitlines(keepends=True)
+    start = next((i for i, line in enumerate(lines) if re.match(r'examples\s*:', line)), None)
+    if start is not None:
+        end = start + 1
+        while end < len(lines) and (not lines[end].strip() or lines[end][0] in ' \t-#'):
+            end += 1
+        while end > start + 1 and (not lines[end - 1].strip() or lines[end - 1].startswith('#')):
+            end -= 1   # (blank lines and comments before the next key belong to that key)
+        new_text = ''.join(lines[:start] + [to_yaml({'examples': value})] + lines[end:])
+        try:
+            if parse(new_text) == dict(data, examples=value):
+                return new_text
+        except Exception:
+            pass
+    try:
+        json.loads(text)
+    except json.JSONDecodeError:
+        logging.warning('WARNING: Could not keep the layout and comments of the prompt file; written anew, as YAML.')
+    return to_yaml(dict(data, examples=value))
+
+
 def _examples_for(category: str, examples: list, categories, input_fields=()) -> list:
     """The scalar examples ({'item', ..., 'target_value'}) for one category, in the order listed."""
     selected = []
@@ -735,6 +837,45 @@ def template_yaml(template: dict) -> str:
     return '\n'.join(lines + [to_yaml(template)])
 
 
+def _extract_examples(prompt_path: str, csv_path: str, template) -> str:
+    """Write the prompt file's examples to a new CSV file; the prompt file's text referring to it instead. Checked:
+    the new prompt file gives the same prompts as `template` (the prompt file's)."""
+    if os.path.exists(csv_path):
+        raise SystemExit(f'{csv_path} exists already; choose another file name (or remove it first).')
+    with open(prompt_path) as f:
+        text = f.read()
+    data = parse(text, prompt_path)
+    columns, rows = examples_csv(data)
+    # The path in the new prompt file is relative to its folder: that of the file stdout is redirected to, if known.
+    new_dir = _stdout_dir() or os.path.dirname(prompt_path)
+    reference = os.path.relpath(csv_path, new_dir or '.')
+    new_text = replace_examples(text, reference)
+    with open(csv_path, 'w', newline='', encoding='utf-8') as f:
+        writer = csv.DictWriter(f, columns, restval='')
+        writer.writeheader()
+        writer.writerows(rows)
+
+    logging.disable(logging.WARNING)   # (already shown)
+    try:
+        new_template = PromptTemplate.from_dict(parse(new_text), base_dir=new_dir)
+    finally:
+        logging.disable(logging.NOTSET)
+    if str(new_template) != str(template):
+        raise RuntimeError(f'Bug: the prompts differ with the examples from {csv_path}; please report.')
+    logging.info(f'Wrote {len(rows)} examples to {csv_path}, columns: {", ".join(columns)}. The prompt file below has '
+                 f'"examples: {reference}" instead (a path relative to the prompt file\'s folder).')
+    return new_text
+
+
+def _stdout_dir() -> Optional[str]:
+    """The folder of the file that stdout is redirected to, if it is one (and this can be known: Linux)."""
+    try:
+        target = os.readlink('/proc/self/fd/1')
+    except OSError:
+        return None
+    return os.path.dirname(target) if os.path.isfile(target) else None
+
+
 def main():
     import argparse
 
@@ -749,6 +890,9 @@ def main():
     group.add_argument('--categorical', action='store_true', help='Template for categorical (classification) prompting.')
     argparser.add_argument('--multi', action='store_true',
                            help='With --categorical: not mutually exclusive, i.e. a prompt set with one prompt per category.')
+    argparser.add_argument('--extract-fewshot-to', metavar='CSV',
+                           help='Given a prompt file: write its few-shot examples to this (new) CSV file, and print the '
+                                'prompt file with "examples: <CSV>" instead (to save, e.g. > new_prompt.yaml).')
 
     args = argparser.parse_args()
     logging.basicConfig(level=logging.INFO, format='%(message)s')
@@ -757,6 +901,12 @@ def main():
         if args.comparative or args.scalar or args.categorical or args.multi or args.chat:
             argparser.error('Given a prompt file, the mode and --chat come from the file; omit these options.')
         template = PromptTemplate.from_file(args.file)
+        if args.extract_fewshot_to:
+            try:
+                print(_extract_examples(args.file, args.extract_fewshot_to, template), end='', flush=True)
+            except (ValueError, OSError) as e:
+                raise SystemExit(f'Error: {e}')
+            return
         print(template, flush=True)
         columns = [f for f in template.input_fields if f != 'item']
         if columns:
@@ -764,6 +914,8 @@ def main():
                          f'{", ".join("{" + c + "}" for c in columns)}'
                          f'{", and {} from its item column" if "item" in template.input_fields else ""}.')
         return
+    if args.extract_fewshot_to:
+        argparser.error('--extract-fewshot-to needs a prompt file.')
     if not (args.comparative or args.scalar or args.categorical):
         argparser.error('Give a mode (--scalar, --comparative or --categorical), or an existing prompt file to render.')
 

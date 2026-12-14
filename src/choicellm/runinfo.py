@@ -36,7 +36,7 @@ def settings(args) -> dict:
         'batch_size': args.batch_size,
         'check': args.check,
         'prompt': args.prompt.name,
-        'prompt_sha256': _sha256(args.prompt.name),
+        'prompt_sha256': _sha256(*_prompt_files(args.prompt.name)),
         'input': input_name,
         'input_bytes': os.path.getsize(input_name) if os.path.isfile(input_name) else None,
         'csv': args.csv,
@@ -116,9 +116,20 @@ def _write(output, info):
     os.replace(tmp, path_for(output))   # atomic, so an interruption can't leave a broken file
 
 
-def _sha256(path) -> str:
-    with open(path, 'rb') as f:
-        return hashlib.sha256(f.read()).hexdigest()
+def _sha256(*paths) -> str:
+    sha = hashlib.sha256()
+    for path in paths:
+        with open(path, 'rb') as f:
+            sha.update(f.read())
+    return sha.hexdigest()
+
+
+def _prompt_files(path) -> list:
+    """The prompt file, and the CSV file of examples it refers to, if any."""
+    from .templates import parse
+    with open(path) as f:
+        examples = parse(f.read(), path).get('examples')
+    return [path] + ([os.path.join(os.path.dirname(path), examples)] if isinstance(examples, str) else [])
 
 
 def _now() -> str:
