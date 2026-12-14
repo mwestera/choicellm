@@ -138,7 +138,6 @@ def test_multilabel_prompt_set():
 @pytest.mark.parametrize('bad_example,error', [
     ({'item': 'x', 'advise': 1}, 'unknown categories'),
     ({'item': 'x', 'include-in': 'advice', 'exclude-from': 'interest'}, 'both'),
-    ({'item': 'x', 'advice': 1, 'exclude-from': 'advice'}, 'excluded from'),
     ({'item': 'x', 'include-in': ['nope']}, 'unknown categories'),
 ])
 def test_prompt_set_errors(bad_example, error):
@@ -196,3 +195,119 @@ def test_format_fields_of_scalar_prompts_are_used(caplog):
     template = PromptTemplate.from_dict({**TEMPLATE_SCALAR, 'prompt_format': 'About {topic}: {item}{label_hint}',
                                          'topic': 'words'})
     assert 'Not used' not in caplog.text and 'About words' in template.prompt
+
+
+# --- input columns: prompt_format fields besides {item} ---------------------------------------------------------------
+
+COLUMNS_SET = """
+mode: categorical
+exclusive: false
+chat: false
+scale: [1, 2, 3]
+system_prompt: Rate {category}.
+prompt_format: "{n}. ({title}) {item}\\nRating:"
+categories:
+  advice: giving advice
+  interest:
+    prompt_format: "{n}. {item}\\nInterested?"
+examples:
+  - {title: Sleepless, item: Try a walk., advice: 1}
+  - {title: New job, item: 'How did it go?', interest: 1}
+"""
+
+
+def test_input_columns_in_prompt_format_and_examples():
+    t = PromptTemplate.from_dict(parse(COLUMNS_SET))
+    assert t.input_fields == ['title', 'item'] and t.categories['interest'].input_fields == ['item']
+    advice = t.categories['advice']
+    assert advice.prompt == '3. ({title}) {}\nRating:'
+    out = advice.format('Hi', title='Lost', other='ignored')
+    assert '1. (Sleepless) Try a walk.\nRating: 3' in out and out.endswith('3. (Lost) Hi\nRating:')
+    item = Item(target_id=0, target='Hi', fields={'id': '7', 'title': 'Lost', 'item': 'Hi'})
+    assert [q for q, _ in t.queries(item)] == [out, t.categories['interest'].format('Hi')]
+    assert t.row(item, [[1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]) == {
+        'target_id': 0, 'id': '7', 'title': 'Lost', 'item': 'Hi', 'advice': 1.0, 'interest': 3.0,
+        'advice_probs': '1.0;0.0;0.0', 'interest_probs': '0.0;0.0;1.0'}
+
+
+def test_input_columns_in_scalar_and_exclusive_categorical_prompts(caplog):
+    from choicellm.templates import TEMPLATE_SCALAR
+    scalar = {**TEMPLATE_SCALAR, 'prompt_format': '{context}: {item}{label_hint}',
+              'examples': [{'item': 'bat', 'context': 'zoo', 'target_value': 1.0}]}
+    t = PromptTemplate.from_dict(scalar)
+    assert t.input_fields == ['context', 'item'] and 'zoo: bat (on scale 1-5) 5' in t.format('x', context='y')
+    assert 'Not used' not in caplog.text
+    categorical = {**CATEGORICAL, 'prompt_format': '{context}: {item}{label_hint}:',
+                   'examples': [{'item': 'spoon', 'context': 'kitchen', 'concrete': 1}]}
+    t = PromptTemplate.from_dict(categorical)
+    assert 'kitchen: spoon (choose from concrete/abstract): concrete' in t.format('x', context='y')
+
+
+def test_input_column_missing_from_an_example():
+    data = parse(COLUMNS_SET)
+    data['examples'].append({'item': 'No title', 'advice': 1})
+    with pytest.raises(ValueError, match=r"lacks \['title'\]"):
+        PromptTemplate.from_dict(data)
+
+
+# --- the prompt file's own top-level keys as fields ------------------------------------------------------------------
+
+def test_own_top_level_keys_are_filled_into_the_prompts_of_any_mode(caplog):
+    data = parse(COLUMNS_SET)
+    data.update(intro='Replies to posts.\n', system_prompt='{intro} Rate {category}, {scale_min}-{scale_max}. {{x}}',
+                question='Rating', unused_key=1, n=5)
+    data['prompt_format'] = '{n}. ({title}) {item}\n{question}:'
+    data['categories']['interest']['system_prompt'] = '{intro} Interest?'
+    t = PromptTemplate.from_dict(data)
+    assert t.file_fields == ['intro', 'question'] == t.select(['advice']).file_fields
+    advice, interest = t.categories['advice'], t.categories['interest']
+    assert advice.system_prompt == 'Replies to posts. Rate advice, 1-3. {x}'
+    assert interest.system_prompt == 'Replies to posts. Interest?'
+    assert advice.prompt == '3. ({title}) {}\nRating:' and advice.input_fields == ['title', 'item']
+    assert "so ignored: 'unused_key', 'n'." in caplog.text
+
+    categorical = PromptTemplate.from_dict({**CATEGORICAL, 'what': 'Category', 'system_prompt': '{what}:\n{categories}',
+                                            'prompt_format': '{item}\n{what} (of {categories}){label_hint}:'})
+    assert categorical.system_prompt.startswith('Category:\n- concrete') and categorical.input_fields == ['item']
+    assert categorical.format('x').endswith(
+        'x\nCategory (of - concrete: tangible\n- abstract: intangible) (choose from concrete/abstract):')
+    comparative = PromptTemplate.from_dict({'mode': 'comparative', 'chat': False, 'n_choices': 2, 'examples': [],
+                                            'property': 'concrete', 'system_prompt': 'Pick the most {property}. {{}}',
+                                            'prompt_format': '{choices}\nMost {property}{label_hint}:'})
+    assert comparative.system_prompt == 'Pick the most concrete. {}'
+    assert comparative.prompt.endswith('Most concrete (choose from A/B):')
+
+
+def test_input_columns_named_like_file_fields_are_not_used(tmp_path, monkeypatch, caplog):
+    from choicellm import cli
+    prompt = tmp_path / 'prompt.yaml'
+    prompt.write_text('mode: scalar\nchat: false\nscale: [1, 2]\nthing: word\nsystem_prompt: Rate.\n'
+                      'prompt_format: "{thing}: {item}"\nexamples: []\n')
+    (tmp_path / 'items.csv').write_text('thing,item\nother,x\n')
+    prompts = []
+    monkeypatch.setattr(cli, 'make_backend', lambda model, labels, **kw: type('B', (), {
+        'probs': lambda self, prompt, labels=None: prompts.append(prompt) or [0.5, 0.5]})())
+    cli.main([str(tmp_path / 'items.csv'), '--csv', '--prompt', str(prompt), '-o', str(tmp_path / 'out.csv')])
+    assert prompts == ['Rate.\n\nword: x'] and "Input columns ['thing'] are named like fields" in caplog.text
+
+
+def test_undefined_fields_are_kept_as_literal_text_with_a_warning(caplog):
+    from choicellm.templates import TEMPLATE_SCALAR
+    t = PromptTemplate.from_dict({**TEMPLATE_SCALAR, 'system_prompt': 'Rate {blabla} {} on {scale}. {{ok}}',
+                                  'prompt_format': '{n}. {item} {json!r:>3}{label_hint}:'})
+    assert t.system_prompt == 'Rate {blabla} {} on 1, 2, 3, 4, 5. {ok}'
+    assert t.format('x').endswith('7. x {json!r:>3} (on scale 1-5):') and t.input_fields == ['item']
+    assert ('Nothing defines {blabla}, {}, {json} in the prompt' in caplog.text
+            and 'write {{blabla}}, {{}}, {{json}} to avoid' in caplog.text)
+    caplog.clear()
+    t = PromptTemplate.from_dict({**TEMPLATE_SCALAR, 'examples': [], 'prompt_format': '{title}: {item}'})
+    assert t.input_fields == ['title', 'item'] and 'Nothing defines' not in caplog.text   # (no examples: a column)
+
+
+def test_shown_prompt_has_literal_braces_once_and_placeholders_for_the_input():
+    from choicellm.templates import TEMPLATE_SCALAR
+    t = PromptTemplate.from_dict({**TEMPLATE_SCALAR, 'examples': [{'title': 'T', 'item': 'a', 'target_value': 0}],
+                                  'prompt_format': '{n}. ({title}) {item} {{lit}}{label_hint}:',
+                                  'system_prompt': 'Rate. {{x}}'})
+    assert str(t) == 'Rate. {x}\n\n1. (T) a {lit} (on scale 1-5): 1\n\n2. ({title}) {} {lit} (on scale 1-5):'
+    assert t.format('x', title='y').endswith('2. (y) x {lit} (on scale 1-5):')

@@ -215,3 +215,29 @@ def test_spot_checks_off_by_default(tmp_path):
     (tmp_path / 'p.yaml').write_text(templates.template_yaml(templates.TEMPLATE_SCALAR))
     assert not cli.parse_args(['--prompt', str(tmp_path / 'p.yaml')]).check
     assert cli.parse_args(['--prompt', str(tmp_path / 'p.yaml'), '--do-spot-checks']).check
+
+
+def test_cli_input_with_columns_and_resume(setup, monkeypatch):
+    path = setup.path
+    prompt = dict(templates.TEMPLATE_SCALAR, prompt_format='{title}: {item}{label_hint}:',
+                  examples=[{'item': 'bat', 'title': 'Zoo', 'target_value': 1.0}])
+    (path / 'prompt.yaml').write_text(templates.template_yaml(prompt))
+    (path / 'items.csv').write_text('id,item,title,n\n' + ''.join(f'{i},word{i},T{i},u\n' for i in range(10)))
+    seen = []
+
+    def run(*extra, fail_after=None):
+        backend = FakeBackend(['1', '2', '3', '4', '5'], fail_after)
+        original = backend.probs
+        backend.probs = lambda prompt, labels=None: seen.append(prompt) or original(prompt, labels)
+        monkeypatch.setattr(cli, 'make_backend', lambda model, labels, **kw: backend)
+        cli.main([str(path / 'items.csv'), '--prompt', str(path / 'prompt.yaml'), '-o', str(path / 'out.csv'), *extra])
+        with open(path / 'out.csv', newline='') as f:
+            return list(csv.DictReader(f))
+
+    rows = run()
+    assert list(rows[0])[:5] == ['target_id', 'id', 'item', 'title', 'n'] and 'target' not in rows[0]
+    assert [r['item'] for r in rows] == [f'word{i}' for i in range(10)]
+    assert seen[3].endswith('Zoo: bat (on scale 1-5): 5\n\nT3: word3 (on scale 1-5):')
+    with pytest.raises(KeyboardInterrupt):
+        run(fail_after=4)
+    assert run('--resume') == rows

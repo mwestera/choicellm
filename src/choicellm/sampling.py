@@ -8,23 +8,33 @@ from typing import Iterable, Iterator, Optional
 
 @dataclass
 class Item:
-    """One thing to score. For scalar/categorical only target is set; for comparative, choices/position are too."""
+    """One thing to score. For scalar/categorical only target is set (and fields, for an input with columns); for
+    comparative, choices/position are too."""
     target_id: Optional[int] = None
     target: Optional[str] = None
     choices: Optional[list] = None
     comparison_id: Optional[int] = None
     position: Optional[int] = None
+    fields: Optional[dict] = None   # all columns of an input with a header (target: its 'item' column, if any)
 
     @property
     def format_args(self) -> list:
         """The positional arguments to pass to PromptTemplate.format."""
         return list(self.choices) if self.choices is not None else [self.target]
 
+    @property
+    def format_kwargs(self) -> dict:
+        """The keyword arguments to pass to PromptTemplate.format: the columns."""
+        return self.fields or {}
 
-def basic_items(lines: Iterable[str]) -> Iterator[Item]:
-    """Scalar/categorical: one item per input line."""
+
+def basic_items(lines: Iterable) -> Iterator[Item]:
+    """Scalar/categorical: one item per input line (a string, or a dict of columns)."""
     for n, line in enumerate(lines):
-        yield Item(target_id=n, target=line)
+        if isinstance(line, dict):
+            yield Item(target_id=n, target=line.get('item'), fields=line)
+        else:
+            yield Item(target_id=n, target=line)
 
 
 def multicolumn_items(rows: Iterable[list]) -> Iterator[Item]:

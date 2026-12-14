@@ -2,6 +2,10 @@
 
 A template turns an item into one or more `queries` (prompt, labels), and their label probabilities into an output
 `row`; `prompt_starts_for_cache` are the parts shared by all items. Template files are YAML or JSON.
+
+Fields ({name}) in a system_prompt/prompt_format are filled in by choicellm ({n}, {scale}, ...; SPECIAL_FIELDS), else
+from the prompt file's own extra top-level keys (`file_fields`), else from the input (`input_fields`): {item} is the
+input line, other fields are columns of a CSV input with a header (and keys of each few-shot example).
 """
 import json
 import logging
@@ -23,9 +27,12 @@ class PromptTemplate:
     examples: list           # list of (user_content, assistant_response) tuples, already rendered
     prompt: str              # the final question, with `{}` placeholder(s) for the item(s)
     labels_for_logits: list  # the tokens whose probabilities the backend should read
+    input_fields: list = field(default_factory=list)   # the input fields the prompt uses: 'item', column names
+    file_fields: list = field(default_factory=list)    # the prompt file's own top-level keys filled into the prompts
 
-    def format(self, *items) -> Prompt:
-        final_user = self.prompt.format(*items)
+    def format(self, *items, **fields) -> Prompt:
+        """The prompt for the item (or comparative choices) and, by name, any other input fields (columns)."""
+        final_user = self.prompt.format(*items, **fields)
         if self.is_chat:
             return self._messages(final_user)
         return '\n\n'.join([self.system_prompt] + [f'{u} {a}' for u, a in self.examples] + [final_user])
@@ -55,7 +62,7 @@ class PromptTemplate:
 
     def queries(self, item) -> list[tuple]:
         """The (prompt, labels or None) pairs to score for this item."""
-        return [(self.format(*item.format_args), self.labels_for(item))]
+        return [(self.format(*item.format_args, **item.format_kwargs), self.labels_for(item))]
 
     def row(self, item, probs_per_query: list) -> dict:
         return self.result(item, probs_per_query[0])
@@ -64,9 +71,13 @@ class PromptTemplate:
         raise NotImplementedError
 
     def __str__(self):
+        """The prompt as the model sees it, with {} where the item (or choices) go, and {name} for input columns."""
+        n_positional = sum(1 for _, f, _, _ in string.Formatter().parse(self.prompt) if f == '')
+        final_user = self.prompt.format(*['{}'] * n_positional,
+                                        **{f: '{' + f + '}' for f in self.input_fields if f != 'item'})
         if self.is_chat:
-            return json.dumps(self._messages(self.prompt), indent=2)
-        return '\n\n'.join([self.system_prompt] + [f'{u} {a}' for u, a in self.examples] + [self.prompt])
+            return json.dumps(self._messages(final_user), indent=2)
+        return '\n\n'.join([self.system_prompt] + [f'{u} {a}' for u, a in self.examples] + [final_user])
 
     @classmethod
     def from_file(cls, file, rng: Optional[random.Random] = None) -> "PromptTemplate":
@@ -82,15 +93,18 @@ class PromptTemplate:
     def from_dict(cls, data: dict, rng: Optional[random.Random] = None) -> "PromptTemplate":
         data = _strip_prompt_newlines({k: v for k, v in data.items() if not k.startswith('_')})   # _comment etc.
         data = _without_unused_keys(data, prompt_kind(data))
+        data, file_fields = _fill_in_file_fields(data, prompt_kind(data))
+        data = _escape_undefined_fields(data, prompt_kind(data))
         if 'chat' not in data:
             logging.warning('WARNING: The prompt file does not specify whether to use chat-style prompting; assuming "chat": false')
         is_chat = data.pop('chat', False)
         mode = data.pop('mode')
 
         if mode == 'categorical' and not data.pop('exclusive', True):
-            return MultiLabelTemplate.build(is_chat=is_chat, **data)
+            return MultiLabelTemplate.build(is_chat=is_chat, file_fields=file_fields, **data)
         if mode == 'categorical':
-            data['categories'], data['examples'] = _exclusive_categories(data['categories'], data.get('examples', []))
+            data['categories'], data['examples'] = _exclusive_categories(
+                data['categories'], data.get('examples', []), _input_fields(data.get('prompt_format', '')))
 
         if mode == 'comparative' and 'labels' not in data:
             # The options differ per item, so they can't serve as labels (yet); use A, B, C, ...
@@ -107,7 +121,7 @@ class PromptTemplate:
 
         # Labels are kept bare; whether a leading space belongs to the label token or goes onto the prompt
         # depends on the tokenizer, so the backends work that out (see backends.base.plan_label_tokens).
-        return template_cls(mode=mode, is_chat=is_chat, **built)
+        return template_cls(mode=mode, is_chat=is_chat, file_fields=file_fields, **built)
 
 
 def prompt_kind(data: dict) -> Optional[str]:
@@ -133,13 +147,14 @@ def _without_unused_keys(data: dict, kind) -> dict:
     if kind not in _KEYS:
         return data   # (an unknown mode is an error later)
     used = _COMMON_KEYS | _KEYS[kind]
-    if kind == 'scalar':
-        used |= {field for key in ('system_prompt', 'prompt_format') if isinstance(data.get(key), str)
-                 for _, field, _, _ in string.Formatter().parse(data[key]) if field}
+    used |= {f for text in _prompts(data) for f in _format_fields(text) if f not in SPECIAL_FIELDS}   # file fields
     unused = [repr(k) for k in data if k not in used]
+    example_keys = _EXAMPLE_KEYS.get(kind, set())
+    if kind != 'comparative':
+        example_keys = example_keys | {f for text in _prompts(data, ('prompt_format',)) for f in _format_fields(text)}
     for i, example in enumerate(data.get('examples') or []):
         if kind in _EXAMPLE_KEYS and isinstance(example, dict) and (kind != 'categorical' or 'target_index' in example):
-            unused += [f'examples[{i}].{k}' for k in example if k not in _EXAMPLE_KEYS[kind] and not k.startswith('_')]
+            unused += [f'examples[{i}].{k}' for k in example if k not in example_keys and not k.startswith('_')]
     if kind in _CATEGORY_KEYS and isinstance(data.get('categories'), dict):
         for name, category in data['categories'].items():
             if isinstance(category, dict):
@@ -148,6 +163,90 @@ def _without_unused_keys(data: dict, kind) -> dict:
     if unused:
         logging.warning(f'WARNING: Not used by a {kind} prompt file, so ignored: {", ".join(unused)}.')
     return {k: v for k, v in data.items() if k in used}
+
+
+def _prompts(data: dict, keys=('system_prompt', 'prompt_format')) -> list:
+    """The system_prompt(s)/prompt_format(s) in raw prompt file data: the shared ones, and any per category."""
+    categories = data.get('categories') if isinstance(data.get('categories'), dict) else {}
+    parts = [data] + [c for c in categories.values() if isinstance(c, dict)]
+    return [part[key] for part in parts for key in keys if isinstance(part.get(key), str)]
+
+
+def _fill_in_file_fields(data: dict, kind) -> tuple[dict, list]:
+    """The data with its own extra top-level keys (kept by _without_unused_keys) filled into its system_prompt(s) and
+    prompt_format(s); and the names of these keys."""
+    if kind not in _KEYS:
+        return data, []
+    own = {k: v.rstrip('\n') if isinstance(v, str) else v for k, v in data.items()
+           if k not in _COMMON_KEYS | _KEYS[kind]}
+    if not own:
+        return data, []
+    fill = lambda part: {k: _fill_in(v, own) if k in ('system_prompt', 'prompt_format') and isinstance(v, str) else v
+                         for k, v in part.items() if k not in own}
+    data = fill(data)
+    if isinstance(data.get('categories'), dict):
+        data['categories'] = {name: fill(c) if isinstance(c, dict) else c for name, c in data['categories'].items()}
+    return data, list(own)
+
+
+def _fill_in(text: str, values: dict, escape=()) -> str:
+    """The text with the fields in `values` filled in (as is: they may contain fields themselves), and those in
+    `escape` turned into literal text; other fields, and escaped braces, are left for later."""
+    formatter, out = string.Formatter(), []
+    for literal, name, spec, conversion in formatter.parse(text):
+        out.append(literal.replace('{', '{{').replace('}', '}}'))
+        if name is None:
+            continue
+        if name in values:
+            out.append(format(formatter.convert_field(values[name], conversion), spec or ''))
+            continue
+        field_text = '{' + name + (f'!{conversion}' if conversion else '') + (f':{spec}' if spec else '') + '}'
+        out.append(field_text.replace('{', '{{').replace('}', '}}') if name in escape else field_text)
+    return ''.join(out)
+
+
+# The fields choicellm fills in, per kind of prompt file: in system_prompt, and in prompt_format.
+_SCALE_FIELDS = {'scale', 'scale_min', 'scale_max'}
+_DEFINED_FIELDS = {
+    'scalar': (_SCALE_FIELDS, {'n', 'label_hint'} | _SCALE_FIELDS),
+    'multi-label': (_SCALE_FIELDS | {'category', 'description'},
+                    _SCALE_FIELDS | {'n', 'label_hint', 'category', 'description'}),
+    'categorical': ({'categories'}, {'n', 'label_hint', 'categories'}),
+    'comparative': (set(), {'n', 'label_hint', 'choices'}),
+}
+
+
+def _escape_undefined_fields(data: dict, kind) -> dict:
+    """The data with fields that nothing fills in turned into literal text, with a warning. In a prompt_format, other
+    fields are input columns, unless there are examples and none of them has that key."""
+    if kind not in _DEFINED_FIELDS:
+        return data
+    examples = [e for e in data.get('examples') or [] if isinstance(e, dict)]
+    example_keys = {k for e in examples for k in e}
+    is_input = lambda f: (kind != 'comparative' and f and f not in SPECIAL_FIELDS
+                          and (f == 'item' or not examples or f in example_keys))
+    undefined = {}   # field -> None (an ordered set)
+
+    def escape(part):
+        part = dict(part)
+        for key, defined in zip(('system_prompt', 'prompt_format'), _DEFINED_FIELDS[kind]):
+            if isinstance(part.get(key), str):
+                here = [f for f in _format_fields(part[key], positional=True)
+                        if f not in defined and (key == 'system_prompt' or not is_input(f))]
+                undefined.update(dict.fromkeys(here))
+                part[key] = _fill_in(part[key], {}, escape=here)
+        return part
+
+    data = escape(data)
+    if isinstance(data.get('categories'), dict):
+        data['categories'] = {name: escape(c) if isinstance(c, dict) else c for name, c in data['categories'].items()}
+    if undefined:
+        fields = ', '.join('{' + f + '}' for f in undefined)
+        logging.warning(f'WARNING: Nothing defines {fields} in the prompt (not choicellm, nor a top-level key of the '
+                        f'prompt file{"" if kind == "comparative" else ", nor a key of the examples (input column)"}), '
+                        f'so it is kept as literal text; write {fields.replace("{", "{{").replace("}", "}}")} to avoid '
+                        f'this warning.')
+    return data
 
 
 def parse(text: str, name: str = 'the prompt file') -> dict:
@@ -205,20 +304,24 @@ class MultiLabelTemplate:
     categories: dict    # category name -> ScalarTemplate
     scale: list
     mode: str = 'categorical'
+    file_fields: list = field(default_factory=list)
 
     @classmethod
-    def build(cls, *, is_chat, categories, examples, scale, system_prompt=None, prompt_format=None):
+    def build(cls, *, is_chat, categories, examples, scale, system_prompt=None, prompt_format=None, file_fields=()):
         templates = {}
+        input_fields = list(dict.fromkeys(f for category in _normalize_categories(categories).values()
+                                          for f in _input_fields(category.get('prompt_format', prompt_format) or '')))
         for name, category in _normalize_categories(categories).items():
             category = _strip_prompt_newlines(category)
             own_system_prompt = category.get('system_prompt', system_prompt)
             own_prompt_format = category.get('prompt_format', prompt_format)
             if own_system_prompt is None or own_prompt_format is None:
                 raise ValueError(f'Category {name!r} has no system_prompt/prompt_format, and there is no shared one.')
-            built = _build_scalar(own_system_prompt, own_prompt_format, _examples_for(name, examples, categories), scale,
+            built = _build_scalar(own_system_prompt, own_prompt_format,
+                                  _examples_for(name, examples, categories, input_fields), scale,
                                   category=name, description=category.get('description', ''))
             templates[name] = ScalarTemplate(mode='scalar', is_chat=is_chat, **built)
-        return cls(is_chat=is_chat, categories=templates, scale=list(scale))
+        return cls(is_chat=is_chat, categories=templates, scale=list(scale), file_fields=list(file_fields))
 
     def select(self, names) -> "MultiLabelTemplate":
         """Only these categories (e.g. to run them on different machines)."""
@@ -226,7 +329,7 @@ class MultiLabelTemplate:
         if unknown:
             raise ValueError(f'Unknown categories: {unknown} (this prompt set has: {list(self.categories)}).')
         return MultiLabelTemplate(is_chat=self.is_chat, categories={n: self.categories[n] for n in names},
-                                  scale=self.scale)
+                                  scale=self.scale, file_fields=self.file_fields)
 
     @property
     def labels_for_logits(self) -> list:
@@ -236,8 +339,12 @@ class MultiLabelTemplate:
     def prompt_starts_for_cache(self) -> list:
         return [t.prompt_start_for_cache for t in self.categories.values()]
 
+    @property
+    def input_fields(self) -> list:
+        return list(dict.fromkeys(f for t in self.categories.values() for f in t.input_fields))
+
     def queries(self, item) -> list[tuple]:
-        return [(t.format(*item.format_args), None) for t in self.categories.values()]
+        return [(t.format(*item.format_args, **item.format_kwargs), None) for t in self.categories.values()]
 
     def row(self, item, probs_per_query: list) -> dict:
         return results.multilabel_row(item, dict(zip(self.categories, probs_per_query)), self.scale)
@@ -247,6 +354,41 @@ class MultiLabelTemplate:
 
 
 RESERVED_EXAMPLE_KEYS = ('item', 'include-in', 'exclude-from')
+
+# Fields choicellm fills in itself (where they apply); a prompt file's top-level keys or input columns with these names
+# are not used in the prompts.
+SPECIAL_FIELDS = sorted({'n', 'label_hint', 'choices', 'category', 'description', 'categories', 'scale', 'scale_min',
+                         'scale_max'})
+
+
+def _format_fields(text: str, positional=False) -> list:
+    """The named fields in a format string (with positional=True also '' for {}), in order, without duplicates."""
+    return list(dict.fromkeys(f for _, f, _, _ in string.Formatter().parse(text) if f or (positional and f == '')))
+
+
+def _input_fields(prompt_format: str, filled=()) -> list:
+    """The fields of a prompt_format that come from the input: 'item', and column names."""
+    return [f for f in _format_fields(prompt_format) if f not in SPECIAL_FIELDS and f not in filled]
+
+
+def _final_question(prompt_format: str, values: dict, placeholders=None) -> str:
+    """The prompt_format with `values` filled in, still a format string: with {} for the item (or, `placeholders`,
+    the choices), {name} for columns, and literal braces still escaped."""
+    escaped = {k: v.replace('{', '{{').replace('}', '}}') if isinstance(v, str) else v for k, v in values.items()}
+    return _fill_in(prompt_format, {**escaped, **(placeholders or {'item': '{}'})})
+
+
+def _example_inputs(example: dict, input_fields) -> dict:
+    missing = [f for f in input_fields if f not in example]
+    if missing:
+        raise ValueError(f'Example {_name(example)} lacks {missing}, which the prompt_format uses.')
+    return {f: example[f] for f in input_fields}
+
+
+def _name(example: dict) -> str:
+    """For messages: the example's item (or else its first value), shortened."""
+    text = str(example.get('item', next(iter(example.values()), '')))
+    return repr(text if len(text) <= 60 else text[:57] + '...')
 
 
 def _strip_prompt_newlines(data: dict) -> dict:
@@ -265,42 +407,47 @@ def _normalize_categories(categories: dict) -> dict:
     return normalized
 
 
-def _example_values(example: dict, categories) -> tuple[dict, set]:
-    """An example's target value per category, and the categories it is used for; with checks."""
+def _example_values(example: dict, categories, input_fields=()) -> tuple[dict, set, dict]:
+    """An example's target value per category, the categories it is used for, and its input fields; with checks."""
     names = list(categories)
-    unknown = [k for k in example if k not in RESERVED_EXAMPLE_KEYS and k not in names and not k.startswith('_')]
+    clash = [f for f in input_fields if f in names]
+    if clash:
+        raise ValueError(f'{clash} are both categories and input fields (in a prompt_format); rename one.')
+    unknown = [k for k in example if k not in RESERVED_EXAMPLE_KEYS and k not in names and k not in input_fields
+               and not k.startswith('_')]
     if unknown:
-        raise ValueError(f'Example {example.get("item")!r} has unknown categories/keys: {unknown} (categories: {names}).')
+        raise ValueError(f'Example {_name(example)} has unknown categories/keys: {unknown} (categories: {names}).')
     if 'include-in' in example and 'exclude-from' in example:
-        raise ValueError(f'Example {example["item"]!r} has both include-in and exclude-from; use one.')
+        raise ValueError(f'Example {_name(example)} has both include-in and exclude-from; use one.')
     values = {k: v for k, v in example.items() if k in names}
     used = set(names)
     if 'include-in' in example:
         used = set(_name_list(example['include-in'], names, example))
     elif 'exclude-from' in example:
         used -= set(_name_list(example['exclude-from'], names, example))
-    return values, used
+    inputs = {k: v for k, v in example.items() if k == 'item' or k in input_fields}
+    return values, used, inputs
 
 
 def _name_list(value, names, example) -> list:
     listed = [v.strip() for v in value.split(',')] if isinstance(value, str) else list(value)
     unknown = [v for v in listed if v not in names]
     if unknown:
-        raise ValueError(f'Example {example["item"]!r} lists unknown categories: {unknown} (categories: {names}).')
+        raise ValueError(f'Example {_name(example)} lists unknown categories: {unknown} (categories: {names}).')
     return listed
 
 
-def _examples_for(category: str, examples: list, categories) -> list:
-    """The scalar examples ({'item', 'target_value'}) for one category, in the order listed."""
+def _examples_for(category: str, examples: list, categories, input_fields=()) -> list:
+    """The scalar examples ({'item', ..., 'target_value'}) for one category, in the order listed."""
     selected = []
     for example in examples:
-        values, used = _example_values(example, categories)
+        values, used, inputs = _example_values(example, categories, input_fields)
         if category in used:
-            selected.append({'item': example['item'], 'target_value': values.get(category, 0)})
+            selected.append({**inputs, 'target_value': values.get(category, 0)})
     return selected
 
 
-def _exclusive_categories(categories: dict, examples: list) -> tuple[dict, list]:
+def _exclusive_categories(categories: dict, examples: list, input_fields=()) -> tuple[dict, list]:
     """For mutually exclusive categorical prompts: name -> description, and examples with a target_index (also
     accepting examples in the prompt-set format, with value 1 for exactly one category)."""
     normalized = _normalize_categories(categories)
@@ -314,13 +461,13 @@ def _exclusive_categories(categories: dict, examples: list) -> tuple[dict, list]
             converted.append(example)
             continue
         if 'include-in' in example or 'exclude-from' in example:
-            raise ValueError(f'include-in/exclude-from need "exclusive: false" (example {example["item"]!r}).')
-        values, _ = _example_values(example, normalized)
+            raise ValueError(f'include-in/exclude-from need "exclusive: false" (example {_name(example)}).')
+        values, _, inputs = _example_values(example, normalized, input_fields)
         chosen = [k for k, v in values.items() if v]
         if len(chosen) != 1 or values[chosen[0]] != 1:
             raise ValueError(f'With exclusive categories, an example needs exactly one category with value 1; '
-                             f'{example["item"]!r} has {values}.')
-        converted.append({'item': example['item'], 'target_index': list(normalized).index(chosen[0])})
+                             f'{_name(example)} has {values}.')
+        converted.append({**inputs, 'target_index': list(normalized).index(chosen[0])})
     return {name: c.get('description', '') for name, c in normalized.items()}, converted
 
 
@@ -335,9 +482,10 @@ def _build_scalar(system_prompt, prompt_format, examples, scale, **format_fields
 
     labels = [str(number) for number in scale]
     scale_min, scale_max = scale[0], scale[-1]
-    system_prompt = system_prompt.format(scale=', '.join(labels), scale_min=scale_min, scale_max=scale_max,
-                                         **format_fields)
+    format_fields = dict(format_fields, scale=', '.join(labels), scale_min=scale_min, scale_max=scale_max)
+    system_prompt = system_prompt.format(**format_fields)
     label_hint = f' (on scale {scale_min}-{scale_max})'
+    input_fields = _input_fields(prompt_format, format_fields)
 
     examples_list = []
     n = 0  # in case there are no examples
@@ -345,10 +493,10 @@ def _build_scalar(system_prompt, prompt_format, examples, scale, **format_fields
         rating_scaled = example['target_value'] * (scale_max - scale_min) + scale_min
         rating_scaled = int(rating_scaled) if rating_as_int else float(rating_scaled)
         examples_list.append((
-            prompt_format.format(n=n, item=example['item'], label_hint=label_hint, **format_fields),
+            prompt_format.format(n=n, label_hint=label_hint, **_example_inputs(example, input_fields), **format_fields),
             str(rating_scaled),
         ))
-    prompt = prompt_format.format(n=n + 1, item='{}', label_hint=label_hint, **format_fields)
+    prompt = _final_question(prompt_format, dict(n=n + 1, label_hint=label_hint, **format_fields))
 
     return dict(
         system_prompt=system_prompt,
@@ -356,6 +504,7 @@ def _build_scalar(system_prompt, prompt_format, examples, scale, **format_fields
         prompt=prompt,
         labels_for_logits=[str(i) for i in original_scale],
         scale=list(original_scale),
+        input_fields=input_fields,
     )
 
 
@@ -371,16 +520,18 @@ def _build_categorical(system_prompt, prompt_format, examples, categories, label
         answers = category_names
         answer_for = lambda i: category_names[i]
     system_prompt = system_prompt.format(categories=categories_full)
+    prompt_format = _fill_in(prompt_format, {'categories': categories_full})
     label_hint = f' (choose from {"/".join(answers)})'
+    input_fields = _input_fields(prompt_format)
 
     examples_list = []
     n = 0
     for n, example in enumerate(examples, start=1):
         examples_list.append((
-            prompt_format.format(n=n, item=example['item'], label_hint=label_hint),
+            prompt_format.format(n=n, label_hint=label_hint, **_example_inputs(example, input_fields)),
             answer_for(example['target_index']),
         ))
-    prompt = prompt_format.format(n=n + 1, item='{}', label_hint=label_hint)
+    prompt = _final_question(prompt_format, dict(n=n + 1, label_hint=label_hint))
 
     return dict(
         system_prompt=system_prompt,
@@ -388,12 +539,14 @@ def _build_categorical(system_prompt, prompt_format, examples, categories, label
         prompt=prompt,
         labels_for_logits=answers,
         category_names=category_names,
+        input_fields=input_fields,
     )
 
 
 def _build_comparative(system_prompt, prompt_format, n_choices, examples, labels=None, rng=None) -> dict:
     """With `labels` (e.g. A, B, C) the model answers with a label; with "options", with the option itself."""
     rng = rng or random.Random()
+    system_prompt = system_prompt.format()   # (as in the other modes: {{ and }} for literal braces)
     options_as_labels = labels == 'options'
     labels = None if options_as_labels else labels[:n_choices]
 
@@ -418,7 +571,8 @@ def _build_comparative(system_prompt, prompt_format, n_choices, examples, labels
             prompt_format.format(n=n, choices=make_choices_str(options), label_hint=label_hint),
             options[target_index] if options_as_labels else labels[target_index],
         ))
-    prompt = prompt_format.format(n=n + 1, choices=make_choices_str(['{}'] * n_choices), label_hint=label_hint)
+    prompt = _final_question(prompt_format, dict(n=n + 1, label_hint=label_hint),
+                             placeholders={'choices': make_choices_str(['{}'] * n_choices)})
 
     return dict(
         system_prompt=system_prompt,
@@ -602,7 +756,13 @@ def main():
     if args.file:
         if args.comparative or args.scalar or args.categorical or args.multi or args.chat:
             argparser.error('Given a prompt file, the mode and --chat come from the file; omit these options.')
-        print(PromptTemplate.from_file(args.file))
+        template = PromptTemplate.from_file(args.file)
+        print(template, flush=True)
+        columns = [f for f in template.input_fields if f != 'item']
+        if columns:
+            logging.info(f'Filled in per item from the input (a CSV file with a header): '
+                         f'{", ".join("{" + c + "}" for c in columns)}'
+                         f'{", and {} from its item column" if "item" in template.input_fields else ""}.')
         return
     if not (args.comparative or args.scalar or args.categorical):
         argparser.error('Give a mode (--scalar, --comparative or --categorical), or an existing prompt file to render.')

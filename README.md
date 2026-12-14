@@ -78,7 +78,7 @@ choicellm-template --scalar > my_first_prompt.yaml
 
 Alternative modes are `--comparative` and `--categorical` (see below for some explanation, but you'll understand most from the generated prompt templates themselves). If you want to use an 'instruct' model, additionally specify `--chat`. (Note that the examples were written for a study on concreteness vs. abstractness; you can of course modify all of this.)
 
-When modifying a prompt, the parts in curly braces, like `{scale}`, will be replaced by the program, according to the information you provide. You may also omit such parts (by removing `{scale}`), for instance if you think they are unnecessary or you manually include the information in the prompt.
+When modifying a prompt, the parts in curly braces, like `{scale}`, will be replaced by the program, according to the information you provide. You may also omit such parts (by removing `{scale}`), for instance if you think they are unnecessary or you manually include the information in the prompt. You can add your own top-level keys too, and use them as `{key}` in `system_prompt` and `prompt_format`, e.g. `intro: Below are replies to posts...` once, and `{intro}` in each category's `system_prompt` (it may contain fields itself, like `{scale}` or `{category}`). Literal braces are written `{{` and `}}`.
 
 To check how the model will see your (modified) prompt, with the examples filled in and `{}` where the item goes: `choicellm-template my_first_prompt.yaml`.
 
@@ -97,6 +97,8 @@ Results are printed to the command-line. To save them, use `-o` (this also write
 ```bash
 choicellm items.txt --prompt my_first_prompt.yaml -o results.csv
 ```
+
+**Items with several parts** (e.g. a post's title, the post, and a reply): put the parts in a CSV file with a header row, and refer to the columns in the template's `prompt_format`, e.g. `"{n}. ({title}) {post}\nReply: {reply}\nRating:"`; the few-shot examples then need these same keys (`title:`, `post:`, `reply:`) instead of `item:`. Other columns (like an id) are not used in the prompt, but copied to the output. (Neither are columns named like the fields choicellm fills in itself, such as `n`, `label_hint` or `scale_min`; you get a warning about those.) (With only `{item}`, the input is plain text, one item per line, or with `--csv` a CSV file, with or without a header with an `item` column.)
 
 If a long run is interrupted, `--resume` continues it, skipping the items already in `results.csv`:
 

@@ -6,6 +6,18 @@
 - Without an input file and with nothing piped to stdin, `choicellm` warns and asks for items to be typed (it used
   to wait silently).
 - The version is set only in `src/choicellm/__init__.py`; `pyproject.toml` reads it from there.
+- Input with several columns: a `prompt_format` may use fields besides `{item}`, like `{title}`; these are columns
+  of a CSV input with a header row (and keys of the few-shot examples). The output then has all input columns
+  instead of `target`.
+- A prompt file's own top-level keys can be used as `{key}` in `system_prompt`/`prompt_format`, in every mode (before:
+  scalar only), also in per-category prompts; their text may contain fields itself (`{scale}`, `{category}`, ...).
+  Comparative system prompts are now formatted too (literal braces: `{{`, `}}`). Scalar `prompt_format`s may use
+  `{scale}`, `{scale_min}`, `{scale_max}`; categorical ones `{categories}`.
+- Input columns, and top-level keys, named like fields that choicellm (or the prompt file) fills in, e.g. `n` or
+  `label_hint`, are not used in the prompt; with a warning.
+- A field that nothing defines, like `{blabla}` (not choicellm, a top-level key, or an example key/input column), is
+  kept as literal text, with a warning suggesting `{{blabla}}`. Literal braces (`{{`, `}}`) in a `prompt_format` now
+  work (they used to break the final question).
 
 ## 0.4.2
 

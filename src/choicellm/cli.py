@@ -12,7 +12,7 @@ from . import results, runinfo, sampling
 from .backends import make_backend, probs_iter
 from .inputs import read_inputs
 from .progress import Progress
-from .templates import PromptTemplate, parse as parse_prompt_file, prompt_kind
+from .templates import SPECIAL_FIELDS, PromptTemplate, parse as parse_prompt_file, prompt_kind
 
 DEFAULT_MODEL = "unsloth/Llama-3.2-1B"
 
@@ -25,7 +25,9 @@ def build_parser(kind=None) -> argparse.ArgumentParser:
     )
     p.add_argument('file', nargs='?', type=argparse.FileType('r'), default=sys.stdin,
                    help='Plaintext file with one item per line. See --csv / --newlines for other formats. '
-                        'For comparative mode, a --csv file may also have n_choices columns of predetermined choices.')
+                        'For comparative mode, a --csv file may also have n_choices columns of predetermined choices. '
+                        'If the prompt_format uses fields other than {item}, like {title}, the input is a CSV file '
+                        'with a header row naming these columns.')
     p.add_argument('--prompt', required=True, type=argparse.FileType('r'),
                    help='Prompt template file, YAML (create one with choicellm-template and adapt it). '
                         'The template also sets the mode: scalar, comparative or categorical.')
@@ -210,7 +212,8 @@ def main(argv=None):
     if args.file is sys.stdin and sys.stdin.isatty():
         logging.warning('WARNING: No input file given, and nothing piped to stdin.')
         print('Type items, one per line; end with Ctrl+D (Ctrl+Z, Enter on Windows):', file=sys.stderr, flush=True)
-    inputs, is_multicolumn = read_inputs(args.file, args.csv, args.newlines)
+    inputs, is_multicolumn = read_inputs(args.file, args.csv, args.newlines, template.input_fields,
+                                         SPECIAL_FIELDS + template.file_fields)
 
     _warn_about_mismatches(args, template, is_multicolumn)
 
@@ -260,7 +263,7 @@ def _count_items(args, template, is_multicolumn):
     if not name or not os.path.isfile(name):
         return None
     with open(name, newline='') as f:
-        n = sum(1 for _ in read_inputs(f, args.csv, args.newlines)[0])
+        n = sum(1 for _ in read_inputs(f, args.csv, args.newlines, template.input_fields)[0])
     if template.mode == 'comparative' and not is_multicolumn:
         n *= args.n_comparisons * (template.n_choices if args.all_positions else 1)
     return n

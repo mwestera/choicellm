@@ -20,39 +20,46 @@ def join(values, delimiter=';') -> str:
     return output.getvalue().strip()
 
 
+def _row(item, values: dict) -> dict:
+    """target_id, the item (for an input with columns: all its columns), then the values."""
+    start = {'target_id': item.target_id}
+    if item.fields is None:
+        start['target'] = item.target
+    clash = [k for k in (item.fields or {}) if k in start or k in values]
+    if clash:
+        raise ValueError(f'Input columns {clash} have the same names as output columns; please rename them.')
+    return {**start, **(item.fields or {}), **values}
+
+
 def scalar_row(item, probs, scale) -> dict:
     max_index = _argmax(probs)
     probs = _round(probs)
-    return {
-        'target_id': item.target_id,
-        'target': item.target,
+    return _row(item, {
         'pred': scale[max_index],
         'prob': probs[max_index],
         'rating': round(sum(p * n for p, n in zip(probs, scale)), N_DECIMALS),
         'probs': join(probs),
-    }
+    })
 
 
 def multilabel_row(item, probs_per_category: dict, scale) -> dict:
     """One row per item: a rating per category (as in scalar_row), then the probabilities per category."""
-    row = {'target_id': item.target_id, 'target': item.target}
+    values = {}
     for category, probs in probs_per_category.items():
-        row[category] = round(sum(p * n for p, n in zip(probs, scale)), N_DECIMALS)
+        values[category] = round(sum(p * n for p, n in zip(probs, scale)), N_DECIMALS)
     for category, probs in probs_per_category.items():
-        row[f'{category}_probs'] = join(_round(probs))
-    return row
+        values[f'{category}_probs'] = join(_round(probs))
+    return _row(item, values)
 
 
 def categorical_row(item, probs, category_names) -> dict:
     max_index = _argmax(probs)
     probs = _round(probs)
-    return {
-        'target_id': item.target_id,
-        'target': item.target,
+    return _row(item, {
         'pred': category_names[max_index],
         'prob': probs[max_index],
         'probs': join(probs),
-    }
+    })
 
 
 def comparative_row(item, probs) -> dict:

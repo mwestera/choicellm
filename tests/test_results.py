@@ -42,3 +42,12 @@ def test_csv_writer_uses_unix_line_endings():
     w.writerow({'a': 1, 'b': 'x;y'})
     w.writerow({'a': 2, 'b': 'z'})
     assert out.getvalue() == 'a,b\n1,x;y\n2,z\n'
+
+
+def test_rows_for_items_with_columns():
+    import pytest
+    item = Item(target_id=3, target='x', fields={'id': 'a1', 'item': 'x'})
+    assert scalar_row(item, [0.0, 1.0], scale=[1, 2]) == {
+        'target_id': 3, 'id': 'a1', 'item': 'x', 'pred': 2, 'prob': 1.0, 'rating': 2.0, 'probs': '0.0;1.0'}
+    with pytest.raises(ValueError, match=r"\['pred'\]"):
+        scalar_row(Item(target_id=3, fields={'pred': 'x'}), [0.0, 1.0], scale=[1, 2])
