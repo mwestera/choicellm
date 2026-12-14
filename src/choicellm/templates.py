@@ -584,9 +584,12 @@ def template_yaml(template: dict) -> str:
 def main():
     import argparse
 
-    argparser = argparse.ArgumentParser('choicellm-template', description='Generate a prompt template (YAML) to adapt.')
+    argparser = argparse.ArgumentParser('choicellm-template', description='Generate a prompt template (YAML) to adapt; or, given a prompt file, show the prompt as the model sees it.')
     argparser.add_argument('--chat', action='store_true', help='Generate a chat/instruct-style template; otherwise plain text generation.')
-    group = argparser.add_mutually_exclusive_group(required=True)
+    argparser.add_argument('file', nargs='?',
+                           help='An existing prompt file (YAML/JSON): print the prompt as the model would see it, '
+                                'with {} where the item(s) go.')
+    group = argparser.add_mutually_exclusive_group()
     group.add_argument('--comparative', action='store_true', help='Template for comparative prompting.')
     group.add_argument('--scalar', action='store_true', help='Template for scalar (rating) prompting.')
     group.add_argument('--categorical', action='store_true', help='Template for categorical (classification) prompting.')
@@ -595,6 +598,14 @@ def main():
 
     args = argparser.parse_args()
     logging.basicConfig(level=logging.INFO, format='%(message)s')
+
+    if args.file:
+        if args.comparative or args.scalar or args.categorical or args.multi or args.chat:
+            argparser.error('Given a prompt file, the mode and --chat come from the file; omit these options.')
+        print(PromptTemplate.from_file(args.file))
+        return
+    if not (args.comparative or args.scalar or args.categorical):
+        argparser.error('Give a mode (--scalar, --comparative or --categorical), or an existing prompt file to render.')
 
     mode = 'comparative' if args.comparative else 'scalar' if args.scalar else 'categorical'
     if args.multi and mode != 'categorical':

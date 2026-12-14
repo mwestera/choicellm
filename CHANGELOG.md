@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.3
+
+- `choicellm-template my_prompt.yaml` shows the prompt as the model sees it (examples filled in, `{}` for the item).
+- Without an input file and with nothing piped to stdin, `choicellm` warns and asks for items to be typed (it used
+  to wait silently).
+- The version is set only in `src/choicellm/__init__.py`; `pyproject.toml` reads it from there.
+
 ## 0.4.2
 
 - having unused few-shot examples in the prompt.yaml file no longer gives an error.

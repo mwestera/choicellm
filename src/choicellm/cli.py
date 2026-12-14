@@ -207,6 +207,9 @@ def main(argv=None):
         if not hasattr(template, 'select'):   # (only if the kind of prompt file wasn't known when parsing args)
             raise SystemExit('--categories-subset needs a multi-label prompt set (mode: categorical, exclusive: false).')
         template = template.select([c.strip() for c in args.categories_subset.split(',')])
+    if args.file is sys.stdin and sys.stdin.isatty():
+        logging.warning('WARNING: No input file given, and nothing piped to stdin.')
+        print('Type items, one per line; end with Ctrl+D (Ctrl+Z, Enter on Windows):', file=sys.stderr, flush=True)
     inputs, is_multicolumn = read_inputs(args.file, args.csv, args.newlines)
 
     _warn_about_mismatches(args, template, is_multicolumn)

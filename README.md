@@ -80,6 +80,8 @@ Alternative modes are `--comparative` and `--categorical` (see below for some ex
 
 When modifying a prompt, the parts in curly braces, like `{scale}`, will be replaced by the program, according to the information you provide. You may also omit such parts (by removing `{scale}`), for instance if you think they are unnecessary or you manually include the information in the prompt.
 
+To check how the model will see your (modified) prompt, with the examples filled in and `{}` where the item goes: `choicellm-template my_first_prompt.yaml`.
+
 The generated templates start with some explanatory comments. Templates are YAML (JSON files are read too). To convert an older `.json` prompt to YAML, or to combine several scalar `.json` prompts, one per category, into a single multi-label prompt set (see below): `choicellm-json-to-yaml old.json > new.yaml`, or `choicellm-json-to-yaml advice.json interest.json ... > prompt_set.yaml`.
 
 ## Basic usage
