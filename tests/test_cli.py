@@ -13,24 +13,32 @@ def test_probs_iter_falls_back_to_probs_for_simple_backends():
 
 import csv  # noqa: E402
 import json  # noqa: E402
+import re  # noqa: E402
 import zlib  # noqa: E402
 
 import pytest  # noqa: E402
 
 from choicellm import cli, templates  # noqa: E402
+from choicellm.backends import ItemTooLarge  # noqa: E402
 
 
 class FakeBackend:
-    """Deterministic probabilities from the prompt text; optionally 'crashes' after `fail_after` items."""
+    """Deterministic probabilities from the prompt text; optionally 'crashes' after `fail_after` items. Prompts
+    containing `too_large` run out of memory."""
+    too_large = None
 
-    def __init__(self, labels, fail_after=None):
-        self.labels, self.fail_after, self.n = labels, fail_after, 0
+    def __init__(self, labels, fail_after=None, skip_oom=False):
+        self.labels, self.fail_after, self.skip_oom, self.n = labels, fail_after, skip_oom, 0
 
     def probs(self, prompt, labels=None):
         if self.fail_after is not None and self.n >= self.fail_after:
             raise KeyboardInterrupt('simulated crash')
         self.n += 1
         text = prompt if isinstance(prompt, str) else prompt[-1]['content']
+        if self.too_large and re.search(self.too_large, text):
+            if self.skip_oom:
+                return None
+            raise ItemTooLarge('Out of memory (simulated).')
         weights = [1 + zlib.crc32(f'{text}|{label}'.encode()) % 100 for label in (labels or self.labels)]
         return [w / sum(weights) for w in weights]
 
@@ -42,7 +50,7 @@ def setup(tmp_path, monkeypatch):
         template = getattr(templates, f'TEMPLATE_{mode.upper()}')
         prompt_file = tmp_path / f'prompt.{prompt_format}'
         prompt_file.write_text(templates.template_yaml(template) if prompt_format == 'yaml' else json.dumps(template))
-        monkeypatch.setattr(cli, 'make_backend', lambda model, labels, **kw: FakeBackend(labels, fail_after))
+        monkeypatch.setattr(cli, 'make_backend', lambda model, labels, **kw: FakeBackend(labels, fail_after, kw['skip_oom']))
         cli.main([str(tmp_path / 'items.txt'), '--prompt', str(prompt_file),
                   '-o', str(tmp_path / 'out.csv'), *(['--seed', '1'] if mode == 'comparative' else []), *extra])
         with open(tmp_path / 'out.csv', newline='') as f:
@@ -263,3 +271,18 @@ def test_cli_with_examples_csv_and_resume_after_changing_it(setup, monkeypatch):
         f.write('joy,,,1,\n')
     with pytest.raises(SystemExit, match='prompt_sha256'):
         run('--resume')
+
+
+@pytest.mark.parametrize('mode', ['scalar', 'categorical', 'comparative', 'categorical_multi'])
+def test_item_too_large_stops_the_run_and_resume_with_skip_oom_leaves_its_row_empty(setup, mode, monkeypatch, caplog):
+    monkeypatch.setattr(FakeBackend, 'too_large', r'\bword3\b')
+    extra = ['--n-comparisons', '3'] if mode == 'comparative' else []
+    with pytest.raises(SystemExit, match='--resume --skip-oom'):
+        setup(mode, *extra)
+    rows = setup(mode, *extra, '--resume', '--skip-oom')
+    assert rows == setup(mode, *extra, '--skip-oom')
+    empty = [r for r in rows if r.get('target') == 'word3' or 'word3' in r.get('choices', '').split(';')]
+    assert empty and 'Skipped item' in caplog.text
+    result_columns = [c for c in rows[0] if c not in ('target_id', 'comparison_id', 'position', 'target', 'choices')]
+    assert all(r[c] == '' for r in empty for c in result_columns)
+    assert all(r[c] != '' for r in rows if r not in empty for c in result_columns)

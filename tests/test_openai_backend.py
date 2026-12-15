@@ -343,3 +343,33 @@ def test_cached_prompt_tokens_are_counted():
     b.client = ns(completions=Recorder(response))
     b.probs("Rating: ")
     assert (b.stats()["prompt_tokens"], b.stats()["prompt_tokens_cached"]) == (100, 90)
+
+
+def _bad_request(message):
+    from openai import BadRequestError
+    error = BadRequestError.__new__(BadRequestError)   # (see above)
+    Exception.__init__(error, message)
+    return error
+
+
+class _RefusingLongPrompts(Recorder):
+    def create(self, **kw):
+        self.calls.append(kw)
+        if len(kw['prompt']) > 20:
+            raise _bad_request("Error code: 400 - {'error': {'code': 400, 'message': 'the request exceeds the "
+                               "available context size, try increasing it', 'type': 'exceed_context_size_error'}}")
+        return self.responses.pop(0)
+
+
+@pytest.mark.parametrize('skip_oom', [False, True])
+def test_prompt_too_long_for_the_server_stops_or_is_skipped_without_lowering_top_logprobs(skip_oom):
+    from choicellm.backends.base import ItemTooLarge
+    b = _local(skip_oom=skip_oom)
+    b.client = ns(completions=_RefusingLongPrompts(_fake_completion([("1", -0.1)])))
+    if skip_oom:
+        assert b.probs("Rating: " * 4) is None and b.stats()['skipped_too_long'] == 1
+    else:
+        with pytest.raises(ItemTooLarge):
+            b.probs("Rating: " * 4)
+    assert b.top_logprobs == 1000
+    assert b.probs("Rating: ")[0] > 0.5

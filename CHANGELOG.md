@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Local models: a batch that runs out of GPU memory is split in halves and retried (no reload needed), and batches
+  that size are split from then on. An item that doesn't fit even on its own stops the run, unless `--skip-oom`: then
+  its row gets empty results, with a warning (`choicellm-aggregate` ignores such rows). So after such a stop:
+  `--resume --skip-oom`. On servers, `--skip-oom` likewise skips prompts longer than the server's context.
+- Servers: a prompt too long for the server no longer makes choicellm lower the number of top logprobs it asks for,
+  for the rest of the run.
+
 ## 0.4.3
 
 - `choicellm-template my_prompt.yaml` shows the prompt as the model sees it (examples filled in, `{}` for the item).

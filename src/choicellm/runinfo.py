@@ -35,6 +35,7 @@ def settings(args) -> dict:
         'dtype': args.dtype,
         'batch_size': args.batch_size,
         'check': args.check,
+        'skip_oom': args.skip_oom,
         'prompt': args.prompt.name,
         'prompt_sha256': _sha256(*_prompt_files(args.prompt.name)),
         'input': input_name,

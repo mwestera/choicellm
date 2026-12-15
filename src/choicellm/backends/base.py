@@ -22,6 +22,11 @@ class Backend(Protocol):
         ...
 
 
+class ItemTooLarge(RuntimeError):
+    """An item that can't be scored even on its own: out of memory (local), or longer than the server's context.
+    With `skip_oom`, backends return None for it instead."""
+
+
 RETRY_SECONDS = 900   # how long to keep retrying while a server is unreachable (e.g. being restarted)
 
 

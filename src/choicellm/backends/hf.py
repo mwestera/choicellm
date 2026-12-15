@@ -1,14 +1,16 @@
 """Local Huggingface transformers backend (requires the 'local' extra: torch + transformers)."""
 import copy
 import functools
+import gc
 import itertools
 import logging
-from typing import Iterable, Iterator
+from typing import Iterable, Iterator, Optional
 
 import torch
 import transformers
 
-from .base import describe_step, label_logprobs, label_prefixes, log_item, needs_space, plan_label_tokens, softmax
+from .base import (ItemTooLarge, describe_step, label_logprobs, label_prefixes, log_item, needs_space, plan_label_tokens,
+                   softmax)
 
 DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'
 
@@ -27,6 +29,10 @@ class TransformersBackend:
     Prompts are processed in batches (`probs_batch`): all the sequences needed for a batch of items --
     including the extra label prefixes of multi-token labels -- go through the model `batch_size` at a
     time, left-padded, on top of the KV cache of the prompt start that all items share.
+
+    Out of memory: a batch is split in halves (recursively), and batches at least that size (sequences x length) are
+    split from then on. A sequence that doesn't fit even alone raises ItemTooLarge, or with `skip_oom` gives None.
+    (After a PyTorch OOM error the model is fine; only the failed pass's tensors must be released.)
     """
 
     CONTEXT_CHARS = 200   # how much of the prompt's tail to use when anticipating the label tokenization
@@ -34,10 +40,11 @@ class TransformersBackend:
     SORT_WINDOW_BATCHES = 16   # batches per category sorted by length together (trial data: 2.8x -> 1.2x padding)
 
     def __init__(self, model_name, labels, prompt_start_for_cache=None, dtype=None, batch_size=8,
-                 prompt_starts_for_cache=None):
+                 prompt_starts_for_cache=None, skip_oom=False):
         self.tokenizer = transformers.AutoTokenizer.from_pretrained(model_name, clean_up_tokenization_spaces=False)
         self.labels = [l.strip() for l in labels]
         self.batch_size = batch_size
+        self.skip_oom = skip_oom
         self.model = load_causal_lm(model_name, dtype=dtype)
         self.model.eval()
         self.pad_id = self.tokenizer.pad_token_id if self.tokenizer.pad_token_id is not None else 0
@@ -47,9 +54,12 @@ class TransformersBackend:
         self._last_plan = None
         self._reported_cache_misses = set()
         self.n_forward_passes = self.n_sequences = 0
+        self.oom_tokens = float('inf')   # the smallest batch size (sequences x length) that ran out of memory
+        self.n_oom = self.n_skipped = 0
 
     def stats(self) -> dict:
-        return {'forward_passes': self.n_forward_passes, 'sequences': self.n_sequences, 'batch_size': self.batch_size}
+        return {'forward_passes': self.n_forward_passes, 'sequences': self.n_sequences, 'batch_size': self.batch_size,
+                'out_of_memory': self.n_oom, 'skipped_oom': self.n_skipped}
 
     def encode(self, text: str) -> list[int]:
         return self.tokenizer.encode(text, add_special_tokens=False)
@@ -67,8 +77,9 @@ class TransformersBackend:
             prompts, labels = zip(*batch)
             yield from self.probs_batch(prompts, labels)
 
-    def probs_batch(self, prompts, labels_per_prompt=None) -> list[list[float]]:
-        """Label probabilities per prompt; labels per prompt (None: the backend's labels)."""
+    def probs_batch(self, prompts, labels_per_prompt=None) -> list[Optional[list[float]]]:
+        """Label probabilities per prompt; labels per prompt (None: the backend's labels). None for a prompt skipped
+        for lack of memory (skip_oom)."""
         labels_per_prompt = labels_per_prompt or [None] * len(prompts)
         # 1. For each prompt: its token ids, and which label tokens to score after it.
         plans, n_suffix = [], []
@@ -95,8 +106,9 @@ class TransformersBackend:
         chunks = [list(group) for _, group in itertools.groupby(sequences, key=self._best_cache)]
         chunks = [group[i:i + self.batch_size] for group in chunks for i in range(0, len(group), self.batch_size)]
         for chunk in chunks:
-            logits = self.last_logits([list(s) for s in chunk])
-            for seq, row in zip(chunk, logits):
+            for seq, row in zip(chunk, self._logits_splitting_on_oom(chunk)):
+                if row is None:   # out of memory even alone (skip_oom)
+                    continue
                 logprobs = torch.log_softmax(row.float(), dim=-1)
                 candidates = sorted(needed[seq])
                 next_logprobs[seq] = dict(zip(candidates, logprobs[candidates].tolist()))
@@ -107,13 +119,47 @@ class TransformersBackend:
         # 4. Combine into label probabilities per prompt.
         results = []
         for prompt, (ids, labels_tokenized), n_appended in zip(prompts, plans, n_suffix):
+            prefixes = [p for p, _, _ in label_prefixes(tuple(tuple(t) for t in labels_tokenized))]
+            if any(ids + p not in next_logprobs for p in prefixes):
+                self.n_skipped += 1
+                results.append(None)
+                continue
             results.append(softmax(label_logprobs(
                 labels_tokenized, lambda prefix, _, ids=ids: next_logprobs[ids + tuple(prefix)])))
             if logging_steps:
-                prefixes = [p for p, _, _ in label_prefixes(tuple(tuple(t) for t in labels_tokenized))]
                 log_item(prompt, [describe_step(next_top[ids + p], ''.join(map(self.piece, ids[len(ids) - n_appended:] + p)))
                                   for p in prefixes])
         return results
+
+    def _logits_splitting_on_oom(self, chunk: list[tuple]) -> list:
+        """Next-token logits after each sequence (see last_logits), splitting the batch in halves when memory runs out.
+        None for a sequence that doesn't fit even alone (with skip_oom; else ItemTooLarge)."""
+        n_tokens = len(chunk) * max(map(len, chunk))
+        if len(chunk) > 1 and n_tokens >= self.oom_tokens:   # known to be too much: split right away
+            return self._split(chunk)
+        try:
+            return list(self.last_logits([list(s) for s in chunk]))
+        except Exception as e:
+            if not is_out_of_memory(e):
+                raise
+            error = f'{type(e).__name__}: {str(e).splitlines()[0] if str(e) else ""}'
+        # Retry only out here: inside `except`, the traceback still references the failed pass's tensors.
+        free_memory()
+        self.n_oom += 1
+        if len(chunk) > 1:
+            if n_tokens < self.oom_tokens:
+                logging.warning(f'WARNING: Out of memory on a batch of {len(chunk)} sequences of up to '
+                                f'{max(map(len, chunk))} tokens; splitting it, and batches this size from now on.')
+            self.oom_tokens = min(self.oom_tokens, n_tokens)
+            return self._split(chunk)
+        if not self.skip_oom:
+            raise ItemTooLarge(f'Out of memory even for a single sequence of {n_tokens} tokens ({error}).')
+        logging.info(f'Out of memory even for a single sequence of {n_tokens} tokens: skipping its item.')
+        return [None]
+
+    def _split(self, chunk):
+        half = (len(chunk) + 1) // 2
+        return self._logits_splitting_on_oom(chunk[:half]) + self._logits_splitting_on_oom(chunk[half:])
 
     @functools.lru_cache(maxsize=65536)
     def _best_cache(self, sequence: tuple) -> int:
@@ -179,6 +225,22 @@ class TransformersBackend:
                 appended = ''.join(map(self.piece, suffix))
                 message += f', after appending {appended!r} to the prompt'
             logging.info(message + '.')
+
+
+def is_out_of_memory(e: Exception) -> bool:
+    """A (recoverable) PyTorch out-of-memory error: CUDA/ROCm, or the RuntimeErrors of MPS and the CPU allocator."""
+    if isinstance(e, getattr(torch, 'OutOfMemoryError', torch.cuda.OutOfMemoryError)):
+        return True
+    message = str(e).lower()
+    return isinstance(e, RuntimeError) and ('out of memory' in message or "can't allocate memory" in message)
+
+
+def free_memory():
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    elif getattr(torch, 'mps', None) and torch.backends.mps.is_available():
+        torch.mps.empty_cache()
 
 
 def render(tokenizer, prompt) -> tuple[str, list[int]]:

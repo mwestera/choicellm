@@ -116,3 +116,48 @@ def test_probs_iter_batches_similar_lengths_across_items_in_order(make_backend):
     assert all(max(lengths) - min(lengths) <= 2 for lengths in batches), batches
     single = [b.probs(p) for p in prompts]
     assert max(abs(x - y) for os, ss in zip(out, single) for x, y in zip(os, ss)) < 1e-5
+
+
+def _max_difference(a, b):
+    return max(abs(x - y) for xs, ys in zip(a, b) for x, y in zip(xs, ys))
+
+
+def _oom_when(b, too_large):
+    """Make last_logits raise a (simulated) GPU out-of-memory error when too_large(sequences)."""
+    import torch
+    attempts, last_logits = [], b.last_logits
+
+    def failing(sequences):
+        attempts.append(len(sequences))
+        if too_large(sequences):
+            raise torch.OutOfMemoryError("CUDA out of memory. Tried to allocate 2.00 GiB")
+        return last_logits(sequences)
+    b.last_logits = failing
+    return attempts
+
+
+def test_out_of_memory_splits_batches_and_remembers_the_size(make_backend, caplog):
+    b = make_backend(["-1", "0", "1"], cache_start=START)
+    b.batch_size = 8
+    expected = b.probs_batch(PROMPTS)
+    attempts = _oom_when(b, lambda seqs: len(seqs) > 2)
+    assert _max_difference(b.probs_batch(PROMPTS), expected) < 1e-5
+    assert "Out of memory on a batch of" in caplog.text and b.n_oom == 2   # 8 -> 4 -> 2
+    attempts.clear()
+    assert _max_difference(b.probs_batch(PROMPTS), expected) < 1e-5
+    assert max(attempts) <= 2 and b.n_oom == 2   # split right away now
+    del b.last_logits
+
+
+def test_item_out_of_memory_even_alone_stops_or_is_skipped(make_backend):
+    from choicellm.backends.base import ItemTooLarge
+    b = make_backend(["1", "2", "3"], cache_start=START)
+    longest = max(len(b.encode(p)) for p in PROMPTS)
+    _oom_when(b, lambda seqs: max(map(len, seqs)) >= longest)
+    with pytest.raises(ItemTooLarge):
+        b.probs_batch(PROMPTS)
+    b.skip_oom = True
+    out = b.probs_batch(PROMPTS)
+    assert out[1] is None and all(abs(sum(p) - 1) < 1e-6 for i, p in enumerate(out) if i != 1)
+    assert b.stats()['skipped_oom'] == 1
+    del b.last_logits

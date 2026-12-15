@@ -31,7 +31,11 @@ def _row(item, values: dict) -> dict:
     return {**start, **(item.fields or {}), **values}
 
 
+# Probabilities None: an item skipped (out of memory, --skip-oom). Its row has the same columns, empty.
+
 def scalar_row(item, probs, scale) -> dict:
+    if probs is None:
+        return _row(item, dict.fromkeys(['pred', 'prob', 'rating', 'probs']))
     max_index = _argmax(probs)
     probs = _round(probs)
     return _row(item, {
@@ -46,13 +50,15 @@ def multilabel_row(item, probs_per_category: dict, scale) -> dict:
     """One row per item: a rating per category (as in scalar_row), then the probabilities per category."""
     values = {}
     for category, probs in probs_per_category.items():
-        values[category] = round(sum(p * n for p, n in zip(probs, scale)), N_DECIMALS)
+        values[category] = None if probs is None else round(sum(p * n for p, n in zip(probs, scale)), N_DECIMALS)
     for category, probs in probs_per_category.items():
-        values[f'{category}_probs'] = join(_round(probs))
+        values[f'{category}_probs'] = None if probs is None else join(_round(probs))
     return _row(item, values)
 
 
 def categorical_row(item, probs, category_names) -> dict:
+    if probs is None:
+        return _row(item, dict.fromkeys(['pred', 'prob', 'probs']))
     max_index = _argmax(probs)
     probs = _round(probs)
     return _row(item, {
@@ -63,8 +69,6 @@ def categorical_row(item, probs, category_names) -> dict:
 
 
 def comparative_row(item, probs) -> dict:
-    max_index = _argmax(probs)
-    probs = _round(probs)
     row = {}
     if item.target_id is not None:
         row['target_id'] = item.target_id
@@ -75,6 +79,10 @@ def comparative_row(item, probs) -> dict:
     if item.target is not None:
         row['target'] = item.target
     row['choices'] = join(item.choices)
+    if probs is None:
+        return {**row, **dict.fromkeys(['pred'] + (['prob'] if item.position is not None else []) + ['probs'])}
+    max_index = _argmax(probs)
+    probs = _round(probs)
     row['pred'] = item.choices[max_index]
     if item.position is not None:
         row['prob'] = probs[item.position]

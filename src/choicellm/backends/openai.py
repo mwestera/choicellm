@@ -16,7 +16,7 @@ from typing import Iterable, Iterator, Optional
 import openai
 from openai import BadRequestError, OpenAI
 
-from .base import (LOGPROB_MISSING, Counter, _warn_once, describe_step, label_logprobs, log_item, needs_space,
+from .base import (LOGPROB_MISSING, Counter, ItemTooLarge, _warn_once, describe_step, label_logprobs, log_item, needs_space,
                    plan_label_tokens, retries, softmax, with_retries)
 from .dispatch import Dispatcher
 from .tokenizers import llamacpp_slots, make_tokenizer
@@ -58,10 +58,11 @@ class OpenAICompatibleBackend:
     CACHE_KEYS_PER_CONCURRENT_REQUEST = 4
 
     def __init__(self, model_name, labels, base_url=None, api_key=None, tokenizer_name=None, batch_size=None,
-                 check=False, prompt_starts_for_cache=None):
+                 check=False, prompt_starts_for_cache=None, skip_oom=False):
         self.model_name = model_name
         self.labels = [l.strip() for l in labels]
         self.self_hosted = bool(base_url)
+        self.skip_oom = skip_oom
         self.use_logit_bias = not self.self_hosted
         self.top_logprobs = self.TOP_LOGPROBS_SELF_HOSTED if base_url else self.TOP_LOGPROBS_FALLBACKS[0]
         api_key = api_key or os.environ.get('OPENAI_API_KEY') or ('no-key-required' if base_url else None)
@@ -85,6 +86,7 @@ class OpenAICompatibleBackend:
                                      check=check and self.self_hosted, tolerance=self.CONCURRENCY_TOLERANCE)
         self._last_plan = None
         self.n_requests, self.n_prompt_tokens, self.n_cached_tokens = Counter(), Counter(), Counter()
+        self.n_skipped = Counter()
 
         self.prompt_starts = [start for start in prompt_starts_for_cache or [] if start]
         pin = os.environ.get('CHOICELLM_PIN_SLOTS', '') not in ('', '0') and len(self.prompt_starts) > 1
@@ -101,7 +103,7 @@ class OpenAICompatibleBackend:
                 'slots_pinned': self._slot_groups is not None,
                 'prompt_tokens': self.n_prompt_tokens.value, 'prompt_tokens_cached': self.n_cached_tokens.value,
                 'spot_checks': self.dispatcher.n_spot_checks, 'fallbacks_to_sequential': self.dispatcher.n_fallbacks,
-                'retries': retries.value}
+                'retries': retries.value, 'skipped_too_long': self.n_skipped.value}
 
     SERVER_WAIT_SECONDS = 120
 
@@ -128,10 +130,21 @@ class OpenAICompatibleBackend:
     def probs_batch(self, prompts, labels=None) -> list[list[float]]:
         return list(self.probs_iter((prompt, labels) for prompt in prompts))
 
-    def probs(self, prompt, labels=None) -> list[float]:
+    def probs(self, prompt, labels=None) -> Optional[list[float]]:
+        """The label probabilities; None if the prompt exceeds the server's context and skip_oom."""
         labels = [l.strip() for l in labels] if labels else self.labels
         steps = []   # a description of each request, for the log
-        logprobs = self._label_logprobs(prompt, labels, steps)
+        try:
+            logprobs = self._label_logprobs(prompt, labels, steps)
+        except BadRequestError as e:
+            if not _exceeds_context(e):
+                raise
+            if not self.skip_oom:
+                raise ItemTooLarge(f'The prompt is too long for the server ({e}). (llama.cpp divides its context '
+                                   f'--ctx-size over its slots --parallel.)') from e
+            logging.info(f'Prompt too long for the server, skipping its item ({e}).')
+            self.n_skipped.increment()
+            return None
         if all(lp <= LOGPROB_MISSING for lp in logprobs):
             logging.warning(f'WARNING: None of the labels {labels} occur among the top {self.top_logprobs} tokens; '
                             'returning a uniform distribution. Check the prompt format.')
@@ -273,10 +286,17 @@ class OpenAICompatibleBackend:
                                     retriable=_RETRIABLE)
             except BadRequestError as e:
                 smaller = [n for n in self.TOP_LOGPROBS_FALLBACKS if n < self.top_logprobs]
-                if not smaller:
+                if not smaller or 'logprobs' not in str(e).lower():   # (e.g. a prompt too long: not our concern here)
                     raise
                 logging.info(f'Server refused {self.top_logprobs} top logprobs ({e}); trying {smaller[0]}.')
                 self.top_logprobs = smaller[0]
+
+
+def _exceeds_context(e: BadRequestError) -> bool:
+    """Whether the server refused a prompt as too long: llama.cpp ('exceeds the available context size'), vLLM
+    and OpenAI ('maximum context length', 'context_length_exceeded')."""
+    message = f'{getattr(e, "code", "")} {e}'.lower()
+    return 'context' in message and ('exceed' in message or 'maximum' in message)
 
 
 def slot_groups(n_starts: int, n_slots: int) -> Optional[list[list[int]]]:

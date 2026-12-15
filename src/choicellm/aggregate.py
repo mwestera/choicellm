@@ -31,8 +31,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 def read_rows(file) -> list[dict]:
     """Parse a comparative-results CSV into row dicts with typed prob/probs fields."""
-    rows = []
+    rows, n_skipped = [], 0
     for row in csv.DictReader(file):
+        if not row['probs']:   # skipped (out of memory, --skip-oom)
+            n_skipped += 1
+            continue
         rows.append({
             'target_id': int(row['target_id']),
             'comparison_id': int(row['comparison_id']),
@@ -40,6 +43,8 @@ def read_rows(file) -> list[dict]:
             'prob': float(row['prob']),
             'probs': tuple(float(s) for s in row['probs'].split(';')),
         })
+    if n_skipped:
+        logging.warning(f'WARNING: Ignoring {n_skipped} rows without results (skipped items).')
     return rows
 
 

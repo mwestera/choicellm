@@ -9,7 +9,7 @@ import sys
 import urllib.parse
 
 from . import results, runinfo, sampling
-from .backends import make_backend, probs_iter
+from .backends import ItemTooLarge, make_backend, probs_iter
 from .inputs import read_inputs
 from .progress import Progress
 from .templates import SPECIAL_FIELDS, PromptTemplate, parse as parse_prompt_file, prompt_kind
@@ -65,6 +65,11 @@ def build_parser(kind=None) -> argparse.ArgumentParser:
                          help='Only check a self-hosted server: score the first N requests (default 150) concurrently '
                               'and one at a time without prompt cache, and report whether they match (exit status 1 '
                               'if not). Nothing is written. Worth doing once per server setup (flags, slots, build).')
+    backend.add_argument('--skip-oom', dest='skip_oom', action='store_true',
+                         help='Skip items that run out of memory even on their own (local models; batches that run '
+                              'out are split and retried anyway), or exceed the server\'s context: their rows get '
+                              'empty results, with a warning. Without it, the run stops there (continue with '
+                              '--resume --skip-oom).')
     backend.add_argument('--dtype', help='Torch dtype for local models, e.g. "float32", "bfloat16", "auto" (the model\'s own). '
                               'Default: transformers\' default ("auto" since transformers 5; float32 before).')
 
@@ -215,7 +220,7 @@ def main(argv=None):
     inputs, is_multicolumn = read_inputs(args.file, args.csv, args.newlines, template.input_fields,
                                          SPECIAL_FIELDS + template.file_fields)
 
-    _warn_about_mismatches(args, template, is_multicolumn)
+    _warn_about_mismatches(args, template)
 
     backend = make_backend(
         args.model,
@@ -227,6 +232,7 @@ def main(argv=None):
         dtype=args.dtype,
         batch_size=args.batch_size,
         check=args.check,
+        skip_oom=args.skip_oom and not args.check_server,
     )
 
     items = itertools.islice(_items_for(template, inputs, is_multicolumn, args, rng), n_done, None)
@@ -245,16 +251,27 @@ def main(argv=None):
     finished = False
     try:
         for item, probs_per_query in _score(items, template, backend):
+            if any(probs is None for probs in probs_per_query):
+                logging.warning(f'WARNING: Skipped item {n_done + 1} ({_describe(item)}): too large even on its own '
+                                f'(out of memory, or longer than the server\'s context); its row has empty results.')
             writer.writerow(template.row(item, probs_per_query))
             output.flush()   # so that an interrupted run can be resumed from here
             n_done += 1
             progress.update()
         finished = True
+    except ItemTooLarge as e:
+        how = 'continue with --resume --skip-oom' if args.output else 'run again with --skip-oom'
+        raise SystemExit(f'Stopped at item {n_done + 1}: {e}\nTo skip such items (with empty results), {how}.') from e
     finally:
         print(progress.summary(stopped=not finished), file=sys.stderr, flush=True)
         if args.output:
             output.close()
             runinfo.finish(args.output, info, n_done, progress.stats(), backend)
+
+
+def _describe(item, max_chars=60) -> str:
+    text = str(next((x for x in (item.target, item.choices, item.fields) if x is not None), ''))
+    return repr(text if len(text) <= max_chars else text[:max_chars] + '...')
 
 
 def _count_items(args, template, is_multicolumn):
@@ -311,9 +328,7 @@ def _items_for(template, inputs, is_multicolumn, args, rng):
     )
 
 
-def _warn_about_mismatches(args, template, is_multicolumn):
-    if is_multicolumn and template.mode != 'comparative':
-        raise ValueError("Input .csv has multiple columns, which is only valid for 'comparative' mode.")
+def _warn_about_mismatches(args, template):
     if not args.openai and 'gpt' in args.model.lower():
         logging.warning('WARNING: If you meant a model on the OpenAI API, add --openai.')
     if 'instruct' in args.model.lower() and not template.is_chat:

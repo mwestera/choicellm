@@ -115,4 +115,6 @@ _END = object()
 
 
 def max_difference(results_a, results_b) -> float:
-    return max(abs(a - b) for xs, ys in zip(results_a, results_b) for a, b in zip(xs, ys))
+    """Over results that are not None (skipped items)."""
+    return max((abs(a - b) for xs, ys in zip(results_a, results_b) if xs is not None and ys is not None
+                for a, b in zip(xs, ys)), default=0.0)
