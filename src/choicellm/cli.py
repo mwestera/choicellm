@@ -24,10 +24,11 @@ def build_parser(kind=None) -> argparse.ArgumentParser:
         description='Rate items on a scale, compare them, or classify them, using LLM choice probabilities.',
     )
     p.add_argument('file', nargs='?', type=argparse.FileType('r'), default=sys.stdin,
-                   help='Plaintext file with one item per line. See --csv / --newlines for other formats. '
-                        'For comparative mode, a --csv file may also have n_choices columns of predetermined choices. '
-                        'If the prompt_format uses fields other than {item}, like {title}, the input is a CSV file '
-                        'with a header row naming these columns.')
+                   help='Items, as CSV: one column, with or without an "item" header; or, if the prompt_format '
+                        'uses other fields like {title}, with a header naming them (other columns are copied to the '
+                        'output). Comparative mode: or headerless, with n_choices columns of predetermined choices. '
+                        'Or JSONL (if the first line is a JSON object): keys as in a CSV header. For plain text, '
+                        'see --input-lines.')
     p.add_argument('--prompt', required=True, type=argparse.FileType('r'),
                    help='Prompt template file, YAML (create one with choicellm-template and adapt it). '
                         'The template also sets the mode: scalar, comparative or categorical.')
@@ -74,10 +75,10 @@ def build_parser(kind=None) -> argparse.ArgumentParser:
                               'Default: transformers\' default ("auto" since transformers 5; float32 before).')
 
     fmt = p.add_argument_group('input format').add_mutually_exclusive_group()
-    fmt.add_argument('--csv', action='store_true',
-                     help='Input is CSV (one column, or n_choices columns for predetermined comparative choices).')
-    fmt.add_argument('--newlines', action='store_true',
-                     help='Turn literal "\\n" in the input file into real newlines.')
+    fmt.add_argument('--input-lines', dest='input_lines', action='store_true',
+                     help='Input is plain text, one item per line (instead of CSV/JSONL), e.g. items with commas or '
+                          'quotes that are not CSV-quoted.')
+    fmt.add_argument('--csv', action='store_true', help=argparse.SUPPRESS)   # (deprecated: CSV even if JSONL-like)
 
     for group_kind, (title, description, add_options) in KIND_SPECIFIC_OPTIONS.items():
         if kind in (None, group_kind):
@@ -115,7 +116,7 @@ def _add_multi_label_options(add):
 
 # Options for some kinds of prompt file only: kind -> (group title, description, function adding them)
 KIND_SPECIFIC_OPTIONS = {
-    'comparative': ('comparative mode', 'For comparisons that are not predetermined in a --csv input.',
+    'comparative': ('comparative mode', 'For comparisons that are not predetermined in a CSV input.',
                     _add_comparative_options),
     'multi-label': ('multi-label prompt sets', 'Categorical prompt sets with exclusive: false.',
                     _add_multi_label_options),
@@ -186,6 +187,9 @@ def main(argv=None):
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING, format='%(message)s')
     for noisy in ('httpx', 'httpcore', 'openai', 'huggingface_hub'):
         logging.getLogger(noisy).setLevel(logging.WARNING)
+    if args.csv:
+        logging.warning('Note: --csv is not needed: input is read as CSV by default (--csv only prevents reading '
+                        'it as JSONL if its first line is a JSON object).')
 
     if args.check_server and not args.base_url:
         raise SystemExit('--check-server is for self-hosted servers (--base-url).')
@@ -217,8 +221,7 @@ def main(argv=None):
     if args.file is sys.stdin and sys.stdin.isatty():
         logging.warning('WARNING: No input file given, and nothing piped to stdin.')
         print('Type items, one per line; end with Ctrl+D (Ctrl+Z, Enter on Windows):', file=sys.stderr, flush=True)
-    inputs, is_multicolumn = read_inputs(args.file, args.csv, args.newlines, template.input_fields,
-                                         SPECIAL_FIELDS + template.file_fields)
+    inputs, is_multicolumn = _read_inputs(args.file, args, template, special=SPECIAL_FIELDS + template.file_fields)
 
     _warn_about_mismatches(args, template)
 
@@ -280,10 +283,15 @@ def _count_items(args, template, is_multicolumn):
     if not name or not os.path.isfile(name):
         return None
     with open(name, newline='') as f:
-        n = sum(1 for _ in read_inputs(f, args.csv, args.newlines, template.input_fields)[0])
+        n = sum(1 for _ in _read_inputs(f, args, template)[0])
     if template.mode == 'comparative' and not is_multicolumn:
         n *= args.n_comparisons * (template.n_choices if args.all_positions else 1)
     return n
+
+
+def _read_inputs(file, args, template, special=()):
+    return read_inputs(file, args.input_lines, args.csv, template.input_fields, special,
+                       n_choices=template.n_choices if template.mode == 'comparative' else None)
 
 
 def _score(items, template, backend):
@@ -315,10 +323,7 @@ def _items_for(template, inputs, is_multicolumn, args, rng):
         return sampling.multicolumn_items(inputs)
 
     if args.compare_to:
-        compare_to, compare_multicolumn = read_inputs(args.compare_to, args.csv, args.newlines)
-        if compare_multicolumn:
-            raise ValueError('The --compare-to file must not contain multiple .csv columns.')
-        compare_to = list(compare_to)
+        compare_to = list(read_inputs(args.compare_to, args.input_lines, args.csv)[0])
     else:
         inputs = compare_to = list(inputs)
 

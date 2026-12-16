@@ -8,7 +8,7 @@ import os
 from . import __version__
 
 # Settings that must not change when resuming (they determine which items there are, and how they're scored).
-RESUME_SETTINGS = ('model', 'prompt_sha256', 'categories_subset', 'input', 'input_bytes', 'csv', 'newlines', 'compare_to',
+RESUME_SETTINGS = ('model', 'prompt_sha256', 'categories_subset', 'input', 'input_bytes', 'input_lines', 'csv', 'compare_to',
                    'n_comparisons', 'all_positions', 'compare_deterministic')
 
 
@@ -40,8 +40,8 @@ def settings(args) -> dict:
         'prompt_sha256': _sha256(*_prompt_files(args.prompt.name)),
         'input': input_name,
         'input_bytes': os.path.getsize(input_name) if os.path.isfile(input_name) else None,
+        'input_lines': args.input_lines,
         'csv': args.csv,
-        'newlines': args.newlines,
         **comparative,
         **multi_label,
     }
@@ -58,6 +58,8 @@ def read(output: str) -> dict:
 def check_resumable(previous: dict, args) -> int:
     """The previous run's seed, after checking that the settings that matter haven't changed."""
     before, now = previous['settings'], settings(args)
+    if 'input_lines' not in before:   # (choicellm <= 0.4.3: plain text unless --csv)
+        before = {**before, 'input_lines': not before.get('csv')}
     unused = {k: v for k, v in before.items() if k not in now and v not in (None, False)}
     if unused:
         logging.warning('WARNING: Settings of the interrupted run that are not used (anymore), so ignored: '

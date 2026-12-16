@@ -45,8 +45,8 @@ class FakeBackend:
 
 @pytest.fixture
 def setup(tmp_path, monkeypatch):
-    def run(mode, *extra, fail_after=None, words=20, prompt_format='yaml'):
-        (tmp_path / 'items.txt').write_text('\n'.join(f'word{i}' for i in range(words)) + '\n')
+    def run(mode, *extra, fail_after=None, words=20, prompt_format='yaml', items=None):
+        (tmp_path / 'items.txt').write_text(items or '\n'.join(f'word{i}' for i in range(words)) + '\n')
         template = getattr(templates, f'TEMPLATE_{mode.upper()}')
         prompt_file = tmp_path / f'prompt.{prompt_format}'
         prompt_file.write_text(templates.template_yaml(template) if prompt_format == 'yaml' else json.dumps(template))
@@ -286,3 +286,25 @@ def test_item_too_large_stops_the_run_and_resume_with_skip_oom_leaves_its_row_em
     result_columns = [c for c in rows[0] if c not in ('target_id', 'comparison_id', 'position', 'target', 'choices')]
     assert all(r[c] == '' for r in empty for c in result_columns)
     assert all(r[c] != '' for r in rows if r not in empty for c in result_columns)
+
+
+def test_input_formats(setup, caplog):
+    assert len(setup('scalar', '--csv')) == 20
+    assert '--csv is not needed' in caplog.text
+    plain = 'a, b\n"c"d\n'
+    with pytest.raises(ValueError, match='--input-lines'):
+        setup('scalar', items=plain)
+    assert [row['target'] for row in setup('scalar', '--input-lines', items=plain)] == ['a, b', '"c"d']
+    rows = setup('scalar', items='{"item": "a, b", "id": 7}\n{"item": "c", "id": 8}\n')
+    assert [(row['id'], row['item']) for row in rows] == [('7', 'a, b'), ('8', 'c')]
+
+
+def test_resuming_a_run_from_before_input_lines(setup):
+    setup('scalar')
+    meta_path = setup.path / 'out.csv.meta.json'
+    meta = json.loads(meta_path.read_text())
+    del meta['settings']['input_lines']   # (as written by choicellm <= 0.4.3, without --csv: plain text)
+    meta_path.write_text(json.dumps(meta))
+    with pytest.raises(SystemExit, match='input_lines'):
+        setup('scalar', '--resume')
+    setup('scalar', '--resume', '--input-lines')

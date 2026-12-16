@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Input is CSV by default (no `--csv` needed): one column, with or without an `item` header (a first line `item`
+  is now a header), or with a header for prompts with columns. Invalid CSV, or rows with an unexpected number of
+  columns, stop with an error. For plain text, one item per line: `--input-lines` (resuming an earlier plain-text
+  run needs it). Blank lines in CSV are skipped. `--newlines` is gone.
+- JSONL input (detected from the first line being a JSON object): keys as in a CSV header.
 - Local models: a batch that runs out of GPU memory is split in halves and retried (no reload needed), and batches
   that size are split from then on. An item that doesn't fit even on its own stops the run, unless `--skip-oom`: then
   its row gets empty results, with a warning (`choicellm-aggregate` ignores such rows). So after such a stop:
