@@ -18,7 +18,7 @@ import zlib  # noqa: E402
 
 import pytest  # noqa: E402
 
-from choicellm import cli, templates  # noqa: E402
+from choicellm import cli, compare, templates  # noqa: E402
 from choicellm.backends import ItemTooLarge  # noqa: E402
 
 
@@ -46,17 +46,30 @@ class FakeBackend:
 @pytest.fixture
 def setup(tmp_path, monkeypatch):
     def run(mode, *extra, fail_after=None, words=20, prompt_format='yaml', items=None):
-        (tmp_path / 'items.txt').write_text(items or '\n'.join(f'word{i}' for i in range(words)) + '\n')
+        if items is None:
+            items = '\n'.join(f'word{i}' for i in range(words)) + '\n'
+            if mode == 'multiple_choice':   # (3 comparisons per word)
+                items = sample_comparisons(tmp_path, items, '--n-comparisons', '3')
+        (tmp_path / 'items.txt').write_text(items)
         template = getattr(templates, f'TEMPLATE_{mode.upper()}')
         prompt_file = tmp_path / f'prompt.{prompt_format}'
         prompt_file.write_text(templates.template_yaml(template) if prompt_format == 'yaml' else json.dumps(template))
         monkeypatch.setattr(cli, 'make_backend', lambda model, labels, **kw: FakeBackend(labels, fail_after, kw['skip_oom']))
         cli.main([str(tmp_path / 'items.txt'), '--prompt', str(prompt_file),
-                  '-o', str(tmp_path / 'out.csv'), *(['--seed', '1'] if mode == 'comparative' else []), *extra])
+                  '-o', str(tmp_path / 'out.csv'), *extra])
         with open(tmp_path / 'out.csv', newline='') as f:
             return list(csv.DictReader(f))
     run.path = tmp_path
     return run
+
+
+def sample_comparisons(tmp_path, items, *options):
+    import io
+    (tmp_path / 'words.txt').write_text(items)
+    out = io.StringIO()
+    compare.sample(compare.build_parser().parse_args(
+        ['sample', str(tmp_path / 'words.txt'), '--n-choices', '4', '--seed', '1', *options]), out)
+    return out.getvalue()
 
 
 @pytest.mark.parametrize('mode', ['scalar', 'categorical'])
@@ -70,12 +83,40 @@ def test_cli_writes_one_row_per_item(setup, mode):
     assert session['items'] == 20 and session['seconds'] >= 0 and 'items_per_second' in session
 
 
-def test_cli_comparative(setup):
-    rows = setup('comparative', '--n-comparisons', '3')
-    assert len(rows) == 20 * 3 and set(rows[0]) >= {'target_id', 'comparison_id', 'choices', 'prob'}
+def test_cli_multiple_choice(setup):
+    rows = setup('multiple_choice')
+    assert len(rows) == 20 * 3
+    assert list(rows[0]) == ['target_id', 'comparison_id', 'position', 'target', 'option1', 'option2', 'option3',
+                             'option4', 'pred', 'probs']
+    assert all(r['pred'] in [r[f'option{i}'] for i in range(1, 5)] for r in rows)
 
 
-@pytest.mark.parametrize('mode,extra', [('scalar', []), ('comparative', ['--n-comparisons', '3'])])
+def test_compare_sample_then_choicellm_then_aggregate(setup, capsys):
+    setup('multiple_choice')
+    compare.main(['aggregate', str(setup.path / 'out.csv'), '--scale', '1,5'])
+    scores = list(csv.DictReader(capsys.readouterr().out.splitlines()))
+    assert [r['target'] for r in scores] == [f'word{i}' for i in range(20)]
+    assert all(1 <= float(r['rating']) <= 5 for r in scores)
+
+
+def test_cli_multiple_choice_headerless_and_with_a_question_column(setup, monkeypatch):
+    rows = setup('multiple_choice', items='a,b,c,d\ne,"f, g",h,i\n')
+    assert [list(r.values())[:4] for r in rows] == [['a', 'b', 'c', 'd'], ['e', 'f, g', 'h', 'i']]
+    assert list(rows[0])[4:] == ['pred', 'probs']
+    seen = []
+    original = FakeBackend.probs
+    monkeypatch.setattr(FakeBackend, 'probs', lambda self, prompt, labels=None: seen.append(prompt) or
+                        original(self, prompt, labels))
+    examples = [dict(e, question='Most concrete?') for e in templates.TEMPLATE_MULTIPLE_CHOICE['examples']]
+    monkeypatch.setitem(templates.TEMPLATE_MULTIPLE_CHOICE, 'examples', examples)
+    monkeypatch.setitem(templates.TEMPLATE_MULTIPLE_CHOICE, 'prompt_format', '{question}\n{choices}\nAnswer:')
+    rows = setup('multiple_choice', items='id,question,option1,option2,option3,option4\n7,Q?,a,b,c,d\n')
+    assert list(rows[0]) == ['id', 'question', 'option1', 'option2', 'option3', 'option4', 'pred', 'probs']
+    assert seen[-1].endswith('Most concrete?\nA. signature\nB. frangipane\nC. hope\nD. simulation\nAnswer: B\n\n'
+                             'Q?\nA. a\nB. b\nC. c\nD. d\nAnswer:')
+
+
+@pytest.mark.parametrize('mode,extra', [('scalar', []), ('multiple_choice', [])])
 def test_resume_gives_the_same_output_as_an_uninterrupted_run(setup, mode, extra):
     complete = setup(mode, *extra)
     with pytest.raises(KeyboardInterrupt):
@@ -90,11 +131,9 @@ def test_resume_gives_the_same_output_as_an_uninterrupted_run(setup, mode, extra
 
 
 def test_resume_refuses_changed_settings(setup):
-    setup('comparative', '--n-comparisons', '2')
-    with pytest.raises(SystemExit, match='seed'):
-        setup('comparative', '--n-comparisons', '2', '--resume', '--seed', '2')
-    with pytest.raises(SystemExit, match='n_comparisons'):
-        setup('comparative', '--n-comparisons', '3', '--resume')
+    setup('scalar')
+    with pytest.raises(SystemExit, match='model'):
+        setup('scalar', '--resume', '--model', 'other')
 
 
 def test_resume_of_a_run_whose_meta_has_comparative_settings_in_another_mode(setup, caplog):
@@ -107,33 +146,28 @@ def test_resume_of_a_run_whose_meta_has_comparative_settings_in_another_mode(set
     assert 'not used (anymore), so ignored: n_comparisons=100, seed=123' in caplog.text
 
 
-def test_comparative_options_are_refused_and_hidden_for_other_modes(setup, capsys):
+def test_multi_label_options_are_hidden_for_other_modes(setup, capsys):
     setup('scalar')   # writes the files
-    prompt = str(setup.path / 'prompt.yaml')
     with pytest.raises(SystemExit):
-        cli.parse_args(['--prompt', prompt, '--n-comparisons', '3'])
-    assert 'only for comparative prompts' in capsys.readouterr().err
-    with pytest.raises(SystemExit):
-        cli.parse_args(['--prompt', prompt, '--help'])
-    assert '--n-comparisons' not in capsys.readouterr().out
+        cli.parse_args(['--prompt', str(setup.path / 'prompt.yaml'), '--help'])
+    assert '--categories-subset' not in capsys.readouterr().out
     with pytest.raises(SystemExit):
         cli.parse_args(['--help'])
-    assert 'comparative prompts only' in capsys.readouterr().out
+    assert 'multi-label prompts only' in capsys.readouterr().out
 
 
 def test_categories_subset_only_for_multi_label_prompt_sets(setup, capsys):
     setup('categorical')   # writes the files
     with pytest.raises(SystemExit):
-        cli.parse_args(['--prompt', str(setup.path / 'prompt.yaml'), '--categories-subset', 'animal', '--seed', '1'])
-    err = capsys.readouterr().err
-    assert '--categories-subset: only for multi-label prompts' in err and '--seed: only for comparative prompts' in err
+        cli.parse_args(['--prompt', str(setup.path / 'prompt.yaml'), '--categories-subset', 'animal'])
+    assert '--categories-subset: only for multi-label prompts' in capsys.readouterr().err
     setup('categorical_multi', '--categories-subset', 'animal')
     meta = json.loads((setup.path / 'out.csv.meta.json').read_text())
     assert meta['settings']['categories_subset'] == 'animal' and 'n_comparisons' not in meta['settings']
 
 
 
-def test_cli_comparative_with_options_as_labels(setup, monkeypatch):
+def test_cli_multiple_choice_with_options_as_labels(setup, monkeypatch):
     seen = []
     original = FakeBackend.probs
 
@@ -142,9 +176,9 @@ def test_cli_comparative_with_options_as_labels(setup, monkeypatch):
         return original(self, prompt, labels)
 
     monkeypatch.setattr(FakeBackend, 'probs', spy)
-    monkeypatch.setitem(templates.TEMPLATE_COMPARATIVE, 'labels', 'options')
-    rows = setup('comparative', '--n-comparisons', '2')
-    assert all(labels == row['choices'].split(';') for labels, row in zip(seen, rows))
+    monkeypatch.setitem(templates.TEMPLATE_MULTIPLE_CHOICE, 'labels', 'options')
+    rows = setup('multiple_choice')
+    assert all(labels == [row[f'option{i}'] for i in range(1, 5)] for labels, row in zip(seen, rows))
 
 
 def test_progress_line_and_summary(monkeypatch):
@@ -162,12 +196,11 @@ def test_progress_line_and_summary(monkeypatch):
     assert p.stats()['items'] == 200 and p.stats()['items_per_second'] == 0.5
 
 
-def test_count_items_for_comparative(setup):
-    setup('comparative', '--n-comparisons', '3')   # writes the input and prompt files
-    args = cli.build_parser().parse_args([str(setup.path / 'items.txt'), '--prompt', str(setup.path / 'prompt.yaml'),
-                                          '--n-comparisons', '3', '--all-positions'])
-    template = templates.PromptTemplate.from_dict(templates.TEMPLATE_COMPARATIVE)
-    assert cli._count_items(args, template, False) == 20 * 3 * 4
+def test_count_items_for_multiple_choice(setup):
+    setup('multiple_choice')   # writes the input and prompt files
+    args = cli.build_parser().parse_args([str(setup.path / 'items.txt'), '--prompt', str(setup.path / 'prompt.yaml')])
+    template = templates.PromptTemplate.from_dict(templates.TEMPLATE_MULTIPLE_CHOICE)
+    assert cli._count_items(args, template) == 20 * 3
 
 
 def test_cli_multilabel_writes_one_row_per_item_with_all_categories(setup):
@@ -194,10 +227,9 @@ def test_cli_multilabel_selected_categories(setup):
         setup('scalar', '--categories-subset', 'animal')
 
 
-@pytest.mark.parametrize('mode', ['scalar', 'categorical', 'comparative', 'categorical_multi'])
+@pytest.mark.parametrize('mode', ['scalar', 'categorical', 'multiple_choice', 'categorical_multi'])
 def test_cli_json_and_yaml_prompt_files_give_the_same_output(setup, mode):
-    extra = ['--n-comparisons', '3'] if mode == 'comparative' else []
-    assert setup(mode, *extra, prompt_format='json') == setup(mode, *extra, prompt_format='yaml')
+    assert setup(mode, prompt_format='json') == setup(mode, prompt_format='yaml')
 
 @pytest.mark.parametrize('url', ['http://localhost:8080', 'http://localhost:8080/', 'localhost:8080/v1'])
 def test_base_url_without_path_or_scheme_is_refused(url, capsys):
@@ -273,17 +305,17 @@ def test_cli_with_examples_csv_and_resume_after_changing_it(setup, monkeypatch):
         run('--resume')
 
 
-@pytest.mark.parametrize('mode', ['scalar', 'categorical', 'comparative', 'categorical_multi'])
+@pytest.mark.parametrize('mode', ['scalar', 'categorical', 'multiple_choice', 'categorical_multi'])
 def test_item_too_large_stops_the_run_and_resume_with_skip_oom_leaves_its_row_empty(setup, mode, monkeypatch, caplog):
     monkeypatch.setattr(FakeBackend, 'too_large', r'\bword3\b')
-    extra = ['--n-comparisons', '3'] if mode == 'comparative' else []
     with pytest.raises(SystemExit, match='--resume --skip-oom'):
-        setup(mode, *extra)
-    rows = setup(mode, *extra, '--resume', '--skip-oom')
-    assert rows == setup(mode, *extra, '--skip-oom')
-    empty = [r for r in rows if r.get('target') == 'word3' or 'word3' in r.get('choices', '').split(';')]
+        setup(mode)
+    rows = setup(mode, '--resume', '--skip-oom')
+    assert rows == setup(mode, '--skip-oom')
+    empty = [r for r in rows if 'word3' in [v for k, v in r.items() if k == 'target' or k.startswith('option')]]
     assert empty and 'Skipped item' in caplog.text
-    result_columns = [c for c in rows[0] if c not in ('target_id', 'comparison_id', 'position', 'target', 'choices')]
+    result_columns = [c for c in rows[0] if c not in ('target_id', 'comparison_id', 'position', 'target')
+                      and not c.startswith('option')]
     assert all(r[c] == '' for r in empty for c in result_columns)
     assert all(r[c] != '' for r in rows if r not in empty for c in result_columns)
 

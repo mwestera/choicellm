@@ -25,10 +25,14 @@ def _row(item, values: dict) -> dict:
     start = {'target_id': item.target_id}
     if item.fields is None:
         start['target'] = item.target
-    clash = [k for k in (item.fields or {}) if k in start or k in values]
+    _check_clash(item.fields or {}, {**start, **values})
+    return {**start, **(item.fields or {}), **values}
+
+
+def _check_clash(fields: dict, values: dict):
+    clash = [k for k in fields if k in values]
     if clash:
         raise ValueError(f'Input columns {clash} have the same names as output columns; please rename them.')
-    return {**start, **(item.fields or {}), **values}
 
 
 # Probabilities None: an item skipped (out of memory, --skip-oom). Its row has the same columns, empty.
@@ -68,26 +72,14 @@ def categorical_row(item, probs, category_names) -> dict:
     })
 
 
-def comparative_row(item, probs) -> dict:
-    row = {}
-    if item.target_id is not None:
-        row['target_id'] = item.target_id
-    if item.comparison_id is not None:
-        row['comparison_id'] = item.comparison_id
-    if item.position is not None:
-        row['position'] = item.position
-    if item.target is not None:
-        row['target'] = item.target
-    row['choices'] = join(item.choices)
+def multiple_choice_row(item, probs) -> dict:
+    """The input columns (option1..optionN, and any others), then the chosen option and all probabilities."""
     if probs is None:
-        return {**row, **dict.fromkeys(['pred'] + (['prob'] if item.position is not None else []) + ['probs'])}
-    max_index = _argmax(probs)
-    probs = _round(probs)
-    row['pred'] = item.choices[max_index]
-    if item.position is not None:
-        row['prob'] = probs[item.position]
-    row['probs'] = join(probs)
-    return row
+        values = dict.fromkeys(['pred', 'probs'])
+    else:
+        values = {'pred': item.choices[_argmax(probs)], 'probs': join(_round(probs))}
+    _check_clash(item.fields, values)
+    return {**item.fields, **values}
 
 
 class CsvWriter(csv.DictWriter):

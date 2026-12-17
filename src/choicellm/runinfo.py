@@ -8,8 +8,7 @@ import os
 from . import __version__
 
 # Settings that must not change when resuming (they determine which items there are, and how they're scored).
-RESUME_SETTINGS = ('model', 'prompt_sha256', 'categories_subset', 'input', 'input_bytes', 'input_lines', 'csv', 'compare_to',
-                   'n_comparisons', 'all_positions', 'compare_deterministic')
+RESUME_SETTINGS = ('model', 'prompt_sha256', 'categories_subset', 'input', 'input_bytes', 'input_lines', 'csv')
 
 
 def path_for(output: str) -> str:
@@ -19,13 +18,6 @@ def path_for(output: str) -> str:
 def settings(args) -> dict:
     """The command-line settings that matter for the results."""
     input_name = getattr(args.file, 'name', '<stdin>')
-    comparative = {   # (only for these kinds of prompt file, see cli.parse_args)
-        'compare_to': getattr(args.compare_to, 'name', None),
-        'n_comparisons': args.n_comparisons,
-        'all_positions': args.all_positions,
-        'compare_deterministic': args.compare_deterministic,
-        'seed': args.seed,
-    } if hasattr(args, 'n_comparisons') else {}
     multi_label = {'categories_subset': args.categories_subset} if hasattr(args, 'categories_subset') else {}
     return {
         'model': args.model,
@@ -42,7 +34,6 @@ def settings(args) -> dict:
         'input_bytes': os.path.getsize(input_name) if os.path.isfile(input_name) else None,
         'input_lines': args.input_lines,
         'csv': args.csv,
-        **comparative,
         **multi_label,
     }
 
@@ -52,11 +43,11 @@ def read(output: str) -> dict:
         with open(path_for(output)) as f:
             return json.load(f)
     except FileNotFoundError:
-        raise SystemExit(f'Cannot resume: {path_for(output)} not found (it records the settings and seed).')
+        raise SystemExit(f'Cannot resume: {path_for(output)} not found (it records the settings).')
 
 
-def check_resumable(previous: dict, args) -> int:
-    """The previous run's seed, after checking that the settings that matter haven't changed."""
+def check_resumable(previous: dict, args):
+    """Check that the settings that matter haven't changed."""
     before, now = previous['settings'], settings(args)
     if 'input_lines' not in before:   # (choicellm <= 0.4.3: plain text unless --csv)
         before = {**before, 'input_lines': not before.get('csv')}
@@ -68,9 +59,6 @@ def check_resumable(previous: dict, args) -> int:
     if changed:
         raise SystemExit('Cannot resume: settings differ from the interrupted run: '
                          + ', '.join(f'{k} ({before.get(k)!r} -> {now.get(k)!r})' for k in changed))
-    if getattr(args, 'seed', None) is not None and args.seed != before.get('seed'):
-        raise SystemExit(f'Cannot resume with a different --seed (the interrupted run used {before.get("seed")}).')
-    return before.get('seed')
 
 
 def start(args, template, backend, previous=None) -> dict:

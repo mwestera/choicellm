@@ -4,7 +4,6 @@ import collections
 import itertools
 import logging
 import os
-import random
 import sys
 import urllib.parse
 
@@ -21,17 +20,18 @@ def build_parser(kind=None) -> argparse.ArgumentParser:
     """The parser for a kind of prompt file (see _prompt_kind); None (unknown): all options."""
     p = argparse.ArgumentParser(
         'choicellm',
-        description='Rate items on a scale, compare them, or classify them, using LLM choice probabilities.',
+        description='Rate items on a scale, classify them, or have the model choose among options, using LLM choice '
+                    'probabilities.',
     )
     p.add_argument('file', nargs='?', type=argparse.FileType('r'), default=sys.stdin,
                    help='Items, as CSV: one column, with or without an "item" header; or, if the prompt_format '
                         'uses other fields like {title}, with a header naming them (other columns are copied to the '
-                        'output). Comparative mode: or headerless, with n_choices columns of predetermined choices. '
-                        'Or JSONL (if the first line is a JSON object): keys as in a CSV header. For plain text, '
-                        'see --input-lines.')
+                        'output). Multiple-choice: the options as columns option1..optionN (or headerless, just '
+                        'these N columns). Or JSONL (if the first line is a JSON object): keys as in a CSV header '
+                        '(multiple-choice: the options as a list under "options"). For plain text, see --input-lines.')
     p.add_argument('--prompt', required=True, type=argparse.FileType('r'),
                    help='Prompt template file, YAML (create one with choicellm-template and adapt it). '
-                        'The template also sets the mode: scalar, comparative or categorical.')
+                        'The template also sets the mode: scalar, categorical or multiple-choice.')
     p.add_argument('--model',
                    help='A local huggingface model, or a model served over an OpenAI-compatible API (add --openai '
                         f'or --base-url in that case). Default: the --base-url server\'s model, else {DEFAULT_MODEL}.')
@@ -39,7 +39,7 @@ def build_parser(kind=None) -> argparse.ArgumentParser:
                                           'it, as <output>.meta.json.')
     p.add_argument('--resume', action='store_true',
                    help='Continue an interrupted run: skip the items already in --output, append the rest '
-                        '(same settings and seed, from <output>.meta.json).')
+                        '(same settings, from <output>.meta.json).')
     p.add_argument('-v', '--verbose', action='store_true', help='Show info logging (device, prompt, per-item output).')
 
     backend = p.add_argument_group('backend selection')
@@ -97,17 +97,6 @@ def _adder(container, kind, hidden=False):
     return add
 
 
-def _add_comparative_options(add):
-    add('--compare-to', dest='compare_to', type=argparse.FileType('r'),
-        help='File of items to compare against (default: the input items themselves).')
-    add('--compare-deterministic', dest='compare_deterministic', action='store_true',
-        help='Reuse the seed for every item, so each item gets the same set of comparisons.')
-    add('--n-comparisons', dest='n_comparisons', type=int, default=100, help='Comparisons per item.')
-    add('--all-positions', dest='all_positions', action='store_true',
-        help='Average over all positions of the target item among the choices.')
-    add('--seed', type=int, default=None, help='Random seed for comparison sampling (default: random).')
-
-
 def _add_multi_label_options(add):
     add('--categories-subset', dest='categories_subset',
         help='Run only these categories (comma-separated), e.g. to spread categories over machines. Output columns '
@@ -116,8 +105,6 @@ def _add_multi_label_options(add):
 
 # Options for some kinds of prompt file only: kind -> (group title, description, function adding them)
 KIND_SPECIFIC_OPTIONS = {
-    'comparative': ('comparative mode', 'For comparisons that are not predetermined in a CSV input.',
-                    _add_comparative_options),
     'multi-label': ('multi-label prompt sets', 'Categorical prompt sets with exclusive: false.',
                     _add_multi_label_options),
 }
@@ -200,20 +187,11 @@ def main(argv=None):
         if not args.output:
             raise SystemExit('--resume needs --output.')
         previous_run = runinfo.read(args.output)
-        seed = runinfo.check_resumable(previous_run, args)
-        if hasattr(args, 'seed'):
-            args.seed = seed
+        runinfo.check_resumable(previous_run, args)
         n_done = results.count_rows(args.output)
         logging.warning(f'Resuming: {n_done} items already done.')
 
-    rng = random.Random()
-    if hasattr(args, 'seed'):   # (comparative: for sampling the comparisons and the order of the examples)
-        if args.seed is None:
-            args.seed = rng.randint(0, 99999)
-        rng.seed(args.seed)
-        logging.info(f'seed = {args.seed}')
-
-    template = PromptTemplate.from_file(args.prompt, rng=rng)
+    template = PromptTemplate.from_file(args.prompt)
     if getattr(args, 'categories_subset', None):
         if not hasattr(template, 'select'):   # (only if the kind of prompt file wasn't known when parsing args)
             raise SystemExit('--categories-subset needs a multi-label prompt set (mode: categorical, exclusive: false).')
@@ -221,7 +199,7 @@ def main(argv=None):
     if args.file is sys.stdin and sys.stdin.isatty():
         logging.warning('WARNING: No input file given, and nothing piped to stdin.')
         print('Type items, one per line; end with Ctrl+D (Ctrl+Z, Enter on Windows):', file=sys.stderr, flush=True)
-    inputs, is_multicolumn = _read_inputs(args.file, args, template, special=SPECIAL_FIELDS + template.file_fields)
+    inputs = _read_inputs(args.file, args, template, special=SPECIAL_FIELDS + template.file_fields)
 
     _warn_about_mismatches(args, template)
 
@@ -238,7 +216,7 @@ def main(argv=None):
         skip_oom=args.skip_oom and not args.check_server,
     )
 
-    items = itertools.islice(_items_for(template, inputs, is_multicolumn, args, rng), n_done, None)
+    items = itertools.islice(_items_for(template, inputs), n_done, None)
     logging.info(f'-------\n{template}\n-------')
 
     if args.check_server:
@@ -247,7 +225,7 @@ def main(argv=None):
         raise SystemExit(0 if check_server(backend, list(queries)) else 1)
 
     info = runinfo.start(args, template, backend, previous_run)
-    progress = Progress(total=_count_items(args, template, is_multicolumn), already_done=n_done)
+    progress = Progress(total=_count_items(args, template), already_done=n_done)
     output = open(args.output, 'a' if args.resume else 'w', newline='') if args.output else sys.stdout
     header_written = args.resume and os.path.getsize(args.output) > 0
     writer = results.CsvWriter(output, write_header=not header_written)
@@ -277,21 +255,18 @@ def _describe(item, max_chars=60) -> str:
     return repr(text if len(text) <= max_chars else text[:max_chars] + '...')
 
 
-def _count_items(args, template, is_multicolumn):
+def _count_items(args, template):
     """The number of items to score, if the input is a regular file (for the progress line); else None."""
     name = getattr(args.file, 'name', None)
     if not name or not os.path.isfile(name):
         return None
     with open(name, newline='') as f:
-        n = sum(1 for _ in _read_inputs(f, args, template)[0])
-    if template.mode == 'comparative' and not is_multicolumn:
-        n *= args.n_comparisons * (template.n_choices if args.all_positions else 1)
-    return n
+        return sum(1 for _ in _read_inputs(f, args, template))
 
 
 def _read_inputs(file, args, template, special=()):
     return read_inputs(file, args.input_lines, args.csv, template.input_fields, special,
-                       n_choices=template.n_choices if template.mode == 'comparative' else None)
+                       n_options=template.n_choices if template.mode == 'multiple-choice' else None)
 
 
 def _score(items, template, backend):
@@ -313,24 +288,10 @@ def _score(items, template, backend):
             collected = []
 
 
-def _items_for(template, inputs, is_multicolumn, args, rng):
-    if template.mode != 'comparative':
-        return sampling.basic_items(inputs)
-
-    if is_multicolumn:
-        if args.compare_to:
-            logging.warning('WARNING: --compare-to is ignored, because the input file is multi-column csv.')
-        return sampling.multicolumn_items(inputs)
-
-    if args.compare_to:
-        compare_to = list(read_inputs(args.compare_to, args.input_lines, args.csv)[0])
-    else:
-        inputs = compare_to = list(inputs)
-
-    return sampling.comparison_items(
-        inputs, compare_to, template.n_choices, args.n_comparisons, args.all_positions, rng,
-        seed_per_item=args.seed if args.compare_deterministic else None,
-    )
+def _items_for(template, inputs):
+    if template.mode == 'multiple-choice':
+        return sampling.multiple_choice_items(inputs, template.n_choices)
+    return sampling.basic_items(inputs)
 
 
 def _warn_about_mismatches(args, template):

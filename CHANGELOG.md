@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Comparative mode is now `multiple-choice` (`mode: comparative` still accepted; `choicellm-template
+  --multiple-choice`): options that differ per item, as input columns `option1..optionN` (or a headerless CSV with
+  just these; JSONL: a list under `"options"`). Other input columns are copied to the output, and the
+  `prompt_format` and examples may use them, e.g. `{question}`. Output: the input columns, `pred`, `probs` (no
+  `choices`, `prob`).
+- Sampling comparisons moved out of `choicellm`, into `choicellm-compare sample` (writes the comparisons as CSV,
+  the input for `choicellm`); `choicellm-compare aggregate` is `choicellm-aggregate` (which remains), taking the
+  target's probability from its `position`. Gone from `choicellm`: `--n-comparisons`, `--compare-to`,
+  `--compare-deterministic` (now `--deterministic`), `--all-positions`, `--seed`. An example's target beyond
+  `n_choices` is now moved deterministically (no seed).
 - Input is CSV by default (no `--csv` needed): one column, with or without an `item` header (a first line `item`
   is now a header), or with a header for prompts with columns. Invalid CSV, or rows with an unexpected number of
   columns, stop with an error. For plain text, one item per line: `--input-lines` (resuming an earlier plain-text

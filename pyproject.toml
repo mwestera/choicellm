@@ -29,6 +29,7 @@ test = ["pytest"]
 [project.scripts]
 choicellm = "choicellm.cli:main"
 choicellm-aggregate = "choicellm.aggregate:main"
+choicellm-compare = "choicellm.compare:main"
 choicellm-template = "choicellm.templates:main"
 choicellm-json-to-yaml = "choicellm.convert:main"
 

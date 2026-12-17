@@ -5,8 +5,8 @@
 This tool makes it easier to prompt an LLM for:
 
 - 'scalar' judgments (e.g., "On a scale from 1 to 7, how abstract is this word?", "How suggestive is this question?").
-- 'comparative' judgments (e.g., "Of these 4 words, which is the most emotional?")
 - 'categorical' judgments, i.e., to classify words, phrases or paragraphs into a number of fixed, predetermined categories (e.g., "What type of speech act is this utterance?").
+- 'multiple-choice' judgments, with options that differ per item (e.g., "Of these 4 words, which is the most emotional?"); for instance to compare each word to many random others, for a score per word.
 
 and to do so for a large amount of 'stimuli', and using different LLMs (both locally running LLMs, and models via the OpenAI API, if you have an `OPENAI_API_KEY`).
 
@@ -22,13 +22,13 @@ pip install "choicellm[openai]"     # models via an OpenAI-compatible API (OpenA
 pip install "choicellm[all]"        # everything
 ```
 
-Installation makes available the main program `choicellm`, and helper programs `choicellm-template` and `choicellm-aggregate`. (`choicellm-template` and `choicellm-aggregate` need no extras.)
+Installation makes available the main program `choicellm`, and helper programs `choicellm-template` and `choicellm-compare` (these need no extras).
 
 ### Running local models on a GPU (PyTorch build)
 
-For local (Huggingface transformers) models, `choicellm` uses your GPU automatically *if* PyTorch can see it. A common pitfall: `pip install` may pull a PyTorch build compiled for a newer CUDA than your NVIDIA driver supports, in which case PyTorch **silently falls back to CPU** (very slow) — no error, just slow runs. `choicellm` will print `Loading model on device: cpu` and a warning when this happens.
+For local (Huggingface transformers) models, `choicellm` uses your GPU automatically *if* PyTorch can see it. A common pitfall: `pip install` may pull a PyTorch build compiled for a newer CUDA than your NVIDIA driver supports, in which case PyTorch **silently falls back to CPU** (very slow). `choicellm` will print `Loading model on device: cpu` and a warning when this happens.
 
-To avoid it, install the PyTorch build that matches your system *before* (or after) installing `choicellm`, following the official selector at <https://pytorch.org/get-started/locally/>. Check the maximum CUDA version your driver supports with `nvidia-smi` (top-right), and pick a matching build. For example, for a driver supporting CUDA 12.x:
+To avoid it, install the PyTorch build that matches your system before (or after) installing `choicellm`, following the official selector at <https://pytorch.org/get-started/locally/>. Check the maximum CUDA version your driver supports with `nvidia-smi` (top-right), and pick a matching build. For example, for a driver supporting CUDA 12.x:
 
 ```bash
 pip install torch --index-url https://download.pytorch.org/whl/cu126
@@ -76,7 +76,7 @@ To generate an example prompt template (which you can then modify to suit your n
 choicellm-template --scalar > my_first_prompt.yaml
 ```
 
-Alternative modes are `--comparative` and `--categorical` (see below for some explanation, but you'll understand most from the generated prompt templates themselves). If you want to use an 'instruct' model, additionally specify `--chat`. (Note that the examples were written for a study on concreteness vs. abstractness; you can of course modify all of this.)
+Alternative modes are `--categorical` and `--multiple-choice` (see below for some explanation, but you'll understand most from the generated prompt templates themselves). If you want to use an 'instruct' model, additionally specify `--chat`. (Note that the examples were written for a study on concreteness vs. abstractness; you can of course modify all of this.)
 
 When modifying a prompt, the parts in curly braces, like `{scale}`, will be replaced by the program, according to the information you provide. You may also omit such parts (by removing `{scale}`), for instance if you think they are unnecessary or you manually include the information in the prompt. You can add your own top-level keys too, and use them as `{key}` in `system_prompt` and `prompt_format`, e.g. `intro: Below are replies to posts...` once, and `{intro}` in each category's `system_prompt` (it may contain fields itself, like `{scale}` or `{category}`). Literal braces are written `{{` and `}}`.
 
@@ -146,19 +146,13 @@ For llama.cpp on an AMD iGPU, the Vulkan build gave correct concurrent results w
 
 On the whole, while `choicellm` is probably not entirely model-agnostic in some unforeseen ways, it should work with Huggingface models and OpenAI-compatible APIs. Reasonable local options that fit in a 48GB GPU: `unsloth/llama-3-70b-bnb-4bit` or `unsloth/Llama-3.3-70B-Instruct-bnb-4bit`. Since the latter is an 'instruct' model, again make sure to use a prompt template generated with the `--chat` option. Quantized (e.g. bitsandbytes 4/8-bit) models are loaded via `device_map`; for unquantized models you can pick a smaller dtype with `--dtype` (e.g. `--dtype bfloat16`) to save memory.
 
-## A bit more info about the three 'modes': scalar, comparative, categorical
+## A bit more info about the three 'modes': scalar, categorical, multiple-choice
 
 First, `--scalar` prompts ask the LLM to give ratings on a numerical scale. The `results.csv` file contains the items, with additional columns `pred` (the model's choice), `prob` (the probability of this choice), `rating` (the average over the scale, weighted by the model's probabilities), and `probs` (the probabilities of all choices, separated by semicolons; they sum to 1.0).
 
 Labels may be any strings, also several tokens long (e.g. `10`, `-1`, or `very concrete`): a label's probability is the product of its tokens' probabilities, and a label that is a token-prefix of another (`1` vs `10`) only counts if the answer stops there. Whether a label follows the prompt with or without a space (`' 3'` vs `'3'`) is worked out from the tokenizer. To see how a tokenizer handles your labels, and how many forward passes or requests they take: `tests/runs/probe_tokenizers.py`.
 
 Next, `--categorical` prompts classify items into categories. By default (`exclusive: true`) the categories are mutually exclusive: one prompt lists them all, and the category probabilities sum to one. If the template has no `"labels"`, the model answers with the category names themselves (e.g. `abstract`); with `"labels": ["A", "B", "C"]`, with letters. For this mode, the `results.csv` file contains `pred` (the 'chosen' category), `prob` (its probability) and `probs` (probabilities for all categories, separated by semicolons).
-
-Third, `--comparative` prompts ask the model to compare each item to a large number of random other items, which can result in more reliable per-item scores (once aggregated over all comparisons). Applying `choicellm` to such a prompt comes with some additional options, see `choicellm --help` for that. With `"labels": "options"` in the template, the model answers with the option itself rather than a letter. (Publication with more explanation pending.) Note that, for a `--comparative` prompt, the `results.csv` file will not contain a single score per item, but rather a separate row for each of the many comparisons it did. The auxiliary command `choicellm-aggregate` may be used to aggregate these comparisons into a single score per item (in this case resulting in values on the scale 1,5):
-
-```bash
-choicellm-aggregate results.csv --scale 1,5 > results_aggregated.csv
-```
 
 With `exclusive: false`, the categories are **not** mutually exclusive (multi-label): each category gets its own prompt, rated on `scale`, and `results.csv` has one row per item with a rating (and probabilities) per category. All categories go in one YAML file, a *prompt set*: shared settings, per category its own `system_prompt`/`prompt_format` if needed, and the few-shot examples listed once, each with its target value (0-1) per category (categories not listed: 0) and optionally `include-in: [...]` or `exclude-from: [...]`:
 
@@ -178,3 +172,14 @@ examples:
 
 Generate an example with `choicellm-template --categorical --multi`, or see `examples/empathy/` (7 categories of empathy in replies to personal stories, with sample replies). Each category costs one prompt per item; to spread categories over machines, run `--categories-subset advice` on one and `--categories-subset interest` on another (the outputs share `target_id`).
 
+Third, `--multiple-choice` prompts (`mode: multiple-choice`; formerly `comparative`, still accepted) let the model choose among `n_choices` options that differ per item: each input row has its options, as CSV columns `option1`, `option2`, ... (or headerless, just these columns; in JSONL a list under `"options"`). The `prompt_format` shows them as `{choices}`, and may use other columns too, e.g. `{question}` (the few-shot examples then have a `question` too, next to `options` and `target_index`). With `"labels": "options"` in the template, the model answers with the option itself rather than a letter. `results.csv` has the input columns, `pred` (the chosen option) and `probs`.
+
+To score items by comparing each to many random others (which can give more reliable per-item scores; publication pending), sample the comparisons first, and aggregate the results into one score per item afterwards (here on the scale 1-5):
+
+```bash
+choicellm-compare sample items.txt --n-choices 4 --n-comparisons 100 > comparisons.csv
+choicellm comparisons.csv --prompt my_multiple_choice_prompt.yaml -o results.csv
+choicellm-compare aggregate results.csv --scale 1,5 > results_aggregated.csv
+```
+
+See `choicellm-compare sample --help` for options (`--all-positions`, `--compare-to`, `--seed`, ...). The sampled file records exactly which comparisons were made.

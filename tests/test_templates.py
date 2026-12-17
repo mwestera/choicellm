@@ -1,6 +1,4 @@
-import random
-
-from choicellm.templates import ComparativeTemplate, PromptTemplate, ScalarTemplate
+from choicellm.templates import MultipleChoiceTemplate, PromptTemplate, ScalarTemplate
 
 SCALAR = {
     "mode": "scalar", "chat": False,
@@ -33,18 +31,41 @@ def test_scalar_chat_builds_messages():
     assert t.prompt_start_for_cache == messages[:-1]
 
 
-def test_comparative_template_is_deterministic_and_formats_choices():
+def test_multiple_choice_template_formats_choices():
     data = {
-        "mode": "comparative", "chat": False,
+        "mode": "multiple-choice", "chat": False,
         "system_prompt": "Pick.", "prompt_format": "{choices}{label_hint}:",
         "n_choices": 2, "labels": ["A", "B"],
         "examples": [{"options": ["x", "y"], "target_index": 0}],
     }
-    t = PromptTemplate.from_dict(data, rng=random.Random(0))
-    assert isinstance(t, ComparativeTemplate)
+    t = PromptTemplate.from_dict(data)
+    assert isinstance(t, MultipleChoiceTemplate) and t.mode == 'multiple-choice'
     assert t.n_choices == 2
     out = t.format('foo', 'bar')
     assert 'A. foo' in out and 'B. bar' in out
+    assert PromptTemplate.from_dict(dict(data, mode='comparative')).format('foo', 'bar') == out   # (older name)
+
+
+def test_multiple_choice_target_beyond_n_choices_is_moved_deterministically():
+    data = {"mode": "multiple-choice", "chat": False, "system_prompt": "Pick.", "prompt_format": "{choices}{label_hint}:",
+            "n_choices": 2, "examples": [{"options": ["x", "y", "z"], "target_index": 2}]}
+    assert str(PromptTemplate.from_dict(data)).startswith('Pick.\n\nA. z\nB. y (choose from A/B): A')
+
+
+def test_multiple_choice_with_input_fields():
+    from choicellm.sampling import Item
+    data = {
+        "mode": "multiple-choice", "chat": False, "system_prompt": "Answer.",
+        "prompt_format": "{n}. {question}\n{choices}\nAnswer{label_hint}:", "n_choices": 2,
+        "examples": [{"question": "Bigger?", "options": ["ant", "cow"], "target_index": 1}],
+    }
+    t = PromptTemplate.from_dict(data)
+    assert t.input_fields == ['question']
+    item = Item(choices=['a', 'b'], fields={'option1': 'a', 'option2': 'b', 'question': 'First?'})
+    [(prompt, labels)] = t.queries(item)
+    assert prompt == 'Answer.\n\n1. Bigger?\nA. ant\nB. cow\nAnswer (choose from A/B): B\n\n' \
+                     '2. First?\nA. a\nB. b\nAnswer (choose from A/B):'
+    assert str(t).endswith('2. {question}\nA. {}\nB. {}\nAnswer (choose from A/B):')
 
 
 CATEGORICAL = {
@@ -71,14 +92,14 @@ def test_categorical_with_letter_labels():
     assert "A. concrete: tangible" in out and "Category (choose from A/B): A (concrete)" in out
 
 
-def test_comparative_with_options_as_labels():
+def test_multiple_choice_with_options_as_labels():
     from choicellm.sampling import Item
     data = {
-        "mode": "comparative", "chat": False, "labels": "options",
+        "mode": "multiple-choice", "chat": False, "labels": "options",
         "system_prompt": "Pick.", "prompt_format": "{choices}\nMost concrete{label_hint}:",
         "n_choices": 2, "examples": [{"options": ["hope", "spoon"], "target_index": 1}],
     }
-    t = PromptTemplate.from_dict(data, rng=random.Random(0))
+    t = PromptTemplate.from_dict(data)
     out = t.format('foo', 'bar')
     assert '- hope\n- spoon\nMost concrete: spoon' in out and '- foo\n- bar' in out
     assert t.labels_for(Item(choices=['foo', 'bar'])) == ['foo', 'bar']
@@ -175,14 +196,14 @@ def test_empathy_prompt_set_matches_the_original_files():
 
 
 def test_unused_prompt_keys_give_a_warning_and_are_ignored(caplog):
-    from choicellm.templates import PromptTemplate, TEMPLATE_SCALAR, TEMPLATE_COMPARATIVE, TEMPLATE_CATEGORICAL_MULTI
+    from choicellm.templates import PromptTemplate, TEMPLATE_SCALAR, TEMPLATE_MULTIPLE_CHOICE, TEMPLATE_CATEGORICAL_MULTI
     scalar = {**TEMPLATE_SCALAR, 'labels': ['a'], 'exclusive': False, '_comment': 'fine',
               'examples': [{**TEMPLATE_SCALAR['examples'][0], 'note': 'x'}]}
     PromptTemplate.from_dict(scalar)
     assert "Not used by a scalar prompt file, so ignored: 'labels', 'exclusive', examples[0].note." in caplog.text
     caplog.clear()
-    PromptTemplate.from_dict({**TEMPLATE_COMPARATIVE, 'scale': [1, 2]})   # (would otherwise be a TypeError)
-    assert "comparative prompt file, so ignored: 'scale'." in caplog.text
+    PromptTemplate.from_dict({**TEMPLATE_MULTIPLE_CHOICE, 'scale': [1, 2]})   # (would otherwise be a TypeError)
+    assert "multiple-choice prompt file, so ignored: 'scale'." in caplog.text
     caplog.clear()
     multi = {**TEMPLATE_CATEGORICAL_MULTI, 'labels': ['A', 'B']}
     multi['categories'] = {**multi['categories'], 'animal': {'description': 'an animal', 'promt_format': 'typo'}}

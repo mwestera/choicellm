@@ -1,20 +1,20 @@
-"""Turn raw inputs into the individual items to score. Pure; all randomness goes through an injected RNG."""
+"""Turn raw inputs into the individual items to score; and sample comparisons (for `choicellm-compare sample`).
+Pure; all randomness goes through an injected RNG."""
 import itertools
-import logging
 import random
 from dataclasses import dataclass
 from typing import Iterable, Iterator, Optional
 
+from .inputs import option_columns
+
 
 @dataclass
 class Item:
-    """One thing to score. For scalar/categorical only target is set (and fields, for an input with columns); for
-    comparative, choices/position are too."""
+    """One thing to score. For scalar/categorical, target is set (and fields, for an input with columns); for
+    multiple-choice, choices and fields (all columns, including option1..optionN)."""
     target_id: Optional[int] = None
     target: Optional[str] = None
     choices: Optional[list] = None
-    comparison_id: Optional[int] = None
-    position: Optional[int] = None
     fields: Optional[dict] = None   # all columns of an input with a header (target: its 'item' column, if any)
 
     @property
@@ -37,21 +37,22 @@ def basic_items(lines: Iterable) -> Iterator[Item]:
             yield Item(target_id=n, target=line)
 
 
-def multicolumn_items(rows: Iterable[list]) -> Iterator[Item]:
-    """Comparative with predetermined choices: each input row is one full set of choices."""
+def multiple_choice_items(rows: Iterable[dict], n_options: int) -> Iterator[Item]:
+    """Multiple-choice: each input row (a dict of columns) is one set of options, option1..optionN."""
+    names = option_columns(n_options)
     for row in rows:
-        yield Item(choices=list(row))
+        yield Item(choices=[row[name] for name in names], fields=row)
 
 
-def comparison_items(items: Iterable[str], compare_to: list, n_choices: int, n_comparisons: int,
-                     all_positions: bool, rng: random.Random, seed_per_item: Optional[int] = None) -> Iterator[Item]:
+def comparison_rows(items: Iterable[str], compare_to: list, n_choices: int, n_comparisons: int,
+                    all_positions: bool, rng: random.Random, seed_per_item: Optional[int] = None) -> Iterator[dict]:
     """
-    Comparative: for each item, sample `n_comparisons` sets of alternatives from `compare_to`, and place the
-    target item in a random position (or, with all_positions, every position) among each set of alternatives.
+    For each item, sample `n_comparisons` sets of alternatives from `compare_to`, and place the target item in a
+    random position (or, with all_positions, every position) among each set of alternatives. Rows: target_id,
+    comparison_id, position, target, option1..optionN.
     """
     n_alternatives = n_choices - 1
-    logging.info(f'Will do {n_comparisons * (n_choices if all_positions else 1)} comparisons per input line.')
-
+    names = option_columns(n_choices)
     for item_id, item in enumerate(items):
         if seed_per_item is not None:
             rng.seed(seed_per_item)
@@ -62,7 +63,8 @@ def comparison_items(items: Iterable[str], compare_to: list, n_choices: int, n_c
             positions = range(n_choices) if all_positions else [rng.randint(0, n_alternatives)]
             for pos in positions:
                 choices = alternatives[:pos] + [item] + alternatives[pos:]
-                yield Item(target_id=item_id, target=item, choices=choices, comparison_id=comp_id, position=pos)
+                yield {'target_id': item_id, 'comparison_id': comp_id, 'position': pos, 'target': item,
+                       **dict(zip(names, choices))}
 
 
 def sample_excluding(items: list, k: int, to_exclude, rng: random.Random) -> list:
@@ -76,8 +78,8 @@ def sample_excluding(items: list, k: int, to_exclude, rng: random.Random) -> lis
 
     if len(sample) < k:
         raise ValueError(
-            'Not enough comparison items for n_choices x n_comparisons comparisons per item. '
-            'Decrease n_choices or --n-comparisons, or provide a longer list to compare to (--compare-to).'
+            'Not enough items to compare to for n_choices x n_comparisons comparisons per item. '
+            'Decrease --n-choices or --n-comparisons, or provide a longer list to compare to (--compare-to).'
         )
     return sample
 

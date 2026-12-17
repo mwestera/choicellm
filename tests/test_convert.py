@@ -52,8 +52,8 @@ def test_converting_the_empathy_files_gives_the_empathy_prompt_set():
         assert str(converted.categories[name]) == str(t)
 
 
-@pytest.mark.parametrize('name', ['SCALAR', 'SCALAR_CHAT', 'CATEGORICAL', 'CATEGORICAL_CHAT', 'COMPARATIVE',
-                                  'COMPARATIVE_CHAT', 'CATEGORICAL_MULTI'])
+@pytest.mark.parametrize('name', ['SCALAR', 'SCALAR_CHAT', 'CATEGORICAL', 'CATEGORICAL_CHAT', 'MULTIPLE_CHOICE',
+                                  'MULTIPLE_CHOICE_CHAT', 'CATEGORICAL_MULTI'])
 def test_generated_templates_are_valid_yaml_templates(name):
     data = getattr(templates, f'TEMPLATE_{name}')
     yaml_text = template_yaml(data)
@@ -65,7 +65,7 @@ def test_generated_templates_are_valid_yaml_templates(name):
 
 OLD_JSON_PROMPTS = {
     'scalar': templates.TEMPLATE_SCALAR,
-    'comparative_chat': templates.TEMPLATE_COMPARATIVE_CHAT,
+    'comparative_chat': dict(templates.TEMPLATE_MULTIPLE_CHOICE_CHAT, mode='comparative'),   # (older name)
     'categorical_old': {**templates.TEMPLATE_CATEGORICAL,   # the old format: examples with target_index
                         'examples': [{'item': 'essentialness', 'target_index': 2}, {'item': 'bat', 'target_index': 0}]},
 }
@@ -73,13 +73,12 @@ OLD_JSON_PROMPTS = {
 
 @pytest.mark.parametrize('name', list(OLD_JSON_PROMPTS))
 def test_json_file_and_its_yaml_conversion_load_the_same(tmp_path, capsys, name):
-    import random
     from choicellm.convert import main
     json_file = tmp_path / f'{name}.json'
     json_file.write_text(json.dumps(OLD_JSON_PROMPTS[name]))
     main([str(json_file)])
     yaml_file = tmp_path / f'{name}.yaml'
     yaml_file.write_text(capsys.readouterr().out)
-    from_json = PromptTemplate.from_file(str(json_file), rng=random.Random(0))
-    from_yaml = PromptTemplate.from_file(str(yaml_file), rng=random.Random(0))
+    from_json = PromptTemplate.from_file(str(json_file))
+    from_yaml = PromptTemplate.from_file(str(yaml_file))
     assert str(from_json) == str(from_yaml) and from_json.labels_for_logits == from_yaml.labels_for_logits

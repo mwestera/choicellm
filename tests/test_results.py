@@ -1,4 +1,6 @@
-from choicellm.results import categorical_row, comparative_row, join, scalar_row
+import pytest
+
+from choicellm.results import categorical_row, join, multiple_choice_row, scalar_row
 from choicellm.sampling import Item
 
 
@@ -20,18 +22,13 @@ def test_categorical_row():
     assert list(row) == ['target_id', 'target', 'pred', 'prob', 'probs']
 
 
-def test_comparative_row_sampled():
-    item = Item(target_id=2, target='t', choices=['t', 'u', 'v', 'w'], comparison_id=0, position=1)
-    row = comparative_row(item, [0.1, 0.5, 0.2, 0.2])
-    assert list(row) == ['target_id', 'comparison_id', 'position', 'target', 'choices', 'pred', 'prob', 'probs']
-    assert row['pred'] == 'u'
-    assert row['prob'] == 0.5  # probability at the target's position
-
-
-def test_comparative_row_multicolumn_has_fewer_columns():
-    row = comparative_row(Item(choices=['a', 'b']), [0.7, 0.3])
-    assert list(row) == ['choices', 'pred', 'probs']
-    assert row['pred'] == 'a'
+def test_multiple_choice_row_has_the_input_columns_then_pred_and_probs():
+    fields = {'target_id': '2', 'position': '1', 'option1': 't', 'option2': 'u'}
+    row = multiple_choice_row(Item(choices=['t', 'u'], fields=fields), [0.4, 0.6])
+    assert row == {**fields, 'pred': 'u', 'probs': '0.4;0.6'}
+    assert multiple_choice_row(Item(choices=['t', 'u'], fields=fields), None) == {**fields, 'pred': None, 'probs': None}
+    with pytest.raises(ValueError, match='same names as output columns'):
+        multiple_choice_row(Item(choices=['t'], fields={'option1': 't', 'pred': 'x'}), [1.0])
 
 
 def test_csv_writer_uses_unix_line_endings():

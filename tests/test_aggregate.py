@@ -1,6 +1,8 @@
 import io
 import random
 
+import pytest
+
 from choicellm.aggregate import aggregate, entropy, read_rows, sample_comparisons, sample_positions
 
 
@@ -38,6 +40,13 @@ def test_read_rows_parses_types():
     assert rows[0]['target_id'] == 0
     assert rows[0]['prob'] == 0.6
     assert rows[0]['probs'] == (0.6, 0.4)
+
+
+def test_read_rows_takes_the_targets_probability_from_its_position():
+    csv_text = "target_id,comparison_id,position,target,option1,option2,pred,probs\n0,0,1,a,b,a,a,0.3;0.7\n"
+    assert read_rows(io.StringIO(csv_text))[0]['prob'] == 0.7
+    with pytest.raises(SystemExit, match='choicellm-compare sample'):
+        read_rows(io.StringIO("option1,option2,pred,probs\nb,a,a,0.3;0.7\n"))
 
 
 def test_sample_comparisons_keeps_all_positions_of_chosen_comparisons():

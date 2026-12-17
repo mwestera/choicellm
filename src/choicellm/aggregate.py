@@ -1,7 +1,7 @@
-"""Aggregate comparative results (one row per comparison) into one score per item.
+"""Aggregate comparison results (one row per comparison) into one score per item.
 
-Stdlib only -- no pandas. From comparative output columns
-(target_id, comparison_id, position, target, ..., prob, probs) to (target_id, target, rating, entropy).
+Stdlib only -- no pandas. From choicellm's output for `choicellm-compare sample` input (target_id, comparison_id,
+position, target, option1..optionN, pred, probs) to (target_id, target, rating, entropy).
 This is a one-off post-processing step, so plain csv/dict handling is plenty fast.
 """
 import argparse
@@ -15,10 +15,13 @@ from collections import defaultdict
 from .results import N_DECIMALS
 
 
-def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser('choicellm-aggregate', description='Aggregate comparative results into one score per item.')
+DESCRIPTION = 'Aggregate comparison results into one score per item.'
+
+
+def build_parser(add_help=True) -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser('choicellm-aggregate', description=DESCRIPTION, add_help=add_help)
     p.add_argument('file', nargs='?', type=argparse.FileType('r'), default=sys.stdin,
-                   help='CSV of comparative results (default: stdin).')
+                   help='CSV of choicellm results for comparisons from choicellm-compare sample (default: stdin).')
     p.add_argument('--onlyscore', action='store_true', help='Output only target_id and rating rather than the full csv.')
     p.add_argument('--n-positions', dest='n_positions', type=int, default=None,
                    help='If the data has all positions, randomly sample this many positions per comparison.')
@@ -30,18 +33,25 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def read_rows(file) -> list[dict]:
-    """Parse a comparative-results CSV into row dicts with typed prob/probs fields."""
+    """Parse a results CSV into row dicts with typed fields; prob: the target's probability (that at its position;
+    older outputs have a prob column)."""
     rows, n_skipped = [], 0
-    for row in csv.DictReader(file):
+    reader = csv.DictReader(file)
+    missing = [c for c in ('target_id', 'comparison_id', 'target', 'probs') if c not in (reader.fieldnames or [])]
+    if missing or not {'position', 'prob'} & set(reader.fieldnames or []):
+        raise SystemExit(f'Error: the results lack columns {missing or ["position"]}; aggregating needs results for '
+                         f'comparisons from choicellm-compare sample.')
+    for row in reader:
         if not row['probs']:   # skipped (out of memory, --skip-oom)
             n_skipped += 1
             continue
+        probs = tuple(float(s) for s in row['probs'].split(';'))
         rows.append({
             'target_id': int(row['target_id']),
             'comparison_id': int(row['comparison_id']),
             'target': row['target'],
-            'prob': float(row['prob']),
-            'probs': tuple(float(s) for s in row['probs'].split(';')),
+            'prob': float(row['prob']) if row.get('prob') else probs[int(row['position'])],
+            'probs': probs,
         })
     if n_skipped:
         logging.warning(f'WARNING: Ignoring {n_skipped} rows without results (skipped items).')
@@ -107,7 +117,10 @@ def aggregate(rows: list[dict], n_choices: int, scale_start: float, scale_end: f
 
 def main(argv=None):
     logging.basicConfig(level=logging.INFO, format='%(message)s')
-    args = build_parser().parse_args(argv)
+    run(build_parser().parse_args(argv))
+
+
+def run(args):
     scale_start, scale_end = (int(i) for i in args.scale.split(','))
 
     rows = read_rows(args.file)

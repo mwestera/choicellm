@@ -11,7 +11,6 @@ import csv
 import json
 import logging
 import os
-import random
 import string
 from dataclasses import dataclass, field
 from typing import Optional, Union
@@ -33,7 +32,7 @@ class PromptTemplate:
     file_fields: list = field(default_factory=list)    # the prompt file's own top-level keys filled into the prompts
 
     def format(self, *items, **fields) -> Prompt:
-        """The prompt for the item (or comparative choices) and, by name, any other input fields (columns)."""
+        """The prompt for the item (or multiple-choice options) and, by name, any other input fields (columns)."""
         final_user = self.prompt.format(*items, **fields)
         if self.is_chat:
             return self._messages(final_user)
@@ -82,19 +81,19 @@ class PromptTemplate:
         return '\n\n'.join([self.system_prompt] + [f'{u} {a}' for u, a in self.examples] + [final_user])
 
     @classmethod
-    def from_file(cls, file, rng: Optional[random.Random] = None) -> "PromptTemplate":
+    def from_file(cls, file) -> "PromptTemplate":
         """From a YAML or JSON file (object or path). A CSV file of examples is relative to the prompt file's folder."""
         if not hasattr(file, 'read'):
             with open(file) as f:
-                return cls.from_file(f, rng=rng)
+                return cls.from_file(f)
         name = getattr(file, 'name', None)
         base_dir = os.path.dirname(name) if isinstance(name, str) else None
-        return cls.from_dict(parse(file.read(), name or 'the prompt file'), rng=rng, base_dir=base_dir)
+        return cls.from_dict(parse(file.read(), name or 'the prompt file'), base_dir=base_dir)
 
     from_json = from_file   # (older name)
 
     @classmethod
-    def from_dict(cls, data: dict, rng: Optional[random.Random] = None, base_dir=None) -> "PromptTemplate":
+    def from_dict(cls, data: dict, base_dir=None) -> "PromptTemplate":
         """`examples` may be the path of a CSV file (see read_examples_csv), relative to `base_dir`."""
         if isinstance(data.get('examples'), str):
             data = dict(data, examples=read_examples_csv(os.path.join(base_dir or '', data['examples']), data))
@@ -105,7 +104,8 @@ class PromptTemplate:
         if 'chat' not in data:
             logging.warning('WARNING: The prompt file does not specify whether to use chat-style prompting; assuming "chat": false')
         is_chat = data.pop('chat', False)
-        mode = data.pop('mode')
+        mode = MODE_ALIASES.get(data['mode'], data['mode'])
+        del data['mode']
 
         if mode == 'categorical' and not data.pop('exclusive', True):
             return MultiLabelTemplate.build(is_chat=is_chat, file_fields=file_fields, **data)
@@ -113,38 +113,40 @@ class PromptTemplate:
             data['categories'], data['examples'] = _exclusive_categories(
                 data['categories'], data.get('examples', []), _input_fields(data.get('prompt_format', '')))
 
-        if mode == 'comparative' and 'labels' not in data:
-            # The options differ per item, so they can't serve as labels (yet); use A, B, C, ...
+        if mode == 'multiple-choice' and 'labels' not in data:
             data['labels'] = list(string.ascii_uppercase)
 
         if mode == 'scalar':
             template_cls, built = ScalarTemplate, _build_scalar(**data)
         elif mode == 'categorical':
             template_cls, built = CategoricalTemplate, _build_categorical(**data)
-        elif mode == 'comparative':
-            template_cls, built = ComparativeTemplate, _build_comparative(rng=rng or random.Random(), **data)
+        elif mode == 'multiple-choice':
+            template_cls, built = MultipleChoiceTemplate, _build_multiple_choice(**data)
         else:
-            raise ValueError(f'Unknown prompt mode: {mode!r} (expected scalar, categorical or comparative)')
+            raise ValueError(f'Unknown prompt mode: {mode!r} (expected scalar, categorical or multiple-choice)')
 
         # Labels are kept bare; whether a leading space belongs to the label token or goes onto the prompt
         # depends on the tokenizer, so the backends work that out (see backends.base.plan_label_tokens).
         return template_cls(mode=mode, is_chat=is_chat, file_fields=file_fields, **built)
 
 
+MODE_ALIASES = {'comparative': 'multiple-choice'}   # (older name)
+
+
 def prompt_kind(data: dict) -> Optional[str]:
     """The mode, or 'multi-label' for a categorical prompt set with exclusive: false."""
     if data.get('mode') == 'categorical' and data.get('exclusive') is False:
         return 'multi-label'
-    return data.get('mode')
+    return MODE_ALIASES.get(data.get('mode'), data.get('mode'))
 
 
 # The keys each kind of prompt file uses (besides keys starting with '_', for comments); scalar prompts also use
 # any other key their system_prompt/prompt_format refers to, as {key}.
 _COMMON_KEYS = {'mode', 'chat', 'system_prompt', 'prompt_format', 'examples'}
 _KEYS = {'scalar': {'scale'}, 'categorical': {'exclusive', 'categories', 'labels'},
-         'multi-label': {'exclusive', 'categories', 'scale'}, 'comparative': {'n_choices', 'labels'}}
+         'multi-label': {'exclusive', 'categories', 'scale'}, 'multiple-choice': {'n_choices', 'labels'}}
 _EXAMPLE_KEYS = {'scalar': {'item', 'target_value'}, 'categorical': {'item', 'target_index'},
-                 'comparative': {'options', 'target_index'}}   # (multi-label examples: checked in _example_values)
+                 'multiple-choice': {'options', 'target_index'}}   # (multi-label: checked in _example_values)
 _CATEGORY_KEYS = {'categorical': {'description'}, 'multi-label': {'description', 'system_prompt', 'prompt_format'}}
 
 
@@ -156,9 +158,8 @@ def _without_unused_keys(data: dict, kind) -> dict:
     used = _COMMON_KEYS | _KEYS[kind]
     used |= {f for text in _prompts(data) for f in _format_fields(text) if f not in SPECIAL_FIELDS}   # file fields
     unused = [repr(k) for k in data if k not in used]
-    example_keys = _EXAMPLE_KEYS.get(kind, set())
-    if kind != 'comparative':
-        example_keys = example_keys | {f for text in _prompts(data, ('prompt_format',)) for f in _format_fields(text)}
+    example_keys = _EXAMPLE_KEYS.get(kind, set()) | {f for text in _prompts(data, ('prompt_format',))
+                                                     for f in _format_fields(text)}
     for i, example in enumerate(data.get('examples') or []):
         if kind in _EXAMPLE_KEYS and isinstance(example, dict) and (kind != 'categorical' or 'target_index' in example):
             unused += [f'examples[{i}].{k}' for k in example if k not in example_keys and not k.startswith('_')]
@@ -219,7 +220,7 @@ _DEFINED_FIELDS = {
     'multi-label': (_SCALE_FIELDS | {'category', 'description'},
                     _SCALE_FIELDS | {'n', 'label_hint', 'category', 'description'}),
     'categorical': ({'categories'}, {'n', 'label_hint', 'categories'}),
-    'comparative': (set(), {'n', 'label_hint', 'choices'}),
+    'multiple-choice': (set(), {'n', 'label_hint', 'choices'}),
 }
 
 
@@ -230,8 +231,7 @@ def _escape_undefined_fields(data: dict, kind) -> dict:
         return data
     examples = [e for e in data.get('examples') or [] if isinstance(e, dict)]
     example_keys = {k for e in examples for k in e}
-    is_input = lambda f: (kind != 'comparative' and f and f not in SPECIAL_FIELDS
-                          and (f == 'item' or not examples or f in example_keys))
+    is_input = lambda f: f and f not in SPECIAL_FIELDS and (f == 'item' or not examples or f in example_keys)
     undefined = {}   # field -> None (an ordered set)
 
     def escape(part):
@@ -250,9 +250,8 @@ def _escape_undefined_fields(data: dict, kind) -> dict:
     if undefined:
         fields = ', '.join('{' + f + '}' for f in undefined)
         logging.warning(f'WARNING: Nothing defines {fields} in the prompt (not choicellm, nor a top-level key of the '
-                        f'prompt file{"" if kind == "comparative" else ", nor a key of the examples (input column)"}), '
-                        f'so it is kept as literal text; write {fields.replace("{", "{{").replace("}", "}}")} to avoid '
-                        f'this warning.')
+                        f'prompt file, nor a key of the examples (input column)), so it is kept as literal text; '
+                        f'write {fields.replace("{", "{{").replace("}", "}}")} to avoid this warning.')
     return data
 
 
@@ -293,7 +292,8 @@ class CategoricalTemplate(PromptTemplate):
 
 
 @dataclass(kw_only=True)
-class ComparativeTemplate(PromptTemplate):
+class MultipleChoiceTemplate(PromptTemplate):
+    """The options differ per item (input columns option1..optionN), e.g. an item among sampled others."""
     n_choices: int
     options_as_labels: bool = False
 
@@ -301,7 +301,7 @@ class ComparativeTemplate(PromptTemplate):
         return [str(c) for c in item.choices] if self.options_as_labels else None
 
     def result(self, item, probs) -> dict:
-        return results.comparative_row(item, probs)
+        return results.multiple_choice_row(item, probs)
 
 
 @dataclass(kw_only=True)
@@ -451,8 +451,8 @@ def read_examples_csv(path, data: dict) -> list:
     """Few-shot examples from a CSV file with a header: the input columns (`item`, or the prompt_format's other
     fields) as text; a column per category (or `target_value`, `target_index`) with a number, empty if not given; and
     optionally `include-in` (or `exclude-from`), with categories separated by ';', empty for all categories."""
-    if prompt_kind(data) == 'comparative':
-        raise ValueError(f'Comparative examples (lists of options) cannot come from a CSV file ({path}).')
+    if prompt_kind(data) == 'multiple-choice':
+        raise ValueError(f'Multiple-choice examples (lists of options) cannot come from a CSV file ({path}).')
     numeric = set(data.get('categories') or {}) | {'target_value', 'target_index'}
     examples = []
     with open(path, newline='', encoding='utf-8') as f:
@@ -645,9 +645,8 @@ def _build_categorical(system_prompt, prompt_format, examples, categories, label
     )
 
 
-def _build_comparative(system_prompt, prompt_format, n_choices, examples, labels=None, rng=None) -> dict:
+def _build_multiple_choice(system_prompt, prompt_format, n_choices, examples, labels=None) -> dict:
     """With `labels` (e.g. A, B, C) the model answers with a label; with "options", with the option itself."""
-    rng = rng or random.Random()
     system_prompt = system_prompt.format()   # (as in the other modes: {{ and }} for literal braces)
     options_as_labels = labels == 'options'
     labels = None if options_as_labels else labels[:n_choices]
@@ -658,6 +657,7 @@ def _build_comparative(system_prompt, prompt_format, n_choices, examples, labels
         return '\n'.join(f'- {choice}' for choice in choices)
 
     label_hint = f' (choose from {"/".join(labels)})' if labels else ''
+    input_fields = _input_fields(prompt_format)
 
     examples_list = []
     n = 0
@@ -665,12 +665,12 @@ def _build_comparative(system_prompt, prompt_format, n_choices, examples, labels
         options = list(example['options'])
         target_index = example['target_index']
         if target_index >= n_choices:   # keep the target among the first n_choices options
-            target = options[target_index]
-            target_index = rng.randint(0, n_choices - 1)
-            options[target_index] = target
+            options[target_index % n_choices] = options[target_index]
+            target_index %= n_choices
         options = options[:n_choices]
         examples_list.append((
-            prompt_format.format(n=n, choices=make_choices_str(options), label_hint=label_hint),
+            prompt_format.format(n=n, choices=make_choices_str(options), label_hint=label_hint,
+                                 **_example_inputs(example, input_fields)),
             options[target_index] if options_as_labels else labels[target_index],
         ))
     prompt = _final_question(prompt_format, dict(n=n + 1, label_hint=label_hint),
@@ -683,6 +683,7 @@ def _build_comparative(system_prompt, prompt_format, n_choices, examples, labels
         labels_for_logits=[] if options_as_labels else labels,
         n_choices=n_choices,
         options_as_labels=options_as_labels,
+        input_fields=input_fields,
     )
 
 
@@ -718,8 +719,8 @@ TEMPLATE_SCALAR_CHAT.update({
     'prompt_format': '## Question {n}.\n\nWord/phrase: {item}\n\nHow concrete is this{label_hint}?',
 })
 
-TEMPLATE_COMPARATIVE = {
-    "mode": "comparative",
+TEMPLATE_MULTIPLE_CHOICE = {
+    "mode": "multiple-choice",
     "chat": False,
     "system_prompt": "# Concrete vs. abstract\n\nSome words and phrases are more concrete, some are more abstract. "
                      "We can often tell which word or phrase, from a given set, is the _most concrete_ one.",
@@ -731,11 +732,11 @@ TEMPLATE_COMPARATIVE = {
         {"options": ["blackbird", "high", "cause", "although"], "target_index": 0},
         {"options": ["signature", "frangipane", "hope", "simulation"], "target_index": 1},
     ],
-    "_comment": "Labels may be any strings (also several tokens long), or \"options\" to have the model answer with the option itself; if omitted, A, B, C, ... are used. Under \"examples\", \"target_index\" is always the integer index of the correct choice in the list, 0-based."
+    "_comment": "Each input row has the options, as columns option1, option2, ... (e.g. an item among others, from choicellm-compare sample). The prompt_format may use other columns too, like {question} (then also a key of each example). Labels may be any strings (also several tokens long), or \"options\" to have the model answer with the option itself; if omitted, A, B, C, ... are used. Under \"examples\", \"target_index\" is always the integer index of the correct choice in the list, 0-based."
 }
 
-TEMPLATE_COMPARATIVE_CHAT = TEMPLATE_COMPARATIVE.copy()
-TEMPLATE_COMPARATIVE_CHAT.update({
+TEMPLATE_MULTIPLE_CHOICE_CHAT = TEMPLATE_MULTIPLE_CHOICE.copy()
+TEMPLATE_MULTIPLE_CHOICE_CHAT.update({
     'chat': True,
     'system_prompt': 'Some words and phrases are more concrete, some are more abstract. You are a helpful assistant, '
                      'who is an expert on deciding which of several words or phrases is the _most concrete_.',
@@ -885,7 +886,9 @@ def main():
                            help='An existing prompt file (YAML/JSON): print the prompt as the model would see it, '
                                 'with {} where the item(s) go.')
     group = argparser.add_mutually_exclusive_group()
-    group.add_argument('--comparative', action='store_true', help='Template for comparative prompting.')
+    group.add_argument('--multiple-choice', '--comparative', dest='multiple_choice', action='store_true',
+                       help='Template for multiple-choice prompting, with options that differ per item (e.g. comparing '
+                            'an item to others).')
     group.add_argument('--scalar', action='store_true', help='Template for scalar (rating) prompting.')
     group.add_argument('--categorical', action='store_true', help='Template for categorical (classification) prompting.')
     argparser.add_argument('--multi', action='store_true',
@@ -898,7 +901,7 @@ def main():
     logging.basicConfig(level=logging.INFO, format='%(message)s')
 
     if args.file:
-        if args.comparative or args.scalar or args.categorical or args.multi or args.chat:
+        if args.multiple_choice or args.scalar or args.categorical or args.multi or args.chat:
             argparser.error('Given a prompt file, the mode and --chat come from the file; omit these options.')
         template = PromptTemplate.from_file(args.file)
         if args.extract_fewshot_to:
@@ -916,16 +919,17 @@ def main():
         return
     if args.extract_fewshot_to:
         argparser.error('--extract-fewshot-to needs a prompt file.')
-    if not (args.comparative or args.scalar or args.categorical):
-        argparser.error('Give a mode (--scalar, --comparative or --categorical), or an existing prompt file to render.')
+    if not (args.multiple_choice or args.scalar or args.categorical):
+        argparser.error('Give a mode (--scalar, --categorical or --multiple-choice), or an existing prompt file to '
+                        'render.')
 
-    mode = 'comparative' if args.comparative else 'scalar' if args.scalar else 'categorical'
+    mode = 'multiple-choice' if args.multiple_choice else 'scalar' if args.scalar else 'categorical'
     if args.multi and mode != 'categorical':
         argparser.error('--multi goes with --categorical.')
     if args.multi:
         template = dict(TEMPLATE_CATEGORICAL_MULTI, chat=args.chat)
     else:
-        template = globals()[f'TEMPLATE_{mode.upper()}{"_CHAT" if args.chat else ""}']
+        template = globals()[f'TEMPLATE_{mode.upper().replace("-", "_")}{"_CHAT" if args.chat else ""}']
     logging.info(f'Creating a prompt template for {mode}{" (multi-label)" if args.multi else ""}, '
                  f'{"chat-style" if args.chat else "plain text generation"} prompting. '
                  f'Save this to a .yaml file, and modify to suit your needs.')
