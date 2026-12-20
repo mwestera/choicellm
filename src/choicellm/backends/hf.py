@@ -290,7 +290,9 @@ def _repeat_batch(cache, n):
 def load_causal_lm(model_name, dtype=None):
     """
     Load a causal LM, placing it on the available device. Quantized models (e.g. bitsandbytes 4/8-bit)
-    must not be moved with `.to(...)`, so we let accelerate place them via device_map instead.
+    must not be moved with `.to(...)`, so they are placed via device_map instead: whole on that one device, like
+    unquantized ones. (Not device_map='auto': it keeps a memory margin, so a model that just fits, e.g. a 70B 4-bit
+    in 48 GB, gets partly offloaded to the CPU, which bitsandbytes refuses.)
     """
     logging.info(f'Loading model on device: {DEVICE}')
     if DEVICE == 'cpu':
@@ -312,7 +314,8 @@ def load_causal_lm(model_name, dtype=None):
         kwargs['dtype' if new_name else 'torch_dtype'] = dtype
 
     if is_quantized:
-        return transformers.AutoModelForCausalLM.from_pretrained(model_name, device_map='auto', **kwargs)
+        device = torch.cuda.current_device() if DEVICE == 'cuda' else DEVICE
+        return transformers.AutoModelForCausalLM.from_pretrained(model_name, device_map={'': device}, **kwargs)
     return transformers.AutoModelForCausalLM.from_pretrained(model_name, **kwargs).to(DEVICE)
 
 
