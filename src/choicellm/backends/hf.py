@@ -305,7 +305,7 @@ def load_causal_lm(model_name, dtype=None):
         )
 
     config = transformers.AutoConfig.from_pretrained(model_name)
-    is_quantized = getattr(config, 'quantization_config', None) is not None
+    quantization = getattr(config, 'quantization_config', None)
 
     kwargs = {}
     if dtype:   # e.g. 'auto', 'float32', 'float16', 'bfloat16'
@@ -313,10 +313,44 @@ def load_causal_lm(model_name, dtype=None):
         new_name = tuple(int(x) for x in transformers.__version__.split('.')[:2]) >= (4, 56)
         kwargs['dtype' if new_name else 'torch_dtype'] = dtype
 
-    if is_quantized:
-        device = torch.cuda.current_device() if DEVICE == 'cuda' else DEVICE
-        return transformers.AutoModelForCausalLM.from_pretrained(model_name, device_map={'': device}, **kwargs)
-    return transformers.AutoModelForCausalLM.from_pretrained(model_name, **kwargs).to(DEVICE)
+    if quantization is None:
+        return transformers.AutoModelForCausalLM.from_pretrained(model_name, **kwargs).to(DEVICE)
+    device = torch.cuda.current_device() if DEVICE == 'cuda' else DEVICE
+    model = transformers.AutoModelForCausalLM.from_pretrained(model_name, device_map={'': device}, **kwargs)
+    if decompressed_on_first_forward(quantization):
+        decompress_now(model, model_name)
+    return model
+
+
+def decompressed_on_first_forward(quantization) -> bool:
+    """
+    A compressed-tensors checkpoint (e.g. int4 'pack-quantized', fp8 'float-quantized', as made by llm-compressor for
+    vLLM): transformers loads it compressed, but on the first forward pass decompresses the whole model, to stay.
+    """
+    q = quantization if isinstance(quantization, dict) else quantization.to_dict()
+    return q.get('quant_method') == 'compressed-tensors' and q.get('format', 'dense') != 'dense'
+
+
+def decompress_now(model, model_name):
+    """
+    Trigger the decompression with a one-token forward pass, so that a model that doesn't fit decompressed fails right
+    away, clearly; and so that the first real batch doesn't run out of memory (which would make batches smaller for
+    the rest of the run).
+    """
+    logging.info('Decompressing the compressed-tensors model (transformers does this on the first forward pass).')
+    try:
+        with torch.no_grad():
+            model(input_ids=torch.zeros((1, 1), dtype=torch.long, device=DEVICE), logits_to_keep=1)
+        return
+    except Exception as e:
+        if not is_out_of_memory(e):
+            raise
+    free_memory()
+    raise SystemExit(
+        f'Out of memory decompressing {model_name}. It is a compressed-tensors checkpoint (made for vLLM): transformers '
+        f'has no kernels for running it compressed, so it decompresses the whole model on the first forward pass, to '
+        f'about 2 bytes per parameter (e.g. ~62 GB for 31B). Instead, serve a GGUF of the model with llama-server, or '
+        f'this checkpoint with vLLM (both via --base-url), or use a bitsandbytes 4-bit version of the model.')
 
 
 def create_cache(model, tokenizer, common_start) -> tuple["transformers.DynamicCache", list[int]]:
@@ -327,5 +361,5 @@ def create_cache(model, tokenizer, common_start) -> tuple["transformers.DynamicC
         text = tokenizer.apply_chat_template(common_start, add_generation_prompt=False, tokenize=False, enable_thinking=False)
         ids = tokenizer.encode(text, add_special_tokens=False)
     with torch.no_grad():
-        cache = model(input_ids=torch.tensor([ids], device=DEVICE), use_cache=True).past_key_values
+        cache = model(input_ids=torch.tensor([ids], device=DEVICE), use_cache=True, logits_to_keep=1).past_key_values
     return cache, ids

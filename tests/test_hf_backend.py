@@ -161,3 +161,20 @@ def test_item_out_of_memory_even_alone_stops_or_is_skipped(make_backend):
     assert out[1] is None and all(abs(sum(p) - 1) < 1e-6 for i, p in enumerate(out) if i != 1)
     assert b.stats()['skipped_oom'] == 1
     del b.last_logits
+
+
+def test_compressed_tensors_models_are_decompressed_right_away_or_fail_clearly():
+    import torch
+    from choicellm.backends.hf import decompress_now, decompressed_on_first_forward
+    assert decompressed_on_first_forward({'quant_method': 'compressed-tensors', 'format': 'pack-quantized'})
+    assert not decompressed_on_first_forward({'quant_method': 'compressed-tensors', 'format': 'dense'})
+    assert not decompressed_on_first_forward({'quant_method': 'bitsandbytes', 'load_in_4bit': True})
+
+    calls = []
+    decompress_now(lambda **kwargs: calls.append(kwargs), 'some/model')
+    assert len(calls) == 1 and calls[0]['input_ids'].shape == (1, 1)
+
+    def out_of_memory(**kwargs):
+        raise torch.OutOfMemoryError('CUDA out of memory. Tried to allocate 222.00 MiB.')
+    with pytest.raises(SystemExit, match='Out of memory decompressing some/model.*vLLM'):
+        decompress_now(out_of_memory, 'some/model')
